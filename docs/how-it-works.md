@@ -1,0 +1,224 @@
+# Badge Tracker: How It Works
+
+**Draft 0.6 · 8 December 2026 · Becomes `docs/how-it-works.md` in the `badges` repo**
+
+Describes what the app does. Each entry has an ID and title; numbers are never reused.
+
+---
+
+## Words used
+
+| Word | Means |
+|---|---|
+| **Catalogue** | Everything a member can do or be given: themes, UMAs, Skills Builders, Interest Badges, their parts, other badges, awards |
+| **Item** | One entry in the catalogue |
+| **Kind** | What sort of item it is, e.g. UMA, Interest Badge part, Gold Award Challenge, other badge |
+| **UMA** | Unit Meeting Activity: one activity, in one theme, worth a number of minutes |
+| **Part** | One requirement within a Skills Builder or Interest Badge |
+| **Event** | A dated fact about a member and an item, e.g. "completed" |
+| **Derived** | Calculated from events, never stored |
+
+---
+
+## Members
+
+### HOW-01 Member IDs
+
+A member is known only by an ID made of their initials, an underscore and an 8-character code, e.g. `AV_21EE83B6`. The ID never changes and is the only way the app refers to a member.
+
+### HOW-21 Members joining and leaving
+
+Adding a member needs only their initials; the app adds the random code. A member who leaves is marked as **left**: they're hidden from lists and from recording, and all their events are kept.
+
+---
+
+## Catalogue
+
+### HOW-02 Themes
+
+There are six themes, each with a two-letter code:
+
+| Code | Theme |
+|---|---|
+| KM | Know Myself |
+| HA | Have Adventures |
+| BW | Be Well |
+| EM | Express Myself |
+| SF | Skills For My Future |
+| TA | Take Action |
+
+### HOW-03 Unit Meeting Activities
+
+Each UMA belongs to one theme and has a minutes value. IDs look like `UMA_<THEME>_<ACTIVITY>`, e.g. `UMA_BW_KHO_KHO`.
+
+### HOW-04 Skills Builders and their parts
+
+Each Skills Builder stage is its own item, belongs to one theme, and has a stage number, e.g. `SB_KM_REFLECT_4`. A name and stage together are unique. Each stage has numbered parts in order, e.g. `SBP_KM_REFLECT_4_01` "Explain how feedback helps you improve".
+
+### HOW-05 Interest Badges and their parts
+
+Each Interest Badge belongs to one theme, e.g. `IB_HA_BACKWOODS_COOKING`, and has numbered parts in order, e.g. `IBP_HA_BACKWOODS_COOKING_01` "Light and maintain a campfire".
+
+### HOW-06 Everything in the catalogue is data
+
+Every item has an ID, a name and a **kind**, and may have a theme, a parent item, a minutes value, a **stage** (Skills Builders), the **number of parts needed** to complete it (HOW-10) and a sort order. Parts without a name are shown as "Part 1", "Part 2"… The list of kinds is itself data, so a new kind of item (e.g. a badge outside the programme) is added without changing the database design. The UMA minutes requirement and the award thresholds are data too.
+
+### HOW-17 Badges outside the programme *(next)*
+
+The catalogue can hold badges that aren't part of the programme, e.g. a special event badge, with or without parts and with no theme. They're recorded like any other item, and don't count towards themes or awards.
+
+---
+
+## Events
+
+### HOW-07 Recording an event
+
+An event says that something happened between a member and a catalogue item on a date:
+
+| Field | Example |
+|---|---|
+| Event | `REC_000002` |
+| Member | `AV_21EE83B6` |
+| Type | `COMPLETED` |
+| Item | `SBP_KM_REFLECT_4_03` |
+| Date | 2026-04-10 |
+| Withdraws | Only on a withdrawn event: the event it cancels, e.g. `REC_000001` |
+
+Today the event types are **completed** and **withdrawn**. The list of event types is data, so new ones (e.g. "given out") are added without changing the database design. Events are the only source of truth; nothing about a member's progress is stored.
+
+### HOW-08 Events never change
+
+An event is never edited or deleted, and all history is kept. A mistake is put right by recording a **withdrawn** event that points at the original; the original then no longer counts.
+
+### HOW-20 Recording for several members
+
+An activity done by several members at once is recorded in one go: choose the item and date, then tick the members. The app saves one event per member.
+
+### HOW-18 Badges given out *(next)*
+
+When a badge is handed to a member, a **given out** event is recorded. The app can then show badges earned but not yet given out.
+
+---
+
+## Progress
+
+### HOW-09 UMA minutes
+
+A member's UMA minutes in a theme are the total minutes of the different UMAs they've completed in that theme. Each UMA counts **once** per member, however often it's done.
+
+### HOW-10 Completing a Skills Builder or Interest Badge
+
+A Skills Builder stage or an Interest Badge is complete when the member has completed **enough of its parts**:
+
+| Item | Parts | Needed |
+|---|---|---|
+| Skills Builder stage | 5 | **any 4** |
+| Interest Badge | 3 | **all 3** |
+
+How many parts are needed is data on the item (HOW-06), so it can change without changing the app. Any stage of a Skills Builder counts towards a theme. Progress is shown as parts done out of parts needed, e.g. `3/4`.
+
+### HOW-11 Completing a theme
+
+A member completes a theme when, within that theme, they have:
+
+- completed at least one Skills Builder stage, **and**
+- completed at least one Interest Badge, **and**
+- reached **240 UMA minutes** (the same for every theme; data, HOW-06).
+
+### HOW-12 Awards
+
+| Award | Needs |
+|---|---|
+| Bronze | Any **2** completed themes |
+| Silver | Any **4** completed themes |
+| Gold | All **6** completed themes **and** the Gold Award Challenge |
+
+The **Gold Award Challenge** is a catalogue item (its own kind, no theme) that a member completes like any other item. Thresholds are data (HOW-06). Awards are calculated whenever they're needed; they're never stored. *(Corrected 8 Dec to match the programme: was 1 / 3 / 6.)*
+
+### HOW-13 What's outstanding
+
+For each theme, the app shows what a member still needs: the remaining UMA minutes, and the parts still to do on any Skills Builder or Interest Badge they've started. For each award, it shows how many more themes are needed (and, for Gold, whether the Gold Award Challenge is still to do).
+
+---
+
+## Reports
+
+### HOW-14 A member's progress
+
+A member's page shows, for each theme, their UMA minutes, Skills Builders and Interest Badges (complete or in progress), whether the theme is complete, what's outstanding and their award. *(Next)* Any badges outside the programme (HOW-17). A list shows every current member, each linking to their report. *(Next)* Progress can also be shown as it stood on any past date, since every event is dated.
+
+### HOW-23 Printing reports
+
+Reports print from the browser: one member's, or every current member's at once, each on **one A4 page** of its own, without menus or buttons. What's printed is the parent report (HOW-24).
+
+### HOW-24 The parent report
+
+A one-page report for parents, laid out like my paper version (`example-parent-report.png`). From top to bottom:
+
+| Section | Shows |
+|---|---|
+| **Title** | "Programme Record", the member ID and the month printed, e.g. `Programme Record AV_21EE83B6 Dec-26` |
+| **Progress grid** | The six themes in their colours, each with three columns: Interest Badges, Skills Builders, UMA minutes (240 needed). A **filled** cell means complete; a **lightly shaded** cell shows parts done, e.g. `1/3`, for an Interest Badge or Skills Builder that's started; UMA minutes are a number with a bar towards 240 (can go over, e.g. 255) |
+| **Our programme** | Girlguiding's programme graphic, with two QR codes: "Find out more" and "Resources for Interest Badges" |
+| **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
+| **What do I need to do to complete each theme?** | Per theme, either "Theme Completed!" or a list: "finish my Interest Badge" (if one's started) or "earn an Interest Badge"; "finish my Skills Builder" or "earn a Skills Builder"; "N more minutes of UMAs" (HOW-13) |
+| **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
+
+- The graphic, QR links and "What next?" text are the **same on every report**. They're kept as an image, two links and a short text file in the app, so I can change them without changing the code.
+- Badges outside the programme (HOW-17, *next*) won't be on the parent report.
+
+### HOW-15 Unit reports *(next)*
+
+Unit-wide reports show theme completion, UMA, Skills Builder and Interest Badge progress, award eligibility, outstanding requirements and completions over time.
+
+---
+
+## Import
+
+### HOW-16 Importing from the spreadsheet
+
+The catalogue and completions can be imported from a spreadsheet, as often as needed. The import shows a preview first (what's new, what's skipped as a duplicate, and any rows it can't use), then saves everything or nothing. In the MVP, catalogue items are added and changed only through the import. Members named in the completions that the app doesn't know yet are added.
+
+### HOW-22 Add or update
+
+Each import starts with a choice:
+
+| Choice | New rows | Catalogue items that already exist |
+|---|---|---|
+| **Add** | Added | Left as they are; differences shown in the preview |
+| **Update** | Added | Updated to match the spreadsheet; each change shown in the preview |
+
+Completions and withdrawals are only ever added, whichever is chosen: events never change (HOW-08).
+
+### HOW-25 The spreadsheet files
+
+The import reads the CSV files my spreadsheet exports, one per kind of thing. IDs are unique across all files, so a completion only needs the item's ID.
+
+| File | Columns | Becomes |
+|---|---|---|
+| `Export_Themes.csv` | `theme_id`, `theme_name` | Themes (e.g. `KM` Know Myself) |
+| `Export_UMA_Catalog.csv` | `uma_id`, `name`, `theme_id`, `minutes` | UMAs (`UMA_…`) |
+| `Export_Skills_Builders.csv` | `skill_builder_id`, `name`, `theme_id`, `stage` | Skills Builders, one per stage (`SB_…_3`) |
+| `Export_SkillsBuilder_Parts.csv` | `activity_id`, `parent_id`, `name`, `minutes` | Skills Builder parts (`SBP_…_01`), 5 per stage; sort order from the ID |
+| `Export_Interest_Badges.csv` | `interest_badge_id`, `name`, `theme_id` | Interest Badges (`IB_…`) |
+| `Export_InterestBadge_Parts.csv` | `activity_id`, `parent_id`, `name` (blank) | Interest Badge parts (`IBP_…_01`), 3 per badge |
+| `Export_Members.csv` | `member_id` | Members |
+| `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD) | Completion events |
+
+- Files can be imported together or one at a time; catalogue files are read before completions.
+- A completion naming a member the app doesn't know adds that member (HOW-16); one naming an unknown item is shown in the preview as a row it can't use.
+- Minutes on Skills Builder parts are kept for information only; **only UMA minutes count towards the 240** (HOW-09).
+- The **Gold Award Challenge** isn't in the export yet; it's added as one extra catalogue row (HOW-12).
+- **The catalogue is still growing:** not every UMA, Skills Builder or Interest Badge is in it yet. More are added over time with the **Add** or **Update** import (HOW-22); until then some themes can't be completed, and that's expected.
+- **Sample data in the repo:** the catalogue files are real (the programme itself). **Members and completions are dummy data** covering the cases the reports must handle (`sample-data/README.md`). My real member and completion exports are never committed; they're imported into the app only.
+- Part completions without a known date carry the **export date**. That's fine for current progress; progress on a past date (HOW-14, *next*) is only accurate for rows with real dates.
+
+### HOW-19 Duplicates are ignored
+
+Uploading the same spreadsheet again, or a newer one that repeats earlier rows, adds only what's new:
+
+- **A completion** is a duplicate if the member already has a completion of that item, whatever the date. It's skipped.
+- **A completion that was withdrawn** is skipped if it has the **same date** as the withdrawn one, so a corrected mistake doesn't come back with the next upload. With a different date it counts as a genuine new completion and is added.
+- **A catalogue item** whose ID already exists depends on the choice made when importing (HOW-22): with **Add**, it's skipped and the preview shows any difference (e.g. a new name); with **Update**, its details are updated to match the spreadsheet.
+
+The preview shows how many rows were skipped as duplicates; nothing else is needed from me.

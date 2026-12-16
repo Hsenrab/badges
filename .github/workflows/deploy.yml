@@ -1,0 +1,109 @@
+name: Deploy
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to redeploy
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  id-token: write
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_RESOURCE_GROUP: ${{ vars.APP_RESOURCE_GROUP }}
+      APP_NAME: ${{ vars.APP_NAME }}
+      PLAN_RESOURCE_ID: ${{ vars.PLAN_RESOURCE_ID }}
+      POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
+      DATABASE_NAME: ${{ vars.DATABASE_NAME }}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ vars.APPLICATIONINSIGHTS_CONNECTION_STRING }}
+      DJANGO_SECRET_KEY_REFERENCE: ${{ vars.DJANGO_SECRET_KEY_REFERENCE }}
+      APP_LOCATION: ${{ vars.APP_LOCATION || 'swedencentral' }}
+    steps:
+      - name: Validate release tag and record run start
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$PUSH_TAG"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a release tag in the form vX.Y.Z." >&2
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          printf 'Tag: %s\n\nRun start (UTC): %s\n' "$tag" "$started" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          persist-credentials: false
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy app infrastructure
+        run: |
+          if [[ "$DJANGO_SECRET_KEY_REFERENCE" != @Microsoft.KeyVault\(SecretUri=https://*.vault.azure.net/secrets/*\) ]]; then
+            echo "DJANGO_SECRET_KEY_REFERENCE must be an Azure Key Vault reference." >&2
+            exit 1
+          fi
+          url=$(az deployment group create \
+            --resource-group "$APP_RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters \
+              appName="$APP_NAME" location="$APP_LOCATION" \
+              planResourceId="$PLAN_RESOURCE_ID" postgresHost="$POSTGRES_HOST" \
+              databaseName="$DATABASE_NAME" \
+              applicationInsightsConnectionString="$APPLICATIONINSIGHTS_CONNECTION_STRING" \
+              djangoSecretKey="$DJANGO_SECRET_KEY_REFERENCE" \
+            --query properties.outputs.webAppUrl.value -o tsv)
+          test -n "$url"
+          echo "APP_URL=$url" >> "$GITHUB_ENV"
+          printf '\nApp URL: %s\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy application code
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/app.zip" HEAD
+          az webapp deploy --resource-group "$APP_RESOURCE_GROUP" --name "$APP_NAME" \
+            --src-path "$RUNNER_TEMP/app.zip" --type zip
+
+      - name: Wait for application liveness
+        run: |
+          for _ in {1..18}; do
+            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --max-time 10 "$APP_URL/healthz" || true)
+            if [[ "$status" == "200" ]]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Liveness endpoint did not return HTTP 200." >&2
+          exit 1

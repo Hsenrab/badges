@@ -1,0 +1,19 @@
+{% extends "shared/base.html" %}
+{% block title %}Notes{% endblock %}
+{% block content %}
+  <h1>Notes</h1>
+  <ul>
+    {% for note in notes %}<li>{{ note.text }}{% if note.changed_by %} <small>Changed by {{ note.changed_by.email }}, {{ note.changed_at|timesince }} ago</small>{% endif %}</li>{% endfor %}
+  </ul>
+  {% if can_add %}
+  <form method="post">
+    {% csrf_token %}
+    {% if error %}<p id="note-error" role="alert">{{ error }}</p>{% endif %}
+    <label for="note-text">Note</label>
+    <input id="note-text" name="text" maxlength="200" required{% if error %} aria-invalid="true" aria-describedby="note-error"{% endif %}>
+    <button type="submit">Add note</button>
+  </form>
+  {% else %}
+  <p>You can't add notes</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+name: Task
+description: Plan one task.
+title: "[Task]: "
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: Unfinished features only add database tables or columns.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: do
+    attributes:
+      label: Do
+    validations:
+      required: true
+  - type: textarea
+    id: rules_this_touches
+    attributes:
+      label: Rules this touches
+      description: Which existing rules, checks or starter-owned files does this change interact with?
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests
+    validations:
+      required: true
+  - type: textarea
+    id: done_when
+    attributes:
+      label: Done when
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+  - type: checkboxes
+    id: check_with_me
+    attributes:
+      label: Check with me
+      options:
+        - label: Changes something that already works (existing pages, shared code or existing database tables)? Then add the `check-with-me` label.

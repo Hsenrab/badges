@@ -1,0 +1,16 @@
+:root {
+  /* type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-base: 17px; --text-sm: 0.88rem; --text-lg: 1.25rem; --text-xl: 1.6rem;
+  /* space and shape */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius: 10px; --tap: 44px;
+  /* warm neutrals */
+  --bg: #f8f6f2; --surface: #ffffff; --border: #e4ded5; --text: #24211d; --muted: #6a635a; --accent: #1f3c74;
+  /* status */
+  --ok: #2e7d32; --warn: #9a5b00; --danger: #c0392b;
+  --line: 1px;
+  --focus-width: 3px;
+  --leading: 1.5;
+  --content-width: 1040px;
+}

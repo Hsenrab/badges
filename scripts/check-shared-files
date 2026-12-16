@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+if [[ "${TEMPLATE_UPDATE:-}" == 1 || "$branch" == template-update/* ]]; then
+  exit 0
+fi
+
+base="${1:-origin/main}"
+changed="$(mktemp)"
+owned="$(mktemp)"
+trap 'rm -f "$changed" "$owned"' EXIT
+git diff --no-renames --name-only -z "$base...HEAD" -- > "$changed"
+merge_base="$(git merge-base "$base" HEAD)"
+git show "$merge_base:shared/starter-owned.txt" > "$owned"
+
+patterns=()
+while IFS= read -r pattern || [[ -n "$pattern" ]]; do
+  [[ -z "$pattern" || "$pattern" == \#* ]] && continue
+  patterns+=("$pattern")
+done < "$owned"
+if [[ ${#patterns[@]} -eq 0 ]]; then
+  echo "Starter-owned file list is empty" >&2
+  exit 1
+fi
+
+found=0
+while IFS= read -r -d '' file; do
+  for pattern in "${patterns[@]}"; do
+    if [[ "$file" == $pattern ]]; then
+      if [[ "${DEPENDABOT_UPDATE:-}" == 1 && ( "$file" == "requirements/shared.txt" || "$file" == .github/workflows/* ) ]]; then
+        break
+      fi
+      printf 'Starter-owned file changed: %s\n' "$file" >&2
+      found=1
+      break
+    fi
+  done
+done < "$changed"
+exit "$found"

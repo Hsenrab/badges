@@ -1,0 +1,11 @@
+{% extends "shared/base.html" %}
+{% block title %}Choose a test person{% endblock %}
+{% block content %}
+  <h1>Choose a test person</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% for person in people %}
+    <p><button type="submit" name="email" value="{{ person.email }}">{{ person.email }} ({{ person.get_level_display }})</button></p>
+    {% endfor %}
+  </form>
+{% endblock %}

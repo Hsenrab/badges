@@ -1,0 +1,111 @@
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html {
+    font-size: 10pt;
+    line-height: 1.35;
+    background: var(--surface);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  button,
+  .button,
+  nav,
+  .skip-link,
+  .print-intro,
+  dialog {
+    display: none !important;
+  }
+
+  .page {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+    padding: 0 var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .page + .page {
+    break-before: page;
+  }
+
+  .header,
+  .page-footer {
+    padding-block: var(--space-2);
+  }
+
+  .page main,
+  .print-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+  }
+
+  .page main > *,
+  .print-content > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .card,
+  .empty-state {
+    padding: var(--space-3);
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  .section-heading {
+    margin-block-end: var(--space-2);
+  }
+
+  .metric h3,
+  .metric p {
+    margin-block-end: var(--space-1);
+  }
+
+  .notices {
+    gap: var(--space-2);
+  }
+
+  .notice,
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .card,
+  .notice,
+  .empty-state,
+  tr {
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .compact-table {
+    table-layout: fixed;
+  }
+
+  input,
+  select {
+    min-block-size: 0;
+  }
+}

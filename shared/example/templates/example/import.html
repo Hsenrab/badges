@@ -1,0 +1,11 @@
+{% extends "shared/base.html" %}
+{% block title %}Import notes{% endblock %}
+{% block content %}
+  <h1>Import notes from CSV</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="import-files">CSV file with a "text" column</label>
+    <input id="import-files" type="file" name="files" accept=".csv" multiple required>
+    <button type="submit">Preview</button>
+  </form>
+{% endblock %}

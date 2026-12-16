@@ -1,0 +1,20 @@
+name: Feature
+description: Define a feature and its completion criteria.
+title: "[Feature]: "
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: The last task is the "show it" task (menu link and how-it-works entry).
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: done_when
+    attributes:
+      label: Done when
+    validations:
+      required: true

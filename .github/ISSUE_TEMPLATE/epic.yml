@@ -1,0 +1,28 @@
+name: Epic
+description: Plan a group of ordered features.
+title: "[Epic]: "
+type: Epic
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: features_in_order
+    attributes:
+      label: Features in order
+      description: List the features in the order they should be completed.
+    validations:
+      required: true
+  - type: textarea
+    id: done_when
+    attributes:
+      label: Done when
+    validations:
+      required: true
+  - type: textarea
+    id: not_in_this_epic
+    attributes:
+      label: Not in this epic

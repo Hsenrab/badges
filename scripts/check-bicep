@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="${1:-.}"
+if ! command -v bicep >/dev/null 2>&1; then
+  echo "Bicep CLI is required for offline validation" >&2
+  exit 1
+fi
+
+while IFS= read -r -d '' file; do
+  echo "Validating $file"
+  bicep build "$file" --no-restore --stdout >/dev/null
+  bicep lint "$file" --no-restore
+done < <(find "$root" \( -name .git -o -name .venv -o -name node_modules \) -prune -o -type f -name '*.bicep' -print0)
