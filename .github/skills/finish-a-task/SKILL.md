@@ -7,10 +7,6 @@ description: Checklist for finishing a task pull request in this repository. Use
 
 A task is one issue -&gt; one pull request -&gt; one visible outcome. "Done" means every item below is true, or the pull request says clearly which one isn't and why.
 
-## 0. Check blockers
-
-- Before changing code, check all pages of `repos/OWNER/REPO/issues/NUMBER/dependencies/blocked_by` for the given issue. If any blocker is open, comment on the given issue: "Blocked by #N, which isn't merged yet; stopping." Stop without changing code. If you cannot check, stop and say so.
-
 ## 1. Plan for the time limit
 
 - Your session stops after **59 minutes**. Aim to finish in 40.
@@ -24,6 +20,7 @@ A task is one issue -&gt; one pull request -&gt; one visible outcome. "Done" mea
 - Re-read the issue. Do only what it asks. Its **Out of scope** list is binding.
 - If the task is bigger than the issue: stop, keep only the in-scope part, and add a **Scope exceeded** section with a proposed split into new tasks. Don't build the rest.
 - Never edit files the starter owns from inside an app (`docs/shared/`, `shared/`, `.github/skills/`, `.github/instructions/`, ...). Shared changes belong in `app-starter`.
+- If the issue builds on code that isn't on `main` yet, say so in the pull request and stop.
 
 ## 3. Checks pass
 
