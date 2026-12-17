@@ -1,11 +1,12 @@
 {% extends "shared/base.html" %}
-{% block title %}Import catalogue{% endblock %}
+{% block title %}Import members and completions{% endblock %}
 {% block content %}
-  <h1>Import catalogue</h1>
+  <h1>Import members and completions</h1>
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <p>Add or Update only affects catalogue items. New members and completions are added either way.</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <label for="import-files">Catalogue CSV files</label>
+    <label for="import-files">Catalogue, members and completions CSV files</label>
     <input id="import-files" type="file" name="files" accept=".csv" multiple required>
     <label for="import-mode">Import mode</label>
     <select id="import-mode" name="mode" required>

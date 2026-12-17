@@ -5,6 +5,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError
 
+from badges.catalogue_import import apply_catalogue_import
 from badges.members_import import (
     COMPLETIONS,
     MEMBERS,
@@ -31,23 +32,22 @@ def sample_files(names):
     )
 
 
+CATALOGUE_FILES = (
+    "Export_Themes.csv",
+    "Export_UMA_Catalog.csv",
+    "Export_Skills_Builders.csv",
+    "Export_SkillsBuilder_Parts.csv",
+    "Export_Interest_Badges.csv",
+    "Export_InterestBadge_Parts.csv",
+)
+
+
 def completion(member="AA_00000001", item="GAC", when="2026-01-01"):
     return {"member_id": member, "activity_id": item, "completion_date": when}
 
 
 def test_sample_import_and_repeat(owner):
-    files = sample_files(
-        [
-            "Export_Themes.csv",
-            "Export_UMA_Catalog.csv",
-            "Export_Skills_Builders.csv",
-            "Export_SkillsBuilder_Parts.csv",
-            "Export_Interest_Badges.csv",
-            "Export_InterestBadge_Parts.csv",
-            MEMBERS,
-            COMPLETIONS,
-        ]
-    )
+    files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
     assert len(files[COMPLETIONS]) == 238
     proposal = propose_members_import(owner, files, "add")
     assert proposal.counts() == {"new": 832, "changed": 0, "skipped": 0, "problems": 0}
@@ -69,6 +69,86 @@ def test_sample_import_and_repeat(owner):
         "problems": 0,
     }
     assert apply_members_import(owner, files, "update") == {"new": 0, "changed": 0}
+
+
+def test_owner_can_import_all_files_on_page_and_repeat(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    names = (*CATALOGUE_FILES, MEMBERS, COMPLETIONS)
+
+    def upload():
+        return client.post(
+            "/import/",
+            {
+                "files": [
+                    SimpleUploadedFile(name, (SAMPLES / name).read_bytes())
+                    for name in names
+                ],
+                "mode": "add",
+            },
+            follow=True,
+        )
+
+    preview = upload()
+    assert preview.context["proposal"].title == "Import members and completions — Add"
+    assert preview.context["proposal"].counts() == {
+        "new": 832,
+        "changed": 0,
+        "skipped": 0,
+        "problems": 0,
+    }
+    assert not Theme.objects.exists()
+    assert not Member.objects.exists()
+    assert not Event.objects.exists()
+
+    saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
+    assert b"Saved: 832 new, 0 changed" in saved.content
+    counts = (Theme.objects.count(), Item.objects.count(), Member.objects.count())
+    assert counts == (6, 579, 10)
+    assert Event.objects.count() == 238
+
+    repeated = upload()
+    assert repeated.context["proposal"].counts() == {
+        "new": 0,
+        "changed": 0,
+        "skipped": 832,
+        "problems": 0,
+    }
+    client.post(repeated.redirect_chain[-1][0], {"save": "1"})
+    assert (
+        Theme.objects.count(),
+        Item.objects.count(),
+        Member.objects.count(),
+    ) == counts
+    assert Event.objects.count() == 238
+
+
+def test_completions_only_imports_when_catalogue_exists(client, owner):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    apply_catalogue_import(owner, sample_files(CATALOGUE_FILES), "add")
+    items_before = Item.objects.count()
+    completion_rows = sample_files([COMPLETIONS])[COMPLETIONS]
+
+    preview = client.post(
+        "/import/",
+        {
+            "files": SimpleUploadedFile(
+                COMPLETIONS, (SAMPLES / COMPLETIONS).read_bytes()
+            ),
+            "mode": "add",
+        },
+        follow=True,
+    )
+    assert preview.context["proposal"].counts() == {
+        "new": 238 + len({row["member_id"] for row in completion_rows}),
+        "changed": 0,
+        "skipped": 0,
+        "problems": 0,
+    }
+    saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
+    assert b"Saved:" in saved.content
+    assert Item.objects.count() == items_before
+    assert Member.objects.count() == len({row["member_id"] for row in completion_rows})
+    assert Event.objects.count() == 238
 
 
 @pytest.mark.parametrize("mode", ["add", "update"])

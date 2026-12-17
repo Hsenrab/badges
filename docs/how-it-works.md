@@ -179,7 +179,7 @@ Unit-wide reports show theme completion, UMA, Skills Builder and Interest Badge 
 
 The catalogue and completions can be imported from a spreadsheet, as often as needed. The import shows a preview first (what's new, what's skipped as a duplicate, and any rows it can't use), then saves everything or nothing. In the MVP, catalogue items are added and changed only through the import. Members named in the completions that the app doesn't know yet are added.
 
-An Owner opens `/import/` directly; it is not linked from the menu. They choose Add or Update, upload one or more catalogue files and preview the changes before saving or cancelling. Files the app doesn't recognise are listed as not used.
+An Owner opens `/import/` directly; it is not linked from the menu. They choose Add or Update, upload one or more catalogue, member or completion files and preview the changes before saving or cancelling. Add or Update only affects catalogue items; new members and completions are added either way. Files the app doesn't recognise are listed as not used.
 
 The preview title shows Add or Update. A new upload replaces the pending preview; an older preview cannot save or cancel the newer upload and returns to the upload page.
 
@@ -192,7 +192,7 @@ Each import starts with a choice:
 | **Add** | Added | Left as they are; differences shown in the preview |
 | **Update** | Added | Updated to match the spreadsheet; each change shown in the preview |
 
-Completions and withdrawals are only ever added, whichever is chosen: events never change (HOW-08).
+Members, completions and withdrawals are only ever added, whichever is chosen: events never change (HOW-08).
 
 ### HOW-25 The spreadsheet files
 

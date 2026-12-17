@@ -57,7 +57,7 @@ def propose_members_import(person, files, mode):
     )
 
     for filename in files.keys() - catalogue_files - {MEMBERS, COMPLETIONS}:
-        proposal.problems.append(Row(filename, reason="Unknown members file"))
+        proposal.problems.append(Row(filename, reason="Not used (unknown file)"))
 
     for filename in (MEMBERS, COMPLETIONS):
         for number, row in enumerate(files.get(filename, []), start=2):

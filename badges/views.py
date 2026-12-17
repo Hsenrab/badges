@@ -10,7 +10,7 @@ from shared.access.views import no_access, require_person
 from shared.actions import NotAllowed
 from shared.import_export import Row, confirm_flow, read_csv_files
 
-from .catalogue_import import apply_catalogue_import, propose_catalogue_import
+from .members_import import apply_members_import, propose_members_import
 
 
 @require_person
@@ -52,10 +52,12 @@ def confirm_catalogue_import(request):
         return redirect("badges_import")
 
     def propose(import_inputs):
-        proposal = propose_catalogue_import(
+        proposal = propose_members_import(
             person, import_inputs["files"], import_inputs["mode"]
         )
-        proposal.title = f"Import catalogue — {import_inputs['mode'].title()}"
+        proposal.title = (
+            f"Import members and completions — {import_inputs['mode'].title()}"
+        )
         proposal.problems[:0] = [
             Row(name, reason="Not used (not a CSV file)")
             for name in import_inputs["problems"]
@@ -66,7 +68,7 @@ def confirm_catalogue_import(request):
         return confirm_flow(
             request,
             propose,
-            lambda proposal: apply_catalogue_import(
+            lambda proposal: apply_members_import(
                 person, inputs["files"], inputs["mode"]
             ),
             "badges_catalogue_import",
