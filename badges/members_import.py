@@ -8,6 +8,12 @@ from shared.actions import action
 from shared.import_export import Proposal, Row, apply_all_or_nothing
 from shared.records import stamp
 
+from .catalogue_import import (
+    FILES,
+    CatalogueRow,
+    _save_catalogue,
+    propose_catalogue_import,
+)
 from .models import Event, Item, Member
 
 MEMBERS = "Export_Members.csv"
@@ -26,9 +32,16 @@ def propose_members_import(person, files, mode):
     if mode not in {"add", "update"}:
         raise ValueError("Choose add or update")
 
-    proposal = Proposal("Import members and completions")
+    catalogue_files = {name for name, _, _ in FILES}
+    proposal = propose_catalogue_import(
+        person,
+        {name: rows for name, rows in files.items() if name in catalogue_files},
+        mode,
+    )
+    proposal.title = "Import members and completions"
     members = set(Member.objects.values_list("pk", flat=True))
     items = set(Item.objects.values_list("pk", flat=True))
+    items.update(row.label for row in proposal.new if not row.is_theme)
     withdrawn = Event.objects.filter(
         type_id="WITHDRAWN",
         withdraws__type_id="COMPLETED",
@@ -43,7 +56,7 @@ def propose_members_import(person, files, mode):
         completions.filter(pk__in=withdrawn).values_list("member_id", "item_id", "date")
     )
 
-    for filename in files.keys() - {MEMBERS, COMPLETIONS}:
+    for filename in files.keys() - catalogue_files - {MEMBERS, COMPLETIONS}:
         proposal.problems.append(Row(filename, reason="Unknown members file"))
 
     for filename in (MEMBERS, COMPLETIONS):
@@ -117,13 +130,19 @@ def apply_members_import(person, files, mode):
 
     def apply():
         proposal = propose_members_import(person, files, mode)
-        for row in proposal.new:
+        catalogue = Proposal(
+            proposal.title,
+            new=[row for row in proposal.new if isinstance(row, CatalogueRow)],
+            changed=proposal.changed,
+        )
+        _save_catalogue(person, catalogue)
+        for row in proposal.new[len(catalogue.new) :]:
             record = Member(**row.values) if row.is_member else Event(**row.values)
             stamp(record, person)
             if row.is_member:
                 record.created_by = record.changed_by
                 record.created_at = record.changed_at
             record.save(force_insert=True)
-        return {"new": len(proposal.new), "changed": 0}
+        return {"new": len(proposal.new), "changed": len(proposal.changed)}
 
     return apply_all_or_nothing(apply)
