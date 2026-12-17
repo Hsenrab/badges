@@ -1,0 +1,165 @@
+from dataclasses import dataclass, field
+
+from django.db import transaction
+
+from shared.actions import action
+from shared.import_export import Proposal, Row
+from shared.records import stamp
+
+from .models import Item, Kind, Theme
+
+FILES = (
+    ("Export_Themes.csv", "theme_id", None),
+    ("Export_UMA_Catalog.csv", "uma_id", "UMA"),
+    ("Export_Skills_Builders.csv", "skill_builder_id", "SB"),
+    ("Export_Interest_Badges.csv", "interest_badge_id", "IB"),
+    ("Export_SkillsBuilder_Parts.csv", "activity_id", "SBP"),
+    ("Export_InterestBadge_Parts.csv", "activity_id", "IBP"),
+)
+
+
+@dataclass
+class CatalogueRow(Row):
+    values: dict = field(default_factory=dict)
+    is_theme: bool = False
+
+
+def _number(value, name, required=True):
+    if not value and not required:
+        return None
+    if not value or not value.isascii() or not value.isdecimal():
+        raise ValueError(f"Invalid {name}")
+    number = int(value)
+    if number > 2147483647:
+        raise ValueError(f"Invalid {name}")
+    return number
+
+
+@action(kind="propose", level="owner")
+def propose_catalogue(person, files, mode):
+    """Preview catalogue rows without saving them."""
+    if mode not in {"add", "update"}:
+        raise ValueError("Choose add or update")
+
+    proposal = Proposal("Import catalogue")
+    themes = {theme.pk: theme for theme in Theme.objects.all()}
+    items = {item.pk: item for item in Item.objects.all()}
+    kinds = {kind.pk: kind for kind in Kind.objects.all()}
+    seen = set()
+
+    for filename in files.keys() - {name for name, _, _ in FILES}:
+        proposal.problems.append(Row(filename, reason="Unknown catalogue file"))
+
+    for filename, id_column, kind in FILES:
+        for number, row in enumerate(files.get(filename, []), start=2):
+            where = f"{filename} row {number}"
+            try:
+                required = {id_column, "theme_name" if kind is None else "name"}
+                if kind in {"UMA", "SB", "IB"}:
+                    required.add("theme_id")
+                if kind in {"SBP", "IBP"}:
+                    required.add("parent_id")
+                if kind in {"UMA", "SB", "SBP"}:
+                    required.add("stage" if kind == "SB" else "minutes")
+                if not required <= row.keys() or any(
+                    row[key] is None for key in required
+                ):
+                    raise ValueError("Missing columns or values")
+                identifier = row[id_column].strip()
+                name = row["theme_name" if kind is None else "name"].strip()
+                if not identifier or len(identifier) > (2 if kind is None else 255):
+                    raise ValueError("Invalid ID")
+                if len(name) > (100 if kind is None else 255) or (
+                    not name and kind not in {"SBP", "IBP"}
+                ):
+                    raise ValueError("Invalid name")
+                key = (kind is None, identifier)
+                if key in seen:
+                    raise ValueError("Duplicate ID in files")
+
+                values = {"name": name}
+                if kind is not None:
+                    if kind not in kinds:
+                        raise ValueError(f"Unknown kind {kind}")
+                    values["kind_id"] = kind
+                    if kind in {"UMA", "SB", "IB"}:
+                        theme_id = row["theme_id"].strip()
+                        if theme_id not in themes:
+                            raise ValueError(f"Unknown theme {theme_id}")
+                        values["theme_id"] = theme_id
+                    if kind in {"SBP", "IBP"}:
+                        parent_id = row["parent_id"].strip()
+                        parent = items.get(parent_id)
+                        if parent is None or parent.kind_id != kind[:2]:
+                            raise ValueError(f"Unknown {kind[:2]} parent {parent_id}")
+                        values["parent_id"] = parent_id
+                        values["sort_order"] = _number(
+                            identifier.rsplit("_", 1)[-1], "part number"
+                        )
+                    if kind in {"UMA", "SBP"}:
+                        values["minutes"] = _number(
+                            row["minutes"].strip(), "minutes", required=kind == "UMA"
+                        )
+                    if kind == "SB":
+                        values["stage"] = _number(row["stage"].strip(), "stage")
+
+                existing = (themes if kind is None else items).get(identifier)
+                if existing and kind is not None and existing.kind_id != kind:
+                    raise ValueError(f"ID belongs to kind {existing.kind_id}")
+                seen.add(key)
+                differences = [
+                    f"{field}: {getattr(existing, field)} → {value}"
+                    for field, value in values.items()
+                    if existing and getattr(existing, field) != value
+                ]
+                if existing:
+                    if differences and mode == "update":
+                        proposal.changed.append(
+                            CatalogueRow(
+                                identifier,
+                                detail="; ".join(differences),
+                                values=values,
+                                is_theme=kind is None,
+                            )
+                        )
+                    else:
+                        proposal.skipped.append(
+                            Row(
+                                identifier,
+                                reason="; ".join(differences) or "Already there",
+                            )
+                        )
+                else:
+                    if kind in {"SB", "IB"}:
+                        values["parts_needed"] = kinds[kind].default_parts_needed
+                    entry = CatalogueRow(
+                        identifier, detail=where, values=values, is_theme=kind is None
+                    )
+                    proposal.new.append(entry)
+                    instance = (
+                        Theme(code=identifier, **values)
+                        if kind is None
+                        else Item(id=identifier, **values)
+                    )
+                    (themes if kind is None else items)[identifier] = instance
+            except (ValueError, TypeError) as exc:
+                proposal.problems.append(Row(where, reason=str(exc)))
+    return proposal
+
+
+@action(kind="change", level="owner")
+@transaction.atomic
+def apply_catalogue(person, proposal):
+    """Save the usable rows of a catalogue proposal together."""
+    for is_new, rows in ((True, proposal.new), (False, proposal.changed)):
+        for row in rows:
+            model = Theme if row.is_theme else Item
+            record = model(pk=row.label) if is_new else model.objects.get(pk=row.label)
+            for key, value in row.values.items():
+                setattr(record, key, value)
+            stamp(record, person)
+            if is_new:
+                record.created_by = record.changed_by
+                record.created_at = record.changed_at
+            record.save(force_insert=is_new)
+    return {"new": len(proposal.new), "changed": len(proposal.changed)}
