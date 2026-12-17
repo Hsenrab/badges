@@ -1,0 +1,185 @@
+from datetime import date
+from pathlib import Path
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError
+
+from badges.members_import import (
+    COMPLETIONS,
+    MEMBERS,
+    apply_members_import,
+    propose_members_import,
+)
+from badges.models import Event, Item, Member, Theme
+from shared.access.models import Person
+from shared.actions import NotAllowed
+from shared.import_export import read_csv_files
+
+pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
+SAMPLES = Path(__file__).resolve().parents[2] / "sample-data"
+
+
+@pytest.fixture
+def owner():
+    return Person.objects.get(email="owner@example.invalid")
+
+
+def sample_files(names):
+    return read_csv_files(
+        [SimpleUploadedFile(name, (SAMPLES / name).read_bytes()) for name in names]
+    )
+
+
+def completion(member="AA_00000001", item="GAC", when="2026-01-01"):
+    return {"member_id": member, "activity_id": item, "completion_date": when}
+
+
+def test_sample_import_and_repeat(owner):
+    files = sample_files(
+        [
+            "Export_Themes.csv",
+            "Export_UMA_Catalog.csv",
+            "Export_Skills_Builders.csv",
+            "Export_SkillsBuilder_Parts.csv",
+            "Export_Interest_Badges.csv",
+            "Export_InterestBadge_Parts.csv",
+            MEMBERS,
+            COMPLETIONS,
+        ]
+    )
+    assert len(files[COMPLETIONS]) == 238
+    proposal = propose_members_import(owner, files, "add")
+    assert proposal.counts() == {"new": 832, "changed": 0, "skipped": 0, "problems": 0}
+    assert not Member.objects.exists()
+    assert not Theme.objects.exists()
+    assert apply_members_import(owner, files, "add") == {"new": 832, "changed": 0}
+    assert Theme.objects.count() == 6
+    assert Item.objects.count() == 579
+    assert Member.objects.count() == 10
+    assert Event.objects.filter(type_id="COMPLETED").count() == 238
+    member = Member.objects.get(pk="AA_00000001")
+    event = Event.objects.first()
+    assert member.created_by == member.changed_by == owner
+    assert event.created_by == event.changed_by == owner
+    assert propose_members_import(owner, files, "update").counts() == {
+        "new": 0,
+        "changed": 0,
+        "skipped": 832,
+        "problems": 0,
+    }
+    assert apply_members_import(owner, files, "update") == {"new": 0, "changed": 0}
+
+
+@pytest.mark.parametrize("mode", ["add", "update"])
+def test_completion_adds_unknown_member_and_skips_duplicates(owner, mode):
+    files = {COMPLETIONS: [completion(), completion(), completion(when="2026-02-01")]}
+    proposal = propose_members_import(owner, files, mode)
+    assert proposal.counts() == {"new": 2, "changed": 0, "skipped": 2, "problems": 0}
+    apply_members_import(owner, files, mode)
+    assert Member.objects.count() == Event.objects.count() == 1
+    assert Event.objects.get().date == date(2026, 1, 1)
+
+
+def test_withdrawn_date_stays_skipped_but_new_date_is_added(owner):
+    files = {COMPLETIONS: [completion()]}
+    apply_members_import(owner, files, "add")
+    original = Event.objects.get()
+    Event.objects.create(
+        member=original.member,
+        item=original.item,
+        type_id="WITHDRAWN",
+        date=date(2026, 1, 2),
+        withdraws=original,
+    )
+    files[COMPLETIONS].append(completion(when="2026-02-01"))
+    proposal = propose_members_import(owner, files, "update")
+    assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 1, "problems": 0}
+    apply_members_import(owner, files, "update")
+    assert list(
+        original.member.counting_completions().values_list("date", flat=True)
+    ) == [date(2026, 2, 1)]
+    assert propose_members_import(owner, files, "add").counts()["skipped"] == 2
+
+
+def test_bad_rows_are_reported_without_creating_members(owner):
+    files = {
+        MEMBERS: [{"member_id": "invalid"}, {"member_id": "BB_00000002"}],
+        COMPLETIONS: [
+            completion(item="UNKNOWN"),
+            completion(when="2026-02-30"),
+            {"member_id": "CC_00000003"},
+            completion(member="DD_00000004"),
+        ],
+    }
+    proposal = propose_members_import(owner, files, "add")
+    assert proposal.counts() == {"new": 3, "changed": 0, "skipped": 0, "problems": 4}
+    assert "UNKNOWN" in proposal.problems[1].reason
+    apply_members_import(owner, files, "add")
+    assert set(Member.objects.values_list("pk", flat=True)) == {
+        "BB_00000002",
+        "DD_00000004",
+    }
+    assert Event.objects.count() == 1
+
+
+def test_rejected_catalogue_item_is_not_usable_for_completions(owner):
+    files = {
+        "Export_UMA_Catalog.csv": [
+            {"uma_id": "UMA_1", "name": "Activity", "theme_id": "XX", "minutes": "30"}
+        ],
+        COMPLETIONS: [completion(item="UMA_1")],
+    }
+    proposal = propose_members_import(owner, files, "add")
+    assert proposal.counts() == {"new": 0, "changed": 0, "skipped": 0, "problems": 2}
+    assert "Unknown activity UMA_1" in proposal.problems[1].reason
+
+
+def test_catalogue_updates_are_saved_with_completions(owner):
+    files = {"Export_Themes.csv": [{"theme_id": "KM", "theme_name": "Original"}]}
+    apply_members_import(owner, files, "add")
+    files["Export_Themes.csv"][0]["theme_name"] = "Updated"
+    files[COMPLETIONS] = [completion()]
+    proposal = propose_members_import(owner, files, "update")
+    assert proposal.counts() == {"new": 2, "changed": 1, "skipped": 0, "problems": 0}
+    assert apply_members_import(owner, files, "update") == {"new": 2, "changed": 1}
+    assert Theme.objects.get(pk="KM").name == "Updated"
+    assert Event.objects.count() == 1
+
+
+def test_only_active_owners_can_propose_or_apply(owner):
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    owner.active = False
+    for person in (viewer, owner):
+        with pytest.raises(NotAllowed):
+            propose_members_import(person, {COMPLETIONS: [completion()]}, "add")
+        with pytest.raises(NotAllowed):
+            apply_members_import(person, {COMPLETIONS: [completion()]}, "add")
+    assert not Member.objects.exists()
+
+
+def test_save_is_atomic_if_database_rejects_event(owner, monkeypatch):
+    def reject_event(self, *args, **kwargs):
+        raise IntegrityError("Rejected event")
+
+    apply_members_import(
+        owner,
+        {"Export_Themes.csv": [{"theme_id": "KM", "theme_name": "Original"}]},
+        "add",
+    )
+    monkeypatch.setattr(Event, "save", reject_event)
+    files = {
+        "Export_Themes.csv": [
+            {"theme_id": "KM", "theme_name": "Updated"},
+            {"theme_id": "HA", "theme_name": "Have Adventures"},
+        ],
+        "Export_UMA_Catalog.csv": [
+            {"uma_id": "UMA_1", "name": "Activity", "theme_id": "KM", "minutes": "30"}
+        ],
+        COMPLETIONS: [completion(item="UMA_1")],
+    }
+    with pytest.raises(IntegrityError):
+        apply_members_import(owner, files, "update")
+    assert not Member.objects.exists()
+    assert list(Theme.objects.values_list("pk", "name")) == [("KM", "Original")]
+    assert not Item.objects.filter(pk="UMA_1").exists()
