@@ -190,3 +190,115 @@ def test_new_preview_shows_values_to_be_saved(owner, files):
     proposal = propose_catalogue_import(owner, files, "add")
     for row in proposal.new:
         assert all(f"{key}: {value}" in row.detail for key, value in row.values.items())
+
+
+def upload_catalogue(client, mode="add", extra_files=()):
+    uploaded = [
+        SimpleUploadedFile(name, (SAMPLES / name).read_bytes()) for name in FILENAMES
+    ]
+    uploaded.extend(extra_files)
+    return client.post("/import/", {"files": uploaded, "mode": mode}, follow=True)
+
+
+def test_owner_can_preview_save_and_repeat_catalogue_import(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    extra = SimpleUploadedFile("Export_Unknown.csv", b"column\nvalue\n")
+    preview = upload_catalogue(client, extra_files=(extra,))
+    assert preview.context["proposal"].title == "Import catalogue — Add"
+    assert "<h1>Import catalogue — Add</h1>" in preview.content.decode()
+    assert b"584 new" in preview.content
+    assert b"Export_Unknown.csv" in preview.content
+    assert b"Not used" in preview.content
+    assert not Theme.objects.exists()
+
+    saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
+    assert b"Saved: 584 new" in saved.content
+    assert Theme.objects.count() == 6
+    item_count = Item.objects.count()
+
+    repeated = upload_catalogue(client)
+    assert b"584 skipped" in repeated.content
+    client.post(repeated.redirect_chain[-1][0], {"save": "1"})
+    assert Theme.objects.count() == 6
+    assert Item.objects.count() == item_count
+
+
+def test_cancel_catalogue_import_saves_nothing(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    preview = upload_catalogue(client)
+    client.post(preview.redirect_chain[-1][0], {"cancel": "1"})
+    assert "badges_catalogue_import" not in client.session
+    assert not Theme.objects.exists()
+    assert Item.objects.count() == 1
+
+
+def test_owner_can_update_catalogue_from_page(client, owner, files):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    apply_catalogue_import(owner, files, "add")
+    row = files["Export_UMA_Catalog.csv"][0]
+    changed_csv = (
+        (SAMPLES / "Export_UMA_Catalog.csv")
+        .read_bytes()
+        .replace(row["name"].encode(), b"Updated catalogue name", 1)
+    )
+    uploaded = SimpleUploadedFile("Export_UMA_Catalog.csv", changed_csv)
+
+    preview = client.post(
+        "/import/", {"files": uploaded, "mode": "update"}, follow=True
+    )
+    assert preview.context["proposal"].title == "Import catalogue — Update"
+    assert "<h1>Import catalogue — Update</h1>" in preview.content.decode()
+    assert b"1 changed" in preview.content
+    assert b"Updated catalogue name" in preview.content
+    saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
+    assert b"Saved: 0 new, 1 changed" in saved.content
+    assert Item.objects.get(pk=row["uma_id"]).name == "Updated catalogue name"
+
+
+@pytest.mark.parametrize("button", ["save", "cancel"])
+@pytest.mark.parametrize("stale_url", [True, False])
+def test_stale_or_missing_confirmation_cannot_use_another_upload(
+    client, owner, button, stale_url
+):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    Theme.objects.create(code="KM", name="Original", created_by=owner, changed_by=owner)
+    first = upload_catalogue(client)
+    second = client.post(
+        "/import/",
+        {
+            "files": SimpleUploadedFile(
+                "Export_Themes.csv", b"theme_id,theme_name\nKM,Updated\n"
+            ),
+            "mode": "update",
+        },
+        follow=True,
+    )
+    first_url = first.redirect_chain[-1][0]
+    second_url = second.redirect_chain[-1][0]
+    assert first_url != second_url
+    rejected_url = first_url if stale_url else "/import/confirm/"
+    assert client.get(rejected_url).url == "/import/"
+    assert client.post(rejected_url, {button: "1"}).url == "/import/"
+    assert Theme.objects.get(pk="KM").name == "Original"
+    assert Item.objects.count() == 1
+    assert (
+        client.get(second_url).context["proposal"].title == "Import catalogue — Update"
+    )
+
+    saved = client.post(second_url, {"save": "1"})
+    assert b"Saved: 0 new, 1 changed" in saved.content
+    assert Theme.objects.get(pk="KM").name == "Updated"
+    assert client.post(second_url, {"save": "1"}).url == "/import/"
+
+
+def test_view_only_cannot_open_catalogue_import(client):
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+    assert client.get("/import/").status_code == 403
+    assert client.post("/import/").status_code == 403
+    assert client.get("/import/confirm/").status_code == 403
+    assert not Theme.objects.exists()
+
+
+def test_catalogue_import_has_no_home_menu_link(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    assert b'href="/import/"' not in client.get("/").content
