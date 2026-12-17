@@ -181,6 +181,8 @@ The catalogue and completions can be imported from a spreadsheet, as often as ne
 
 An Owner opens `/import/` directly; it is not linked from the menu. They choose Add or Update, upload one or more catalogue files and preview the changes before saving or cancelling. Files the app doesn't recognise are listed as not used.
 
+The preview title shows Add or Update. A new upload replaces the pending preview; an older preview cannot save or cancel the newer upload and returns to the upload page.
+
 ### HOW-22 Add or update
 
 Each import starts with a choice:

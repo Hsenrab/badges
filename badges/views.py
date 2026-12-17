@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django.conf import settings
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -28,12 +30,14 @@ def import_catalogue(request):
             )
         problems = []
         files = read_csv_files(uploaded, problems)
+        token = uuid4().hex
         request.session["badges_catalogue_import"] = {
+            "token": token,
             "files": files,
             "problems": [row.label for row in problems],
             "mode": mode,
         }
-        return redirect("badges_import_confirm")
+        return redirect(f"{reverse('badges_import_confirm')}?token={token}")
     return render(request, "badges/import.html")
 
 
@@ -44,11 +48,14 @@ def confirm_catalogue_import(request):
         return no_access(request)
     person = request.person
     inputs = request.session.get("badges_catalogue_import")
+    if not inputs or request.GET.get("token", "") != inputs.get("token"):
+        return redirect("badges_import")
 
     def propose(import_inputs):
         proposal = propose_catalogue_import(
             person, import_inputs["files"], import_inputs["mode"]
         )
+        proposal.title = f"Import catalogue — {import_inputs['mode'].title()}"
         proposal.problems[:0] = [
             Row(name, reason="Not used (not a CSV file)")
             for name in import_inputs["problems"]
