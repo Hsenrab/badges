@@ -1,9 +1,7 @@
 from dataclasses import dataclass, field
 
-from django.db import transaction
-
 from shared.actions import action
-from shared.import_export import Proposal, Row
+from shared.import_export import Proposal, Row, apply_all_or_nothing
 from shared.records import stamp
 
 from .models import Item, Kind, Theme
@@ -36,7 +34,7 @@ def _number(value, name, required=True):
 
 
 @action(kind="propose", level="owner")
-def propose_catalogue(person, files, mode):
+def propose_catalogue_import(person, files, mode):
     """Preview catalogue rows without saving them."""
     if mode not in {"add", "update"}:
         raise ValueError("Choose add or update")
@@ -45,7 +43,7 @@ def propose_catalogue(person, files, mode):
     themes = {theme.pk: theme for theme in Theme.objects.all()}
     items = {item.pk: item for item in Item.objects.all()}
     kinds = {kind.pk: kind for kind in Kind.objects.all()}
-    seen = set()
+    seen = {}
 
     for filename in files.keys() - {name for name, _, _ in FILES}:
         proposal.problems.append(Row(filename, reason="Unknown catalogue file"))
@@ -73,9 +71,7 @@ def propose_catalogue(person, files, mode):
                     not name and kind not in {"SBP", "IBP"}
                 ):
                     raise ValueError("Invalid name")
-                if identifier in seen or identifier in (
-                    items if kind is None else themes
-                ):
+                if identifier in (items if kind is None else themes):
                     raise ValueError("ID already used by another row or kind")
 
                 values = {"name": name}
@@ -104,10 +100,17 @@ def propose_catalogue(person, files, mode):
                     if kind == "SB":
                         values["stage"] = _number(row["stage"].strip(), "stage")
 
+                if identifier in seen:
+                    if seen[identifier] != (kind, values):
+                        raise ValueError("ID already used by another row or kind")
+                    proposal.skipped.append(
+                        Row(identifier, detail=where, reason="Repeated row")
+                    )
+                    continue
                 existing = (themes if kind is None else items).get(identifier)
                 if existing and kind is not None and existing.kind_id != kind:
                     raise ValueError(f"ID belongs to kind {existing.kind_id}")
-                seen.add(identifier)
+                seen[identifier] = (kind, values.copy())
                 differences = [
                     f"{field}: {getattr(existing, field)} → {value}"
                     for field, value in values.items()
@@ -134,7 +137,11 @@ def propose_catalogue(person, files, mode):
                     if kind in {"SB", "IB"}:
                         values["parts_needed"] = kinds[kind].default_parts_needed
                     entry = CatalogueRow(
-                        identifier, detail=where, values=values, is_theme=kind is None
+                        identifier,
+                        detail=f"{where}; "
+                        + "; ".join(f"{key}: {value}" for key, value in values.items()),
+                        values=values,
+                        is_theme=kind is None,
                     )
                     proposal.new.append(entry)
                     instance = (
@@ -149,9 +156,17 @@ def propose_catalogue(person, files, mode):
 
 
 @action(kind="change", level="owner")
-@transaction.atomic
-def apply_catalogue(person, proposal):
+def apply_catalogue_import(person, files, mode):
     """Save the usable rows of a catalogue proposal together."""
+
+    def apply():
+        proposal = propose_catalogue_import(person, files, mode)
+        return _save_catalogue(person, proposal)
+
+    return apply_all_or_nothing(apply)
+
+
+def _save_catalogue(person, proposal):
     for is_new, rows in ((True, proposal.new), (False, proposal.changed)):
         for row in rows:
             model = Theme if row.is_theme else Item
