@@ -147,3 +147,21 @@ def test_bad_rows_are_reported_and_files_can_be_imported_separately(owner):
     assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 0, "problems": 3}
     apply_catalogue(owner, proposal)
     assert Item.objects.filter(pk="UMA_1").exists()
+
+
+def test_theme_and_item_ids_cannot_overlap(owner):
+    files = {
+        "Export_Themes.csv": [{"theme_id": "KM", "theme_name": "Know Myself"}],
+        "Export_UMA_Catalog.csv": [
+            {"uma_id": "KM", "name": "Duplicate", "theme_id": "KM", "minutes": "30"}
+        ],
+    }
+    proposal = propose_catalogue(owner, files, "add")
+    assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 0, "problems": 1}
+    apply_catalogue(owner, proposal)
+    assert (
+        propose_catalogue(
+            owner, {"Export_UMA_Catalog.csv": files["Export_UMA_Catalog.csv"]}, "add"
+        ).counts()["problems"]
+        == 1
+    )

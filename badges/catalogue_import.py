@@ -73,9 +73,10 @@ def propose_catalogue(person, files, mode):
                     not name and kind not in {"SBP", "IBP"}
                 ):
                     raise ValueError("Invalid name")
-                key = (kind is None, identifier)
-                if key in seen:
-                    raise ValueError("Duplicate ID in files")
+                if identifier in seen or identifier in (
+                    items if kind is None else themes
+                ):
+                    raise ValueError("ID already used by another row or kind")
 
                 values = {"name": name}
                 if kind is not None:
@@ -106,7 +107,7 @@ def propose_catalogue(person, files, mode):
                 existing = (themes if kind is None else items).get(identifier)
                 if existing and kind is not None and existing.kind_id != kind:
                     raise ValueError(f"ID belongs to kind {existing.kind_id}")
-                seen.add(key)
+                seen.add(identifier)
                 differences = [
                     f"{field}: {getattr(existing, field)} → {value}"
                     for field, value in values.items()
