@@ -179,6 +179,8 @@ Unit-wide reports show theme completion, UMA, Skills Builder and Interest Badge 
 
 The catalogue and completions can be imported from a spreadsheet, as often as needed. The import shows a preview first (what's new, what's skipped as a duplicate, and any rows it can't use), then saves everything or nothing. In the MVP, catalogue items are added and changed only through the import. Members named in the completions that the app doesn't know yet are added.
 
+An Owner opens `/import/` directly; it is not linked from the menu. They choose Add or Update, upload one or more catalogue files and preview the changes before saving or cancelling. Files the app doesn't recognise are listed as not used.
+
 ### HOW-22 Add or update
 
 Each import starts with a choice:

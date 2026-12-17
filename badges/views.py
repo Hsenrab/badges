@@ -1,7 +1,72 @@
 from django.conf import settings
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 
-from shared.access.views import require_person
+from shared.access.models import Person
+from shared.access.views import no_access, require_person
+from shared.actions import NotAllowed
+from shared.import_export import Row, confirm_flow, read_csv_files
+
+from .catalogue_import import apply_catalogue_import, propose_catalogue_import
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def import_catalogue(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    if request.method == "POST":
+        uploaded = request.FILES.getlist("files")
+        mode = request.POST.get("mode", "")
+        if not uploaded or mode not in {"add", "update"}:
+            return render(
+                request,
+                "badges/import.html",
+                {"error": "Choose files and an import mode."},
+                status=400,
+            )
+        problems = []
+        files = read_csv_files(uploaded, problems)
+        request.session["badges_catalogue_import"] = {
+            "files": files,
+            "problems": [row.label for row in problems],
+            "mode": mode,
+        }
+        return redirect("badges_import_confirm")
+    return render(request, "badges/import.html")
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def confirm_catalogue_import(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    person = request.person
+    inputs = request.session.get("badges_catalogue_import")
+
+    def propose(import_inputs):
+        proposal = propose_catalogue_import(
+            person, import_inputs["files"], import_inputs["mode"]
+        )
+        proposal.problems[:0] = [
+            Row(name, reason="Not used (not a CSV file)")
+            for name in import_inputs["problems"]
+        ]
+        return proposal
+
+    try:
+        return confirm_flow(
+            request,
+            propose,
+            lambda proposal: apply_catalogue_import(
+                person, inputs["files"], inputs["mode"]
+            ),
+            "badges_catalogue_import",
+            back=reverse("badges_import"),
+        )
+    except NotAllowed:
+        return no_access(request)
 
 
 @require_person

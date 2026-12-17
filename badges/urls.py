@@ -2,4 +2,12 @@ from django.urls import path
 
 from . import views
 
-urlpatterns = [path("", views.home, name="home")]
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("import/", views.import_catalogue, name="badges_import"),
+    path(
+        "import/confirm/",
+        views.confirm_catalogue_import,
+        name="badges_import_confirm",
+    ),
+]

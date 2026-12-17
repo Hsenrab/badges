@@ -46,7 +46,9 @@ def propose_catalogue_import(person, files, mode):
     seen = {}
 
     for filename in files.keys() - {name for name, _, _ in FILES}:
-        proposal.problems.append(Row(filename, reason="Unknown catalogue file"))
+        proposal.problems.append(
+            Row(filename, reason="Not used (unknown catalogue file)")
+        )
 
     for filename, id_column, kind in FILES:
         for number, row in enumerate(files.get(filename, []), start=2):

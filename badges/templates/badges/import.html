@@ -1,0 +1,17 @@
+{% extends "shared/base.html" %}
+{% block title %}Import catalogue{% endblock %}
+{% block content %}
+  <h1>Import catalogue</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="import-files">Catalogue CSV files</label>
+    <input id="import-files" type="file" name="files" accept=".csv" multiple required>
+    <label for="import-mode">Import mode</label>
+    <select id="import-mode" name="mode" required>
+      <option value="add">Add</option>
+      <option value="update">Update</option>
+    </select>
+    <button type="submit">Preview</button>
+  </form>
+{% endblock %}
