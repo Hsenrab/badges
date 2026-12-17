@@ -46,6 +46,15 @@ def test_event_references_and_append_only():
     with pytest.raises(ValueError):
         Event.objects.filter(pk=events[0].pk).update(date=date(2026, 1, 3))
     with pytest.raises(ValueError):
+        Event.objects.bulk_update([events[0]], ["date"])
+    with pytest.raises(ValueError):
+        Event.objects.bulk_create(
+            [events[0]],
+            update_conflicts=True,
+            update_fields=["date"],
+            unique_fields=["id"],
+        )
+    with pytest.raises(ValueError):
         Event.objects.filter(pk=events[0].pk).delete()
     with pytest.raises(IntegrityError), transaction.atomic():
         Event(
@@ -71,12 +80,16 @@ def test_withdrawn_completions_do_not_count():
     Event.objects.create(
         member=other, type_id="COMPLETED", item=item, date=date(2026, 1, 1)
     )
-    Event.objects.create(
-        member=member,
-        type_id="WITHDRAWN",
-        item=item,
-        date=date(2026, 1, 3),
-        withdraws=first,
+    Event.objects.bulk_create(
+        [
+            Event(
+                member=member,
+                type_id="WITHDRAWN",
+                item=item,
+                date=date(2026, 1, 3),
+                withdraws=first,
+            )
+        ]
     )
     Event.objects.create(
         member=member, type_id="WITHDRAWN", item=item, date=date(2026, 1, 4)
@@ -92,3 +105,61 @@ def test_withdrawn_completions_do_not_count():
             date=date(2026, 1, 5),
             withdraws=second,
         )
+
+
+@pytest.mark.parametrize("method", ["save", "bulk_create", "full_clean"])
+@pytest.mark.parametrize("mismatch", ["member", "item", "type"])
+def test_withdrawal_must_target_matching_completion(method, mismatch):
+    member = Member.objects.create(id="AV_21EE83B6")
+    other = Member.objects.create(id="BB_00000002")
+    item = Item.objects.get(pk="GAC")
+    other_item = Item.objects.create(id="OTHER", kind_id=item.kind_id)
+    target = Event.objects.create(
+        member=member,
+        type_id="WITHDRAWN" if mismatch == "type" else "COMPLETED",
+        item=item,
+        date=date(2026, 1, 1),
+    )
+    withdrawal = Event(
+        member=other if mismatch == "member" else member,
+        type_id="WITHDRAWN",
+        item=other_item if mismatch == "item" else item,
+        date=date(2026, 1, 2),
+        withdraws=target,
+    )
+    with pytest.raises(ValidationError, match="same member and item"):
+        if method == "bulk_create":
+            Event.objects.bulk_create([withdrawal])
+        elif method == "full_clean":
+            withdrawal.full_clean()
+        else:
+            withdrawal.save()
+
+
+def test_invalid_existing_withdrawals_do_not_hide_completions():
+    member = Member.objects.create(id="AV_21EE83B6")
+    other = Member.objects.create(id="BB_00000002")
+    item = Item.objects.get(pk="GAC")
+    other_item = Item.objects.create(id="OTHER", kind_id=item.kind_id)
+    completion = Event.objects.create(
+        member=member, type_id="COMPLETED", item=item, date=date(2026, 1, 1)
+    )
+    Event._base_manager.bulk_create(
+        [
+            Event(
+                member=other,
+                type_id="WITHDRAWN",
+                item=item,
+                date=date(2026, 1, 2),
+                withdraws=completion,
+            ),
+            Event(
+                member=member,
+                type_id="WITHDRAWN",
+                item=other_item,
+                date=date(2026, 1, 2),
+                withdraws=completion,
+            ),
+        ]
+    )
+    assert list(member.counting_completions()) == [completion]

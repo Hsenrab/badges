@@ -1,7 +1,8 @@
 from typing import ClassVar
 
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, router
 
 from shared.records import Recorded
 
@@ -63,7 +64,11 @@ class Member(Recorded):
 
     def counting_completions(self):
         withdrawn = Event.objects.filter(
-            type_id="WITHDRAWN", withdraws__isnull=False
+            member=self,
+            type_id="WITHDRAWN",
+            withdraws__type_id="COMPLETED",
+            withdraws__member_id=models.F("member_id"),
+            withdraws__item_id=models.F("item_id"),
         ).values("withdraws_id")
         return Event.objects.filter(member=self, type_id="COMPLETED").exclude(
             pk__in=withdrawn
@@ -81,6 +86,32 @@ class EventType(models.Model):
 class EventQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValueError("Events cannot be edited")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("Events cannot be edited")
+
+    def bulk_create(
+        self,
+        objs,
+        batch_size=None,
+        ignore_conflicts=False,
+        update_conflicts=False,
+        update_fields=None,
+        unique_fields=None,
+    ):
+        if update_conflicts:
+            raise ValueError("Events cannot be edited")
+        objs = list(objs)
+        self._for_write = True
+        self.model.validate_withdrawals(objs, self.db)
+        return super().bulk_create(
+            objs,
+            batch_size=batch_size,
+            ignore_conflicts=ignore_conflicts,
+            update_conflicts=update_conflicts,
+            update_fields=update_fields,
+            unique_fields=unique_fields,
+        )
 
     def delete(self):
         raise ValueError("Events cannot be deleted")
@@ -117,9 +148,43 @@ class Event(Recorded):
     def __str__(self):
         return self.reference
 
+    @classmethod
+    def validate_withdrawals(cls, events, using):
+        withdrawals = [
+            event
+            for event in events
+            if event.type_id == "WITHDRAWN" and event.withdraws_id is not None
+        ]
+        targets = cls.objects.using(using).in_bulk(
+            {event.withdraws_id for event in withdrawals}
+        )
+        for event in withdrawals:
+            target = targets.get(event.withdraws_id)
+            if (
+                target is None
+                or target.type_id != "COMPLETED"
+                or target.member_id != event.member_id
+                or target.item_id != event.item_id
+            ):
+                raise ValidationError(
+                    {
+                        "withdraws": "Must reference a completion for the same member and item."
+                    }
+                )
+
+    def clean(self):
+        super().clean()
+        self.validate_withdrawals(
+            [self], self._state.db or router.db_for_write(type(self), instance=self)
+        )
+
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValueError("Events cannot be edited")
+        self.validate_withdrawals(
+            [self],
+            kwargs.get("using") or router.db_for_write(type(self), instance=self),
+        )
         kwargs["force_insert"] = True
         return super().save(*args, **kwargs)
 
