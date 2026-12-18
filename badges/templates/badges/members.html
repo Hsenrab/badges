@@ -4,7 +4,7 @@
   <h1>Members</h1>
   <ul>
     {% for member in members %}
-      <li><strong>{{ member.id }}</strong> — {{ member.completion_count }} completions; latest: {{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</li>
+      <li><a href="{% url 'badges_member_detail' member.id %}">{{ member.id }}</a> — {{ member.completion_count }} completions; latest: {{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</li>
     {% empty %}
       <li>No members yet.</li>
     {% endfor %}
