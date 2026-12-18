@@ -304,9 +304,54 @@ def test_view_only_cannot_open_catalogue_import(client):
     assert not Theme.objects.exists()
 
 
-def test_catalogue_import_has_no_home_menu_link(client):
+def test_catalogue_page_lists_items_and_parts_in_order(client, owner, files):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
-    assert b'href="/import/"' not in client.get("/").content
+    apply_catalogue_import(owner, files, "add")
+
+    content = client.get("/catalogue/").content.decode()
+
+    themes = [
+        "Be Well",
+        "Express Myself",
+        "Have Adventures",
+        "Know Myself",
+        "Skills For My Future",
+        "Take Action",
+    ]
+    assert [content.index(theme) for theme in themes] == sorted(
+        content.index(theme) for theme in themes
+    )
+    assert "A game of no noise — 30 minutes" in content
+    assert "Feel Good — Stage 3" in content
+    camp_parts = [
+        content.index(name)
+        for name in (
+            "All Pitch In",
+            "Best Fire for the Job",
+            "Invent a Gadget",
+            "Night Under the Stars",
+        )
+    ]
+    assert camp_parts == sorted(camp_parts)
+    assert "Artist" in content
+    assert content.index("Part 1") < content.index("Part 2") < content.index("Part 3")
+    assert content.index("Take Action") < content.index("Gold Award Challenge")
+
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+    assert client.get("/catalogue/").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("email", "has_import_link"),
+    [("owner@example.invalid", True), ("viewer@example.invalid", False)],
+)
+def test_catalogue_menu_is_public_and_import_is_owner_only(
+    client, email, has_import_link
+):
+    client.post("/dev/people/", {"email": email})
+    content = client.get("/").content
+    assert b'href="/catalogue/"' in content
+    assert (b'href="/import/"' in content) is has_import_link
 
 
 def test_import_page_explains_add_and_update_scope(client):
