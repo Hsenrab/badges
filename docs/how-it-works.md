@@ -65,7 +65,7 @@ Every item has an ID, a name and a **kind**, and may have a theme, a parent item
 
 ### HOW-26 Browsing the catalogue
 
-Everyone can browse the catalogue from the menu. It lists each theme's UMAs with their minutes, Skills Builders with their stage and ordered parts, and Interest Badges with their ordered parts. The Gold Award Challenge appears after the themes. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
+Everyone can browse the catalogue from the menu. It lists themes in their imported order, with each theme's UMAs and their minutes, Skills Builders with their stage and ordered parts, and Interest Badges with their ordered parts. The Gold Award Challenge appears after the themes. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
 
 ### HOW-17 Badges outside the programme *(next)*
 
@@ -204,7 +204,7 @@ The import reads the CSV files my spreadsheet exports, one per kind of thing. ID
 
 | File | Columns | Becomes |
 |---|---|---|
-| `Export_Themes.csv` | `theme_id`, `theme_name` | Themes (e.g. `KM` Know Myself) |
+| `Export_Themes.csv` | `theme_id`, `theme_name` | Themes (e.g. `KM` Know Myself), in display order |
 | `Export_UMA_Catalog.csv` | `uma_id`, `name`, `theme_id`, `minutes` | UMAs (`UMA_…`) |
 | `Export_Skills_Builders.csv` | `skill_builder_id`, `name`, `theme_id`, `stage` | Skills Builders, one per stage (`SB_…_3`) |
 | `Export_SkillsBuilder_Parts.csv` | `activity_id`, `parent_id`, `name`, `minutes` | Skills Builder parts (`SBP_…_01`), 5 per stage; sort order from the ID |
