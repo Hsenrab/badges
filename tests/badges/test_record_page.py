@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from badges.members_import import apply_members_import
@@ -108,6 +110,17 @@ def test_save_three_members_feedback_and_progress(client, samples):
     )
     assert b"Recorded 1 completion." in response.content
     assert b"AA_00000001: already completed on 2026-12-01" in response.content
+
+
+def test_record_page_query_count_does_not_grow_with_members(client, samples):
+    sign_in(client, "owner")
+    params = {"item": "UMA_TA_A_GAME_OF_NO_NOISE"}
+    with CaptureQueriesContext(connection) as many:
+        client.get("/record/", params)
+    Member.objects.exclude(pk="AA_00000001").update(left=True)
+    with CaptureQueriesContext(connection) as one:
+        client.get("/record/", params)
+    assert len(many) == len(one)
 
 
 @pytest.mark.parametrize(
