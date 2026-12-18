@@ -204,8 +204,8 @@ def test_owner_can_preview_save_and_repeat_catalogue_import(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     extra = SimpleUploadedFile("Export_Unknown.csv", b"column\nvalue\n")
     preview = upload_catalogue(client, extra_files=(extra,))
-    assert preview.context["proposal"].title == "Import catalogue — Add"
-    assert "<h1>Import catalogue — Add</h1>" in preview.content.decode()
+    assert preview.context["proposal"].title == "Import members and completions — Add"
+    assert "<h1>Import members and completions — Add</h1>" in preview.content.decode()
     assert b"584 new" in preview.content
     assert b"Export_Unknown.csv" in preview.content
     assert b"Not used" in preview.content
@@ -246,8 +246,12 @@ def test_owner_can_update_catalogue_from_page(client, owner, files):
     preview = client.post(
         "/import/", {"files": uploaded, "mode": "update"}, follow=True
     )
-    assert preview.context["proposal"].title == "Import catalogue — Update"
-    assert "<h1>Import catalogue — Update</h1>" in preview.content.decode()
+    assert (
+        preview.context["proposal"].title == "Import members and completions — Update"
+    )
+    assert (
+        "<h1>Import members and completions — Update</h1>" in preview.content.decode()
+    )
     assert b"1 changed" in preview.content
     assert b"Updated catalogue name" in preview.content
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
@@ -282,7 +286,8 @@ def test_stale_or_missing_confirmation_cannot_use_another_upload(
     assert Theme.objects.get(pk="KM").name == "Original"
     assert Item.objects.count() == 1
     assert (
-        client.get(second_url).context["proposal"].title == "Import catalogue — Update"
+        client.get(second_url).context["proposal"].title
+        == "Import members and completions — Update"
     )
 
     saved = client.post(second_url, {"save": "1"})
@@ -302,3 +307,9 @@ def test_view_only_cannot_open_catalogue_import(client):
 def test_catalogue_import_has_no_home_menu_link(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     assert b'href="/import/"' not in client.get("/").content
+
+
+def test_import_page_explains_add_and_update_scope(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    page = client.get("/import/")
+    assert b"Add or Update only affects catalogue items" in page.content
