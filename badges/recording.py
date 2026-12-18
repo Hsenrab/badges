@@ -1,10 +1,48 @@
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 
 from shared.actions import action
 from shared.records import stamp
 
-from .models import Event, Item, Member
+from .models import Event, Item, Member, Theme
+
+
+@action(kind="read", level="owner")
+def recording_page(person, theme="", search="", item_id=""):
+    """Find recordable items and current members' counting completions."""
+    items = Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
+        "parent", "theme", "parent__theme"
+    )
+    if theme:
+        items = items.filter(Q(theme_id=theme) | Q(parent__theme_id=theme))
+    if search:
+        items = items.filter(
+            Q(name__icontains=search) | Q(parent__name__icontains=search)
+        )
+    items = list(items.order_by("name", "id"))
+    selected = next((item for item in items if item.pk == item_id), None)
+    members = []
+    if selected:
+        withdrawn = Event.objects.filter(
+            type_id="WITHDRAWN",
+            withdraws__type_id="COMPLETED",
+            withdraws__member_id=F("member_id"),
+            withdraws__item_id=F("item_id"),
+        ).values("withdraws_id")
+        completed = set(
+            Event.objects.filter(item=selected, type_id="COMPLETED")
+            .exclude(pk__in=withdrawn)
+            .values_list("member_id", flat=True)
+        )
+        members = list(Member.objects.filter(left=False).order_by("id"))
+        for member in members:
+            member.already_completed = member.pk in completed
+    return {
+        "themes": Theme.objects.order_by("sort_order", "code"),
+        "items": items,
+        "selected": selected,
+        "members": members,
+    }
 
 
 @action(kind="change", level="owner")

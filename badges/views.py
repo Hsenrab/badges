@@ -1,9 +1,11 @@
 from uuid import uuid4
 
+from django import forms
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from shared.access.models import Person
@@ -15,8 +17,17 @@ from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
 from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
-from .models import Member
+from .models import Item, Member
 from .outstanding import member_outstanding
+from .recording import record_completions, recording_page
+
+
+class RecordingForm(forms.Form):
+    item = forms.ModelChoiceField(
+        queryset=Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP"))
+    )
+    date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    members = forms.ModelMultipleChoiceField(queryset=Member.objects.filter(left=False))
 
 
 @require_person
@@ -51,6 +62,55 @@ def catalogue(request):
     except NotAllowed:
         return no_access(request)
     return render(request, "badges/catalogue.html", contents)
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def record(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    form = RecordingForm(request.POST or None, initial={"date": timezone.localdate()})
+    if request.method == "POST" and form.is_valid():
+        try:
+            result = record_completions(
+                request.person,
+                form.cleaned_data["item"],
+                form.cleaned_data["date"],
+                form.cleaned_data["members"],
+            )
+        except ValueError as error:
+            form.add_error(None, str(error))
+        except NotAllowed:
+            return no_access(request)
+        else:
+            request.session["recording_result"] = {
+                "count": len(result),
+                "notes": [
+                    f"{member}: {note}" for member, note in result.items() if note
+                ],
+            }
+            return redirect("badges_record")
+    theme = request.GET.get("theme", "")
+    search = request.GET.get("search", "").strip()
+    item_id = (
+        request.POST.get("item", "")
+        if request.method == "POST"
+        else request.GET.get("item", "")
+    )
+    try:
+        contents = recording_page(request.person, theme, search, item_id)
+    except NotAllowed:
+        return no_access(request)
+    contents.update(
+        {
+            "theme": theme,
+            "search": search,
+            "form": form,
+            "checked_members": request.POST.getlist("members"),
+            "result": request.session.pop("recording_result", None),
+        }
+    )
+    return render(request, "badges/record.html", contents)
 
 
 @require_person
