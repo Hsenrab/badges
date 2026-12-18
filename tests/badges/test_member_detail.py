@@ -69,6 +69,32 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "Award achieved!" in content
 
 
+def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
+    sign_in(client, "viewer@example.invalid")
+    response = client.get("/members/FF_00000006/")
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Silver: Award achieved!" in " ".join(content.split())
+    express_myself = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
+    assert "445/240" in express_myself
+
+
+def test_left_member_is_hidden_from_list_but_progress_remains_accessible(
+    client, samples
+):
+    member = Member.objects.get(pk="CC_00000003")
+    member.left = True
+    member.save()
+    sign_in(client, "viewer@example.invalid")
+    response = client.get(reverse("badges_members"))
+    assert response.status_code == 200
+    assert b"CC_00000003" not in response.content
+    assert b"FF_00000006" in response.content
+    response = client.get("/members/CC_00000003/")
+    assert response.status_code == 200
+    assert b"CC_00000003 progress" in response.content
+
+
 def test_gold_award_challenge_and_fixed_query_count(
     client, samples, django_assert_num_queries
 ):
