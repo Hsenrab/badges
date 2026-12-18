@@ -4,7 +4,10 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from badges.members import list_members
 from badges.models import Event, EventType, Item, Member
+from shared.access.models import Person
+from shared.actions import NotAllowed
 
 pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
 
@@ -163,3 +166,36 @@ def test_invalid_existing_withdrawals_do_not_hide_completions():
         ]
     )
     assert list(member.counting_completions()) == [completion]
+
+
+def test_list_members_counts_completions_and_hides_left_members():
+    person = Person.objects.get(email="viewer@example.invalid")
+    member = Member.objects.create(id="AV_21EE83B6")
+    Member.objects.create(id="BB_00000002")
+    Member.objects.create(id="CC_00000003", left=True)
+    item = Item.objects.get(pk="GAC")
+    first = Event.objects.create(
+        member=member, type_id="COMPLETED", item=item, date=date(2026, 1, 1)
+    )
+    Event.objects.create(
+        member=member, type_id="COMPLETED", item=item, date=date(2026, 1, 2)
+    )
+    Event.objects.create(
+        member=member,
+        type_id="WITHDRAWN",
+        item=item,
+        date=date(2026, 1, 3),
+        withdraws=first,
+    )
+
+    members = list(list_members(person))
+
+    assert [member.id for member in members] == ["AV_21EE83B6", "BB_00000002"]
+    assert members[0].completion_count == 1
+    assert members[0].latest_completion_date == date(2026, 1, 2)
+    assert members[1].completion_count == 0
+    assert members[1].latest_completion_date is None
+    person.active = False
+    person.save()
+    with pytest.raises(NotAllowed):
+        list_members(person)

@@ -1,2 +1,3 @@
+<a href="{% url 'badges_members' %}">Members</a>
 <a href="{% url 'badges_catalogue' %}">Catalogue</a>
 {% if person.level == "owner" %}<a href="{% url 'badges_import' %}">Import</a>{% endif %}

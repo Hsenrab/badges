@@ -149,7 +149,7 @@ For each theme, the app shows what a member still needs: the remaining UMA minut
 
 ### HOW-14 A member's progress
 
-A member's page shows, for each theme, their UMA minutes, Skills Builders and Interest Badges (complete or in progress), whether the theme is complete, what's outstanding and their award. *(Next)* Any badges outside the programme (HOW-17). A list shows every current member, each linking to their report. *(Next)* Progress can also be shown as it stood on any past date, since every event is dated.
+A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Member reports, including each member's progress by theme and award, are *(Next)*. Progress can also be shown as it stood on any past date, since every event is dated.
 
 ### HOW-23 Printing reports
 

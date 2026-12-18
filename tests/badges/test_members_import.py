@@ -81,6 +81,36 @@ def test_sample_import_and_repeat(owner):
     }
 
 
+def test_members_page_shows_sample_counts_and_latest_dates(client, owner):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
+    apply_members_import(owner, files, "add")
+
+    response = client.get("/members/")
+
+    assert response.status_code == 200
+    assert len(response.context["members"]) == 10
+    members = {member.id: member for member in response.context["members"]}
+    assert members["AA_00000001"].completion_count == 0
+    assert members["AA_00000001"].latest_completion_date is None
+    assert b"AA_00000001" in response.content
+    assert b"<td>0</td>" in response.content
+    assert "—".encode() in response.content
+    assert members["BB_00000002"].completion_count == 15
+    latest = members["BB_00000002"].latest_completion_date
+    assert str(latest).encode() in response.content
+
+    left_member = Member.objects.get(pk="KK_00000010")
+    left_member.left = True
+    left_member.save()
+    response = client.get("/members/")
+    assert len(response.context["members"]) == 9
+    assert b"KK_00000010" not in response.content
+
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+    assert client.get("/members/").status_code == 200
+
+
 def test_owner_can_import_all_files_on_page_and_repeat(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     names = (*CATALOGUE_FILES, MEMBERS, COMPLETIONS)

@@ -1,0 +1,26 @@
+{% extends "shared/base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+  <h1>Members</h1>
+  <table>
+    <caption>Current members and their completion history</caption>
+    <thead>
+      <tr>
+        <th scope="col">Member</th>
+        <th scope="col">Completions</th>
+        <th scope="col">Latest completion</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for member in members %}
+        <tr>
+          <th scope="row">{{ member.id }}</th>
+          <td>{{ member.completion_count }}</td>
+          <td>{{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">No members yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
