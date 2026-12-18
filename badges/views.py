@@ -10,7 +10,8 @@ from shared.access.views import no_access, require_person
 from shared.actions import NotAllowed
 from shared.import_export import Row, confirm_flow, read_csv_files
 
-from .members_import import apply_members_import, propose_members_import
+from .catalogue_import import CatalogueRow
+from .members_import import ImportRow, apply_members_import, propose_members_import
 
 
 @require_person
@@ -65,6 +66,36 @@ def confirm_catalogue_import(request):
         return proposal
 
     try:
+        if request.method == "GET":
+            proposal = propose(inputs)
+            sections = [
+                (
+                    "New catalogue items",
+                    [row for row in proposal.new if isinstance(row, CatalogueRow)],
+                ),
+                (
+                    "New members",
+                    [
+                        row
+                        for row in proposal.new
+                        if isinstance(row, ImportRow) and row.is_member
+                    ],
+                ),
+                (
+                    "New completions",
+                    [
+                        row
+                        for row in proposal.new
+                        if isinstance(row, ImportRow) and not row.is_member
+                    ],
+                ),
+                ("Changed", proposal.changed),
+            ]
+            return render(
+                request,
+                "badges/import_confirm.html",
+                {"proposal": proposal, "sections": sections},
+            )
         return confirm_flow(
             request,
             propose,

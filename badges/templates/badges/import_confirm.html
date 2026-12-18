@@ -1,0 +1,32 @@
+{% extends "shared/confirm.html" %}
+{% block content %}
+  <h1>{{ proposal.title }}</h1>
+  <p>{% for name, count in proposal.counts.items %}{{ count }} {{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% if proposal.problems %}
+  <h2>Problems</h2>
+  <table>
+    {% for row in proposal.problems %}<tr><td>{{ row.label }}</td><td>{{ row.reason }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  {% for title, rows in sections %}
+  {% if rows %}
+  <h2>{{ title }}</h2>
+  <table>
+    {% for row in rows %}<tr><td>{{ row.label }}</td><td>{{ row.detail }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  {% endfor %}
+  {% if proposal.skipped %}
+  <details>
+    <summary>Skipped ({{ proposal.skipped|length }})</summary>
+    <table>
+      {% for row in proposal.skipped %}<tr><td>{{ row.label }}</td><td>{{ row.reason }}</td></tr>{% endfor %}
+    </table>
+  </details>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" name="save" value="1">Save</button>
+    <button type="submit" name="cancel" value="1">Cancel</button>
+  </form>
+{% endblock %}

@@ -181,7 +181,7 @@ The catalogue and completions can be imported from a spreadsheet, as often as ne
 
 An Owner opens `/import/` directly; it is not linked from the menu. They choose Add or Update, upload one or more catalogue, member or completion files and preview the changes before saving or cancelling. Add or Update only affects catalogue items; new members and completions are added either way. Files the app doesn't recognise are listed as not used.
 
-The preview title shows Add or Update. A new upload replaces the pending preview; an older preview cannot save or cancel the newer upload and returns to the upload page.
+The preview title shows Add or Update, with separate sections for new catalogue items, members and completions. After saving, the message counts new and changed catalogue rows, members and completions separately. A new upload replaces the pending preview; an older preview cannot save or cancel the newer upload and returns to the upload page.
 
 ### HOW-22 Add or update
 

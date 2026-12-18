@@ -143,6 +143,15 @@ def apply_members_import(person, files, mode):
                 record.created_by = record.changed_by
                 record.created_at = record.changed_at
             record.save(force_insert=True)
-        return {"new": len(proposal.new), "changed": len(proposal.changed)}
+        return {
+            "new": len(catalogue.new),
+            "changed": len(proposal.changed),
+            "members": sum(
+                isinstance(row, ImportRow) and row.is_member for row in proposal.new
+            ),
+            "completions": sum(
+                isinstance(row, ImportRow) and not row.is_member for row in proposal.new
+            ),
+        }
 
     return apply_all_or_nothing(apply)

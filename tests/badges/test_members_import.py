@@ -53,7 +53,12 @@ def test_sample_import_and_repeat(owner):
     assert proposal.counts() == {"new": 832, "changed": 0, "skipped": 0, "problems": 0}
     assert not Member.objects.exists()
     assert not Theme.objects.exists()
-    assert apply_members_import(owner, files, "add") == {"new": 832, "changed": 0}
+    assert apply_members_import(owner, files, "add") == {
+        "new": 584,
+        "changed": 0,
+        "members": 10,
+        "completions": 238,
+    }
     assert Theme.objects.count() == 6
     assert Item.objects.count() == 579
     assert Member.objects.count() == 10
@@ -68,7 +73,12 @@ def test_sample_import_and_repeat(owner):
         "skipped": 832,
         "problems": 0,
     }
-    assert apply_members_import(owner, files, "update") == {"new": 0, "changed": 0}
+    assert apply_members_import(owner, files, "update") == {
+        "new": 0,
+        "changed": 0,
+        "members": 0,
+        "completions": 0,
+    }
 
 
 def test_owner_can_import_all_files_on_page_and_repeat(client):
@@ -96,12 +106,29 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         "skipped": 0,
         "problems": 0,
     }
+    assert [(title, len(rows)) for title, rows in preview.context["sections"]] == [
+        ("New catalogue items", 584),
+        ("New members", 10),
+        ("New completions", 238),
+        ("Changed", 0),
+    ]
+    html = preview.content.decode()
+    catalogue, members, completions = (
+        html.split("<h2>New catalogue items</h2>")[1].split("<h2>New members</h2>")[0],
+        html.split("<h2>New members</h2>")[1].split("<h2>New completions</h2>")[0],
+        html.split("<h2>New completions</h2>")[1],
+    )
+    assert "AA_00000001" not in catalogue
+    assert "AA_00000001" in members
+    assert "completion date:" not in members
+    assert "BB_00000002:" in completions
+    assert "completion date:" in completions
     assert not Theme.objects.exists()
     assert not Member.objects.exists()
     assert not Event.objects.exists()
 
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
-    assert b"Saved: 832 new, 0 changed" in saved.content
+    assert b"Saved: 584 new, 0 changed, 10 members, 238 completions" in saved.content
     counts = (Theme.objects.count(), Item.objects.count(), Member.objects.count())
     assert counts == (6, 579, 10)
     assert Event.objects.count() == 238
@@ -113,7 +140,8 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         "skipped": 832,
         "problems": 0,
     }
-    client.post(repeated.redirect_chain[-1][0], {"save": "1"})
+    saved = client.post(repeated.redirect_chain[-1][0], {"save": "1"})
+    assert b"Saved: 0 new, 0 changed, 0 members, 0 completions" in saved.content
     assert (
         Theme.objects.count(),
         Item.objects.count(),
@@ -145,7 +173,14 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
         "problems": 0,
     }
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
-    assert b"Saved:" in saved.content
+    member_count = len({row["member_id"] for row in completion_rows})
+    assert b"<h2>New catalogue items</h2>" not in preview.content
+    assert b"<h2>New members</h2>" in preview.content
+    assert b"<h2>New completions</h2>" in preview.content
+    assert (
+        f"Saved: 0 new, 0 changed, {member_count} members, 238 completions".encode()
+        in saved.content
+    )
     assert Item.objects.count() == items_before
     assert Member.objects.count() == len({row["member_id"] for row in completion_rows})
     assert Event.objects.count() == 238
@@ -222,7 +257,12 @@ def test_catalogue_updates_are_saved_with_completions(owner):
     files[COMPLETIONS] = [completion()]
     proposal = propose_members_import(owner, files, "update")
     assert proposal.counts() == {"new": 2, "changed": 1, "skipped": 0, "problems": 0}
-    assert apply_members_import(owner, files, "update") == {"new": 2, "changed": 1}
+    assert apply_members_import(owner, files, "update") == {
+        "new": 0,
+        "changed": 1,
+        "members": 1,
+        "completions": 1,
+    }
     assert Theme.objects.get(pk="KM").name == "Updated"
     assert Event.objects.count() == 1
 
