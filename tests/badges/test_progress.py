@@ -98,6 +98,96 @@ def test_sample_progress_for_all_members(samples, django_assert_num_queries):
     ] == ["KM"]
 
 
+def test_sample_awards_and_outstanding_requirements(samples):
+    progress = calculate_progress(samples)
+    expected = {
+        "AA_00000001": (0, (False, 2), (False, 4), (False, 6, True)),
+        "EE_00000005": (2, (True, 0), (False, 2), (False, 4, True)),
+        "FF_00000006": (4, (True, 0), (True, 0), (False, 2, True)),
+        "GG_00000007": (6, (True, 0), (True, 0), (False, 0, True)),
+    }
+    for member, (count, bronze, silver, gold) in expected.items():
+        result = progress[member]
+        assert result.completed_themes == count
+        assert count == sum(theme.complete for theme in result.themes)
+        assert (
+            result.awards["BRONZE"].achieved,
+            result.awards["BRONZE"].themes_needed,
+        ) == bronze
+        assert (
+            result.awards["SILVER"].achieved,
+            result.awards["SILVER"].themes_needed,
+        ) == silver
+        award = result.awards["GOLD"]
+        assert (
+            award.achieved,
+            award.themes_needed,
+            award.gold_challenge_needed,
+        ) == gold
+
+
+def test_gold_challenge_completion_and_withdrawal(samples):
+    member = Member.objects.get(pk="GG_00000007")
+    challenge = Item.objects.get(pk="GAC")
+    completion = Event.objects.create(
+        member=member, item=challenge, type_id="COMPLETED", date=date(2026, 12, 1)
+    )
+    duplicate = Event.objects.create(
+        member=member, item=challenge, type_id="COMPLETED", date=date(2026, 12, 1)
+    )
+    Event.objects.create(
+        member_id="EE_00000005",
+        item=challenge,
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    award = calculate_progress(samples)["EE_00000005"].awards["GOLD"]
+    assert not award.achieved and award.themes_needed == 4
+    assert not award.gold_challenge_needed
+    award = calculate_progress(samples)[member.pk].awards["GOLD"]
+    assert (award.achieved, award.themes_needed, award.gold_challenge_needed) == (
+        True,
+        0,
+        False,
+    )
+    Event.objects.create(
+        member=member,
+        item=challenge,
+        type_id="WITHDRAWN",
+        date=date(2026, 12, 2),
+        withdraws=completion,
+    )
+    assert calculate_progress(samples)[member.pk].awards["GOLD"].achieved
+    Event.objects.create(
+        member=member,
+        item=challenge,
+        type_id="WITHDRAWN",
+        date=date(2026, 12, 3),
+        withdraws=duplicate,
+    )
+    award = calculate_progress(samples)[member.pk].awards["GOLD"]
+    assert not award.achieved
+    assert award.gold_challenge_needed
+
+
+def test_award_thresholds_are_read_from_catalogue(samples):
+    for code, value in (("BRONZE_THEMES", 3), ("SILVER_THEMES", 5), ("GOLD_THEMES", 4)):
+        Rule.objects.filter(pk=code).update(value=value)
+    Event.objects.create(
+        member_id="FF_00000006",
+        item_id="GAC",
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    progress = calculate_progress(samples)
+    bronze = progress["EE_00000005"].awards["BRONZE"]
+    silver = progress["FF_00000006"].awards["SILVER"]
+    gold = progress["FF_00000006"].awards["GOLD"]
+    assert not bronze.achieved and bronze.themes_needed == 1
+    assert not silver.achieved and silver.themes_needed == 1
+    assert gold.achieved and gold.themes_needed == 0
+
+
 def test_duplicate_and_withdrawn_events_match_counting_completions(samples):
     original = Event.objects.get(
         member_id="DD_00000004", item_id="UMA_HA_BLACK_HOLE_BREAKOUT"
@@ -188,6 +278,9 @@ def test_thresholds_are_read_from_catalogue(samples):
     assert km.skills_builders[0].complete
     assert km.uma_needed == 10000
     assert not km.complete
+    ff = calculate_progress(samples)["FF_00000006"]
+    assert ff.completed_themes == 0
+    assert ff.awards["BRONZE"].themes_needed == 2
     rule.value = 1
     rule.save()
     assert themes_for(calculate_progress(samples), "CC_00000003")["KM"].complete
