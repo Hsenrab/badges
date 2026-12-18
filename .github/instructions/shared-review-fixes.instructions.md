@@ -45,7 +45,7 @@ For an unlikely case, if a fix would add more than a few lines, don't fix it; li
 
 ## Reporting
 
-Add this section to the pull request description, even if it's empty:
+Add this section to your reply comment on the pull request, even if it's empty:
 
 ```
 ### Review comments not fixed

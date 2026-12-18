@@ -17,6 +17,26 @@ body {
   margin: 0;
 }
 
+.site-header {
+  padding: var(--space-3) var(--space-5);
+  border-block-end: var(--line) solid var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.site-header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.site-name {
+  font-weight: 700;
+}
+
+.site-header nav a {
+  display: flex;
+}
+
 main {
   inline-size: calc(100% - var(--space-6));
   max-inline-size: var(--content-width);

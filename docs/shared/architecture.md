@@ -125,6 +125,13 @@ specs/                       A   only once Spec Kit is needed
 - The starter finds the app's parts by convention; it never edits app files.
 - If `shared/optional/` is ever created, shared code outside it never depends on anything inside it.
 
+### Adding menu links
+
+Add `<app>/templates/nav.html` (for example `badges/templates/nav.html`) with
+links for the shared menu. This replaces the starter's empty default. To show
+a link only to Owners, wrap it in `{% if person.level == "owner" %}` and
+`{% endif %}`. Actions must still enforce access themselves.
+
 ---
 
 ## 5. Pages

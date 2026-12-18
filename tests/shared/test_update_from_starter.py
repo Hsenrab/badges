@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -35,7 +36,13 @@ def update_app(tmp_path):
     )
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    copier = bin_dir / "copier"
+    python = bin_dir / "python"
+    python.write_text(
+        '#!/bin/sh\nif [ "$1" = "-m" ] && [ "$2" = "copier" ]; then\n'
+        '  shift 2\n  exec "$COPIER_STUB" "$@"\nfi\nexec "$REAL_PYTHON" "$@"\n'
+    )
+    python.chmod(0o755)
+    copier = bin_dir / "copier-stub"
     copier.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$COPIER_ARGS"\n')
     copier.chmod(0o755)
     args_file = tmp_path / "copier-args"
@@ -43,11 +50,13 @@ def update_app(tmp_path):
         **os.environ,
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
         "COPIER_ARGS": str(args_file),
+        "COPIER_STUB": str(copier),
+        "REAL_PYTHON": sys.executable,
     }
 
     def run(*args):
         return subprocess.run(
-            [str(app / "scripts/update-from-starter.sh"), *args],
+            ["bash", str(app / "scripts/update-from-starter.sh"), *args],
             env=env,
             capture_output=True,
             text=True,
@@ -134,7 +143,7 @@ def test_checks_conflicts_after_updater_is_overwritten(update_app, conflict):
             text=True,
             check=True,
         )
-    copier = args_file.parent / "bin/copier"
+    copier = args_file.parent / "bin/copier-stub"
     copier.write_text(
         "#!/bin/sh\nprintf '#!/bin/sh\\nexit 0\\n' > scripts/update-from-starter.sh\n"
     )

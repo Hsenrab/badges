@@ -25,7 +25,7 @@ while (($#)); do
       shift
       ;;
     *)
-      echo "Usage: scripts/update-from-starter.sh [--defaults] [--vcs-ref vX.Y.Z]" >&2
+      echo "Usage: bash scripts/update-from-starter.sh [--defaults] [--vcs-ref vX.Y.Z]" >&2
       exit 1
       ;;
   esac
@@ -74,7 +74,7 @@ fi
 
 printf 'Starter version: %s -> %s\n' "$current" "$ref"
 {
-  copier update "${defaults[@]}" --vcs-ref "refs/tags/$ref" .
+  PYTHONSAFEPATH=1 python -m copier update "${defaults[@]}" --vcs-ref "refs/tags/$ref" .
   conflicts="$(git diff --name-only --diff-filter=U)"
   if [[ -n "$conflicts" ]]; then
     printf 'Unresolved conflicts:\n%s\n' "$conflicts" >&2

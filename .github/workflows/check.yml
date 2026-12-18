@@ -44,6 +44,6 @@ jobs:
           chmod +x /tmp/bicep
           echo /tmp >> "$GITHUB_PATH"
       - if: github.event_name == 'pull_request' && github.base_ref != 'main'
-        run: scripts/check
+        run: bash scripts/check
       - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
-        run: scripts/check-all
+        run: bash scripts/check-all

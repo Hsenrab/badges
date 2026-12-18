@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if ! scripts/check-bicep infra; then
+if ! bash scripts/check-bicep infra; then
   echo "Bicep validation failed" >&2
   exit 1
 fi

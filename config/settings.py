@@ -61,8 +61,17 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [BASE_DIR / "shared" / "templates"],
-        "APP_DIRS": True,
-        "OPTIONS": {},
+        "OPTIONS": {
+            "context_processors": ["shared.access.context.header"],
+            "loaders": [
+                "django.template.loaders.filesystem.Loader",
+                "django.template.loaders.app_directories.Loader",
+                (
+                    "django.template.loaders.filesystem.Loader",
+                    [BASE_DIR / "shared" / "defaults"],
+                ),
+            ],
+        },
     }
 ]
 DATABASES = {

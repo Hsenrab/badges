@@ -9,6 +9,19 @@
   <link rel="stylesheet" href="{% static 'app.css' %}">
 </head>
 <body>
+  <header class="site-header">
+    <a class="site-name" href="/">{{ app_title }}</a>
+    {% if person %}
+    <nav aria-label="Main navigation">
+      <details>
+        <summary>Menu</summary>
+        {% include "nav.html" %}
+        {% if show_example_menu %}{% include "example/nav.html" %}{% endif %}
+      </details>
+    </nav>
+    <p>Signed in as {{ person.email }} ({{ person.get_level_display }})</p>
+    {% endif %}
+  </header>
   <main>
     {% block content %}{% endblock %}
   </main>

@@ -1,0 +1,288 @@
+name: 'Task chain 1: review finished work'
+run-name: 'Review finished work: #${{ github.event.pull_request.number }}'
+
+on:
+  pull_request_target:
+    types: [edited]
+
+permissions: {}
+
+jobs:
+  finished-task:
+    permissions:
+      checks: read
+      pull-requests: read
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'edited' &&
+      startsWith(github.event.pull_request.head.ref, 'copilot/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.changes.title.from, '[WIP]') &&
+      !startsWith(github.event.pull_request.title, '[WIP]')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: finished-task-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    environment: task-chain
+    env:
+      GH_TOKEN: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
+      GH_READ_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Stop if pull request has no changed files
+        id: changed-files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          files=$(gh api --paginate --slurp "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100")
+          has_files=$(jq -r '
+            if type == "array" and all(.[]; type == "array") then
+              any(.[][]; true)
+            else
+              error("Invalid pull request file list")
+            end
+          ' <<<"$files")
+          if [[ "$has_files" == true ]]; then
+            echo "has_files=true" >>"$GITHUB_OUTPUT"
+          else
+            auto_merge=$(GH_TOKEN="$GH_READ_TOKEN" gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json autoMergeRequest --jq '.autoMergeRequest != null')
+            if [[ "$auto_merge" == true ]]; then
+              gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --disable-auto
+            fi
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f 'body=Left for Hannah: this pull request changes no files.' >/dev/null
+            echo "has_files=false" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Start Check unless workflows changed
+        if: steps.changed-files.outputs.has_files == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          fallback=false
+          if head_before=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .head.sha) &&
+            files=$(gh api --paginate --slurp "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100") &&
+            changed=$(jq -r 'any(.[][]; any(.filename, (.previous_filename // ""); startswith(".github/workflows/") or startswith(".github/actions/")))' <<<"$files"); then
+            if [[ "$changed" == true ]]; then
+              gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+                -f 'body=This pull request changes workflows, so Check was not started automatically. Please review the changes and approve the run by hand.' >/dev/null || fallback=true
+            elif head=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER") &&
+              sha=$(jq -er '.head.sha' <<<"$head") &&
+              branch=$(jq -er '.head.ref' <<<"$head") &&
+              repo=$(jq -er '.head.repo.full_name' <<<"$head") &&
+              [[ "$sha" =~ ^[0-9a-f]{40}$ && "$sha" == "$head_before" && "$branch" == copilot/* && "$repo" == "$GH_REPO" ]] &&
+              tree=$(gh api "repos/$GH_REPO/git/commits/$sha" --jq .tree.sha) &&
+              [[ "$tree" =~ ^[0-9a-f]{40}$ ]] &&
+              commit=$(gh api --method POST "repos/$GH_REPO/git/commits" \
+                -f 'message=Run Check (task chain)' -f "tree=$tree" -f "parents[]=$sha" --jq .sha) &&
+              [[ "$commit" =~ ^[0-9a-f]{40}$ ]] &&
+              encoded_branch=$(jq -nr --arg branch "$branch" '$branch | split("/") | map(@uri) | join("/")') &&
+              gh api --method PATCH "repos/$GH_REPO/git/refs/heads/$encoded_branch" \
+                -f "sha=$commit" -F force=false >/dev/null; then
+              :
+            else
+              fallback=true
+            fi
+          else
+            fallback=true
+          fi
+          if [[ "$fallback" == true ]]; then
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=Couldn't start Check automatically; please click Approve and run workflows." >/dev/null || true
+          fi
+      - name: Mark ready, request review, and process review comments
+        if: steps.changed-files.outputs.has_files == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pr="repos/$GH_REPO/pulls/$PR_NUMBER"
+          auto_merge=$(GH_TOKEN="$GH_READ_TOKEN" gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [[ "$auto_merge" == true ]]; then
+            gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --disable-auto
+          fi
+          if [[ $(gh api "$pr" --jq .draft) == true ]]; then
+            gh pr ready "$PR_NUMBER" --repo "$GH_REPO"
+          fi
+
+          prior_reviews=$(gh api --paginate --slurp "$pr/reviews?per_page=100")
+          prior_review_ids=$(jq -c '
+            [.[][] | select(.user.login == "copilot-pull-request-reviewer[bot]") | .id]
+          ' <<<"$prior_reviews")
+          gh api --method POST "$pr/requested_reviewers" \
+            -f 'reviewers[]=copilot-pull-request-reviewer[bot]' >/dev/null
+
+          review_id=
+          for attempt in {1..40}; do
+            reviews=$(gh api --paginate --slurp "$pr/reviews?per_page=100")
+            review_id=$(jq -r --argjson prior "$prior_review_ids" '
+              [.[][] |
+                select(.user.login == "copilot-pull-request-reviewer[bot]" and
+                  (.id as $id | ($prior | index($id)) == null))] |
+              last | .id // empty
+            ' <<<"$reviews")
+            if [[ -n "$review_id" ]]; then
+              break
+            fi
+            if (( attempt < 40 )); then
+              sleep 30
+            fi
+          done
+          if [[ -z "$review_id" ]]; then
+            echo "Timed out waiting for the Copilot review."
+            exit 1
+          fi
+
+          repo_labels=$(gh api --paginate --slurp "repos/$GH_REPO/labels?per_page=100")
+          if ! jq -e 'any(.[][]; .name == "check-with-me")' <<<"$repo_labels" >/dev/null; then
+            if ! gh api --method POST "repos/$GH_REPO/labels" \
+              -f name=check-with-me -f color=ededed >/dev/null; then
+              repo_labels=$(gh api --paginate --slurp "repos/$GH_REPO/labels?per_page=100")
+              jq -e 'any(.[][]; .name == "check-with-me")' <<<"$repo_labels" >/dev/null
+            fi
+          fi
+          labels=$(gh api --paginate --slurp "repos/$GH_REPO/issues/$PR_NUMBER/labels?per_page=100")
+          load_review_comments() {
+            review_comments=$(gh api --paginate --slurp \
+              "$pr/reviews/$review_id/comments?per_page=100")
+            review_severities=$(jq -c --argjson id "$review_id" '
+              [.[][] | select(.id == $id) | .body // "" | split("\n")[] |
+                try capture("alt=\"(?<severity>High|Medium|Low) severity\"[^\\n]*discussion_r(?<id>[0-9]+)") catch empty] |
+              map({key: .id, value: .severity}) | from_entries
+            ' <<<"$reviews")
+          }
+          load_review_comments
+          if ! jq -e 'any(.[][]; .name == "review-fixed")' <<<"$labels" >/dev/null &&
+            jq -e --argjson severities "$review_severities" '
+            any(.[][]; ((.severity // $severities[(.id | tostring)] // "Medium") | ascii_downcase) as $severity |
+            $severity == "high" or $severity == "medium")' <<<"$review_comments" >/dev/null; then
+            gh api --method POST "repos/$GH_REPO/issues/$PR_NUMBER/labels" \
+              -f 'labels[]=review-fixed' >/dev/null
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=@copilot Please fix the Copilot code review comments using the rules in .github/instructions/shared-review-fixes.instructions.md, and include the 'Review comments not fixed' table in your reply comment." >/dev/null
+            exit 0
+          fi
+
+          stop_on_high_review() {
+            if jq -e --argjson severities "$review_severities" '
+              any(.[][]; ((.severity // $severities[(.id | tostring)] // "Medium") | ascii_downcase) == "high")
+            ' <<<"$review_comments" >/dev/null; then
+              gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+                -f "body=Left for Hannah: a High review comment is still open." >/dev/null
+              exit 0
+            fi
+          }
+          stop_on_high_review
+          stop_on_check_with_me() {
+            local closing issues issue_repo issue_number issue_labels
+            if ! jq -e 'any(.[][]; .name == "check-with-me")' <<<"$labels" >/dev/null; then
+              closing=$(gh api graphql --paginate --slurp \
+                -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+                  repository(owner: $owner, name: $name) {
+                    pullRequest(number: $number) {
+                      closingIssuesReferences(first: 100, after: $endCursor) {
+                        nodes { number repository { nameWithOwner } }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
+                  }
+                }' -f owner="${GH_REPO%%/*}" -f name="${GH_REPO#*/}" -F number="$PR_NUMBER")
+              issues=$(jq -r '
+                if length == 0 or any(.[];
+                  (.data.repository.pullRequest.closingIssuesReferences.nodes | type) != "array" or
+                  any(.data.repository.pullRequest.closingIssuesReferences.nodes[]?;
+                    (.repository.nameWithOwner | type) != "string" or (.number | type) != "number")
+                ) then
+                  error("Closing issues not found")
+                else
+                  .[].data.repository.pullRequest.closingIssuesReferences.nodes[] |
+                  [.repository.nameWithOwner, (.number | tostring)] | @tsv
+                end
+              ' <<<"$closing")
+              while IFS=$'\t' read -r issue_repo issue_number; do
+                [[ -n "$issue_number" ]] || continue
+                issue_labels=$(gh api --paginate --slurp "repos/$issue_repo/issues/$issue_number/labels?per_page=100")
+                if jq -e 'any(.[][]; .name == "check-with-me")' <<<"$issue_labels" >/dev/null; then
+                  labels='[[{"name":"check-with-me"}]]'
+                  break
+                fi
+              done <<<"$issues"
+            fi
+            if jq -e 'any(.[][]; .name == "check-with-me")' <<<"$labels" >/dev/null; then
+              gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+                -f 'body=Left for Hannah to try and merge: this task is marked check-with-me.' >/dev/null
+              exit 0
+            fi
+          }
+          stop_on_check_with_me
+          if jq -e 'any(.[][]; .name == "hold")' <<<"$labels" >/dev/null; then
+            echo "The pull request has the hold label; stopping."
+            exit 0
+          fi
+
+          check_failure() {
+            local reason="${1:-gh pr checks failed without an error message.}"
+            printf '%s\n' "$reason" >&2
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=Could not merge the reviewed commit; gh pr checks failed: $reason" >/dev/null
+            exit 0
+          }
+          check_status=0
+          checks=$(GH_TOKEN="$GH_READ_TOKEN" gh pr checks "$PR_NUMBER" --repo "$GH_REPO" --required --json name 2>&1) || check_status=$?
+          if (( check_status != 0 && check_status != 8 )); then
+            check_failure "$checks"
+          fi
+          review_commit=$(jq -r --argjson id "$review_id" '
+            .[][] | select(.id == $id) | .commit_id // empty
+          ' <<<"$reviews")
+          if ! jq -e 'type == "array" and length > 0' <<<"$checks" >/dev/null 2>&1 ||
+            [[ $(gh api "repos/$GH_REPO" --jq .allow_auto_merge) != true ]] ||
+            [[ -z "$review_commit" ]]; then
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=Could not merge the reviewed commit; check the repository setting, required checks, and pull request head." >/dev/null
+            exit 0
+          fi
+          check_status=0
+          check_output=$(GH_TOKEN="$GH_READ_TOKEN" gh pr checks "$PR_NUMBER" --repo "$GH_REPO" --required --watch 2>&1) || check_status=$?
+          if (( check_status != 0 )); then
+            check_failure "$check_output"
+          fi
+          printf '%s\n' "$check_output"
+          if ! labels=$(gh api --paginate --slurp "repos/$GH_REPO/issues/$PR_NUMBER/labels?per_page=100"); then
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=Could not merge the reviewed commit; check the repository setting, required checks, and pull request head." >/dev/null
+            exit 0
+          fi
+          stop_on_check_with_me
+          if jq -e 'any(.[][]; .name == "hold")' <<<"$labels" >/dev/null; then
+            echo "The pull request has the hold label; stopping."
+            exit 0
+          fi
+          reviews=$(gh api --paginate --slurp "$pr/reviews?per_page=100")
+          review_id=$(jq -er '
+            [.[][] | select(.user.login == "copilot-pull-request-reviewer[bot]" and
+              .state != "PENDING")] | max_by(.id) | .id
+          ' <<<"$reviews")
+          load_review_comments
+          stop_on_high_review
+          files=$(gh api --paginate --slurp "$pr/files?per_page=100")
+          has_files=$(jq -r '
+            if type == "array" and all(.[]; type == "array") then
+              any(.[][]; true)
+            else
+              error("Invalid pull request file list")
+            end
+          ' <<<"$files")
+          if [[ "$has_files" == false ]]; then
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f 'body=Left for Hannah: this pull request changes no files.' >/dev/null
+            exit 0
+          fi
+          if ! allow_auto_merge=$(gh api "repos/$GH_REPO" --jq .allow_auto_merge) ||
+            [[ "$allow_auto_merge" != true ]] ||
+            ! gh api --method PUT "$pr/merge" -f "sha=$review_commit" -f merge_method=merge; then
+            gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+              -f "body=Could not merge the reviewed commit; check the repository setting, required checks, and pull request head." >/dev/null
+          fi
