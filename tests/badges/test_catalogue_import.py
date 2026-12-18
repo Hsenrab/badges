@@ -350,6 +350,7 @@ def test_catalogue_menu_is_public_and_import_is_owner_only(
 ):
     client.post("/dev/people/", {"email": email})
     content = client.get("/").content
+    assert b'href="/members/"' in content
     assert b'href="/catalogue/"' in content
     assert (b'href="/import/"' in content) is has_import_link
 

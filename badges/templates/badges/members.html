@@ -1,0 +1,12 @@
+{% extends "shared/base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+  <h1>Members</h1>
+  <ul>
+    {% for member in members %}
+      <li><strong>{{ member.id }}</strong> — {{ member.completion_count }} completions; latest: {{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</li>
+    {% empty %}
+      <li>No members yet.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

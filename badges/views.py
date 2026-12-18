@@ -12,7 +12,18 @@ from shared.import_export import Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
+from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
+
+
+@require_person
+@require_GET
+def members(request):
+    try:
+        contents = list_members(request.person)
+    except NotAllowed:
+        return no_access(request)
+    return render(request, "badges/members.html", {"members": contents})
 
 
 @require_person
