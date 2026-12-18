@@ -96,7 +96,7 @@ An event is never edited or deleted, and all history is kept. A mistake is put r
 
 ### HOW-20 Recording for several members
 
-An activity done by several members at once is recorded in one go: choose the item and date, then tick the members. The app saves one event per member.
+An activity done by several members at once is recorded in one go: choose the item and date, then tick the members. The app saves one event per member, all together or not at all. It refuses unknown items and members who have left. If a member already has a counting completion for the item, the new event is still saved and the result says when they previously completed it.
 
 ### HOW-18 Badges given out *(next)*
 
