@@ -3,14 +3,25 @@ from uuid import uuid4
 from django.conf import settings
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from shared.access.models import Person
 from shared.access.views import no_access, require_person
 from shared.actions import NotAllowed
 from shared.import_export import Row, confirm_flow, read_csv_files
 
+from .catalogue import list_catalogue
 from .catalogue_import import apply_catalogue_import, propose_catalogue_import
+
+
+@require_person
+@require_GET
+def catalogue(request):
+    try:
+        contents = list_catalogue(request.person)
+    except NotAllowed:
+        return no_access(request)
+    return render(request, "badges/catalogue.html", contents)
 
 
 @require_person

@@ -63,6 +63,10 @@ Each Interest Badge belongs to one theme, e.g. `IB_HA_BACKWOODS_COOKING`, and ha
 
 Every item has an ID, a name and a **kind**, and may have a theme, a parent item, a minutes value, a **stage** (Skills Builders), the **number of parts needed** to complete it (HOW-10) and a sort order. Parts without a name are shown as "Part 1", "Part 2"… The list of kinds is itself data, so a new kind of item (e.g. a badge outside the programme) is added without changing the database design. The UMA minutes requirement and the award thresholds are data too.
 
+### HOW-26 Browsing the catalogue
+
+Everyone can browse the catalogue from the menu. It lists each theme's UMAs with their minutes, Skills Builders with their stage and ordered parts, and Interest Badges with their ordered parts. The Gold Award Challenge appears after the themes. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
+
 ### HOW-17 Badges outside the programme *(next)*
 
 The catalogue can hold badges that aren't part of the programme, e.g. a special event badge, with or without parts and with no theme. They're recorded like any other item, and don't count towards themes or awards.

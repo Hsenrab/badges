@@ -1,0 +1,47 @@
+{% extends "shared/base.html" %}
+{% block title %}Catalogue{% endblock %}
+{% block content %}
+  <h1>Catalogue</h1>
+  {% for theme in themes %}
+    <section>
+      <h2>{{ theme.name }}</h2>
+      <h3>Unit Meeting Activities</h3>
+      <ul>
+        {% for item in theme.umas %}
+          <li>{{ item.name }} — {{ item.minutes }} minutes</li>
+        {% empty %}
+          <li>No Unit Meeting Activities yet.</li>
+        {% endfor %}
+      </ul>
+      <h3>Skills Builders</h3>
+      <ul>
+        {% for item in theme.skills_builders %}
+          <li>{{ item.name }} — Stage {{ item.stage }}
+            <ol>
+              {% for part in item.parts %}<li>{{ part }}</li>{% endfor %}
+            </ol>
+          </li>
+        {% empty %}
+          <li>No Skills Builders yet.</li>
+        {% endfor %}
+      </ul>
+      <h3>Interest Badges</h3>
+      <ul>
+        {% for item in theme.interest_badges %}
+          <li>{{ item.name }}
+            <ol>
+              {% for part in item.parts %}<li>{{ part }}</li>{% endfor %}
+            </ol>
+          </li>
+        {% empty %}
+          <li>No Interest Badges yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+  {% if gold_award_challenge %}
+    <section>
+      <h2>{{ gold_award_challenge.name }}</h2>
+    </section>
+  {% endif %}
+{% endblock %}
