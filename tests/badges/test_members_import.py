@@ -94,7 +94,7 @@ def test_members_page_shows_sample_counts_and_latest_dates(client, owner):
     assert members["AA_00000001"].completion_count == 0
     assert members["AA_00000001"].latest_completion_date is None
     assert b"AA_00000001" in response.content
-    assert b"<td>0</td>" in response.content
+    assert b"0 completions" in response.content
     assert "—".encode() in response.content
     assert members["BB_00000002"].completion_count == 15
     latest = members["BB_00000002"].latest_completion_date
