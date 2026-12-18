@@ -141,7 +141,11 @@ The **Gold Award Challenge** is a catalogue item (its own kind, no theme) that a
 
 ### HOW-13 What's outstanding
 
-For each theme, the app shows what a member still needs: the remaining UMA minutes, and the parts still to do on any Skills Builder or Interest Badge they've started. For each award, it shows how many more themes are needed (and, for Gold, whether the Gold Award Challenge is still to do).
+For each theme, the app calculates either "Theme Completed!" or, in order, "finish my Interest Badge" (if one is started and none is complete) or "earn an Interest Badge"; "finish my Skills Builder" or "earn a Skills Builder"; and "N more minutes of UMAs". Completed badge requirements and reached minutes are left out.
+
+For every started, incomplete badge, it names the parts left in catalogue order, using "Part N" for unnamed parts. When fewer parts are needed than remain, it says, for example, "1 more part, choose from: X, Y"; otherwise all remaining parts are listed. These calculations are shared by the member page and parent report.
+
+For each award, it shows how many more themes are needed (and, for Gold, whether the Gold Award Challenge is still to do).
 
 ---
 
