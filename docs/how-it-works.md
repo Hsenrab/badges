@@ -153,7 +153,7 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 ### HOW-14 A member's progress
 
-A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Member reports, including each member's progress by theme and award, are *(Next)*. Progress can also be shown as it stood on any past date, since every event is dated.
+A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Showing progress as it stood on a past date is *(Next)*.
 
 ### HOW-23 Printing reports
 

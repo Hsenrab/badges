@@ -1,0 +1,42 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ report.member.id }} progress{% endblock %}
+{% block content %}
+  <h1>{{ report.member.id }} progress</h1>
+  <a href="{% url 'badges_members' %}">Back to members</a>
+  <section>
+    <h2>Awards</h2>
+    <ul>
+      {% for award in report.awards %}
+        <li>{{ award.name }}:
+          {% if award.achieved %}Award achieved!
+          {% else %}{{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% if award.challenge_needed %}; Gold Award Challenge still to do{% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% for theme in report.themes %}
+    <section>
+      <h2>{{ theme.progress.theme.name }}</h2>
+      <p>{% if theme.progress.complete %}Theme complete{% else %}Theme not complete{% endif %}</p>
+      <p>UMA minutes: {{ theme.progress.uma_minutes }}/{{ theme.progress.uma_needed }}</p>
+      <h3>Skills Builders</h3>
+      <ul>
+        {% for badge in theme.progress.skills_builders %}
+          <li>{{ badge.item.name }}{% if badge.item.stage %} — Stage {{ badge.item.stage }}{% endif %}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
+        {% empty %}<li>None started.</li>{% endfor %}
+      </ul>
+      <h3>Interest Badges</h3>
+      <ul>
+        {% for badge in theme.progress.interest_badges %}
+          <li>{{ badge.item.name }}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
+        {% empty %}<li>None started.</li>{% endfor %}
+      </ul>
+      <h3>Still to do</h3>
+      <ul>
+        {% for requirement in theme.requirements %}<li>{{ requirement }}</li>{% endfor %}
+        {% for badge in theme.badges %}<li>{{ badge.badge.item.name }}: {{ badge.message }}</li>{% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+{% endblock %}

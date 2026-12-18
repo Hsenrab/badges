@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.conf import settings
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
@@ -14,6 +15,8 @@ from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
 from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
+from .models import Member
+from .outstanding import member_outstanding
 
 
 @require_person
@@ -24,6 +27,20 @@ def members(request):
     except NotAllowed:
         return no_access(request)
     return render(request, "badges/members.html", {"members": contents})
+
+
+@require_person
+@require_GET
+def member_detail(request, member_id):
+    try:
+        results = member_outstanding(
+            request.person, Member.objects.filter(pk=member_id)
+        )
+    except NotAllowed:
+        return no_access(request)
+    if not results:
+        raise Http404
+    return render(request, "badges/member_detail.html", {"report": results[0]})
 
 
 @require_person
