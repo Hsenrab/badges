@@ -16,14 +16,14 @@ def test_bicep_validation_checks_all_files(tmp_path):
     broken = nested / "broken.bicep"
     broken.write_text("this is not valid bicep\n")
     result = subprocess.run(
-        [CHECK, tmp_path], capture_output=True, text=True, check=False
+        ["bash", CHECK, tmp_path], capture_output=True, text=True, check=False
     )
     assert result.returncode != 0
     assert "broken.bicep" in result.stderr
 
     broken.unlink()
     result = subprocess.run(
-        [CHECK, tmp_path], capture_output=True, text=True, check=False
+        ["bash", CHECK, tmp_path], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr
 

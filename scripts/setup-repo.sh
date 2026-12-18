@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 || ! $1 =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ || ( $# -eq 2 && $2 != --apply ) ]]; then
-  echo "Usage: scripts/setup-repo.sh OWNER/REPO [--apply]" >&2
+  echo "Usage: bash scripts/setup-repo.sh OWNER/REPO [--apply]" >&2
   exit 1
 fi
 
@@ -117,7 +117,7 @@ if [[ $env_exists == true ]]; then
 fi
 if [[ $env_ok != true ]]; then
   change "Configure task-chain environment" PUT "$env_api" \
-    '{"wait_timer":0,"reviewers":[],"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+    '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
   if [[ $env_exists == true && $apply == --apply ]]; then
     custom_policies=true
   fi
@@ -153,7 +153,7 @@ Manual steps:
    add $repo to the "copilot task chain" token.
 2. Run: gh secret set COPILOT_ASSIGN_TOKEN --env task-chain --repo $repo
    Paste the token when asked. Never store it as a repository or Agents secret.
-3. Settings > Actions > Policies: allow pull_request_target for
-   .github/workflows/task-chain-1-review.yml (public repositories).
+3. Public repositories only: Settings > Actions > Policies: allow pull_request_target
+   for .github/workflows/task-chain-1-review.yml.
 4. Settings > Copilot > Cloud agent: turn off Require approval for workflow runs.
 EOF

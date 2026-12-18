@@ -5,7 +5,10 @@
   "workspaceFolder": "/workspaces/app",
   "remoteUser": "vscode",
   "forwardPorts": [8000],
-  "postCreateCommand": "python -m pip install --user -r requirements.txt && python manage.py migrate",
+  "remoteEnv": {
+    "HOST_PIP_INDEX_URL": "${localEnv:PIP_INDEX_URL}"
+  },
+  "postCreateCommand": "bash scripts/dev-setup",
   "customizations": {
     "vscode": {
       "extensions": [

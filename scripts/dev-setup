@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+trap 'echo "Dev container setup failed. See README.md: Dev container on Windows." >&2' ERR
+
+if [[ -n "${HOST_PIP_INDEX_URL:-}" ]]; then
+  python -m pip config --user set global.index-url "$HOST_PIP_INDEX_URL"
+fi
+python -m pip install --user -r requirements.txt
+python manage.py migrate

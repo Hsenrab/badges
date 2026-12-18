@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if ! scripts/check-bicep .; then
+if ! bash scripts/check-bicep .; then
   echo "Bicep validation failed" >&2
   exit 1
 fi
@@ -28,7 +28,7 @@ if ! python manage.py makemigrations --check --dry-run; then
   exit 1
 fi
 
-if ! scripts/check-shared-files; then
+if ! bash scripts/check-shared-files; then
   echo "Shared-files check failed" >&2
   exit 1
 fi

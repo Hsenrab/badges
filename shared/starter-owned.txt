@@ -6,6 +6,7 @@
 .github/ISSUE_TEMPLATE/*
 .github/instructions/*
 .github/pull_request_template.md
+.github/scripts/next-task.sh
 .github/skills/*
 .github/workflows/*
 .gitignore
@@ -27,8 +28,10 @@ scripts/check
 scripts/check-all
 scripts/check-bicep
 scripts/check-shared-files
+scripts/dev-setup
 scripts/setup-repo.sh
 scripts/update-from-starter.sh
 shared/*
+shared/defaults/*
 shared/records/*
 tests/shared/*

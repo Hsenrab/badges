@@ -1,0 +1,110 @@
+name: 'Task chain 2: create review follow-ups'
+run-name: 'Review follow-ups: ${{ github.sha }}'
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  review-follow-ups:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: task-chain
+    env:
+      GH_TOKEN: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create review follow-up issues
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pulls=$(gh api --paginate --slurp "repos/$GH_REPO/commits/$GITHUB_SHA/pulls?per_page=100")
+          pull=$(jq -c --arg repo "$GH_REPO" --arg sha "$GITHUB_SHA" '
+            [.[][] | select(.merged_at != null and .merge_commit_sha == $sha and
+              .base.ref == "main" and ((.head.ref // "") | startswith("copilot/")) and
+              .head.repo.full_name == $repo)] | first // empty
+          ' <<<"$pulls")
+          if [[ -z "$pull" ]]; then
+            echo "No matching merged Copilot pull request for this push."
+            exit 0
+          fi
+          PR_NUMBER=$(jq -r '.number' <<<"$pull")
+          comments=$(gh api --paginate --slurp "repos/$GH_REPO/issues/$PR_NUMBER/comments?per_page=100")
+
+          rows=$(jq -c --argjson pull "$pull" --arg owner "${GH_REPO%%/*}" '
+            def trim: gsub("^\\s+|\\s+$"; "");
+            def cells: trim | gsub("^\\|+|\\|+$"; "") |
+              split("(?<!\\\\)\\|"; "") | map(trim | gsub("\\\\\\|"; "|"));
+            def table_rows:
+            (. // "" | split("\n")) as $lines |
+            ([$lines | to_entries[] |
+              select(.value | test("^#{1,6}\\s+Review comments not fixed\\s*#*\\s*$"; "i")) |
+              .key] | first) as $start |
+            if $start == null then null
+            else
+              $lines[$start + 1:] as $after |
+              ([$after | to_entries[] | select(.value | test("^#{1,6}\\s")) | .key] |
+                first // ($after | length)) as $end |
+              $after[:$end] as $section |
+              ([$section | to_entries[] |
+                select((.value | cells | map(ascii_downcase)) ==
+                  ["severity", "file and line", "comment (one line)", "reason", "follow-up"]) |
+                .key as $i |
+                select(($section[$i + 1] // "" | cells) as $separator |
+                  ($separator | length) == 5 and
+                  all($separator[]; test("^:?-{3,}:?$"))) |
+                $i] | first) as $header |
+              if $header == null then null
+              else
+                reduce $section[$header + 2:][] as $line
+                  ({rows: [], done: false};
+                    if .done then .
+                    elif ($line | contains("|") | not) then .done = true
+                    else ($line | cells) as $row |
+                      if ($row | length) == 5 and ($row[4] | ascii_downcase) == "yes" and $row[2] != ""
+                      then .rows += [$row] else . end
+                    end) | .rows
+              end
+            end;
+            ([.[][] |
+              select(.user.id == 198982749 or .user.login == "copilot-swe-agent[bot]" or
+                ((.user.login // "" | ascii_downcase) == ($owner | ascii_downcase))) |
+              {id, created_at, rows: (.body | table_rows)} | select(.rows != null)] |
+              sort_by(.created_at, .id) | last | .rows) as $reply |
+            reduce ($reply // ($pull.body | table_rows) // [])[] as $row
+              ([]; if any(.[]; ("Review follow-up: " + .[2])[:256] ==
+                ("Review follow-up: " + $row[2])[:256]) then . else . + [$row] end) |
+            .[:3]
+          ' <<<"$comments")
+          if [[ "$rows" == '[]' ]]; then exit 0; fi
+
+          base="repos/$GH_REPO"
+          issues=$(gh api --paginate --slurp "$base/issues?state=open&per_page=100")
+          titles=$(jq -c '[.[][] | select(has("pull_request") | not) | .title]' <<<"$issues")
+          labels=$(gh api --paginate --slurp "$base/labels?per_page=100" | jq -c '[.[][] | .name]')
+          while IFS= read -r row; do
+            severity=$(jq -r '.[0]' <<<"$row")
+            location=$(jq -r '.[1]' <<<"$row")
+            comment=$(jq -r '.[2]' <<<"$row")
+            reason=$(jq -r '.[3]' <<<"$row")
+            title=$(jq -nr --arg comment "$comment" '("Review follow-up: " + $comment)[:256]')
+            if jq -e --arg title "$title" 'index($title) != null' <<<"$titles" >/dev/null; then continue; fi
+            issue_labels='["from-review"]'
+            if [[ "${severity,,}" == high ]]; then issue_labels='["from-review","high"]'; fi
+            while IFS= read -r label; do
+              if ! jq -e --arg label "$label" 'index($label) != null' <<<"$labels" >/dev/null; then
+                jq -nc --arg name "$label" '{name: $name, color: "ededed"}' |
+                  gh api --method POST "$base/labels" --input - >/dev/null
+                labels=$(jq -c --arg label "$label" '. + [$label]' <<<"$labels")
+              fi
+            done < <(jq -r '.[]' <<<"$issue_labels")
+            issue_body=$(printf 'Severity: %s\n\nFile and line: %s\n\nComment: %s\n\nReason: %s\n\nPull request: https://github.com/%s/pull/%s' \
+              "$severity" "$location" "$comment" "$reason" "$GH_REPO" "$PR_NUMBER")
+            jq -nc --arg title "$title" --arg body "$issue_body" --argjson labels "$issue_labels" \
+              '{title: $title, body: $body, labels: $labels}' |
+              gh api --method POST "$base/issues" --input - >/dev/null
+            titles=$(jq -c --arg title "$title" '. + [$title]' <<<"$titles")
+          done < <(jq -c '.[]' <<<"$rows")

@@ -1,0 +1,42 @@
+name: 'Task chain 3: start next task'
+run-name: 'Start next task after #${{ github.event.inputs.issue_number || github.event.issue.number }}'
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Completed task issue number
+        required: true
+        type: string
+      dry_run:
+        description: Log proposed changes without making them
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  next-task:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'issues' && github.event.issue.state_reason == 'completed')
+    runs-on: ubuntu-latest
+    environment: task-chain
+    concurrency:
+      group: next-task
+      cancel-in-progress: false
+      queue: max
+    env:
+      GH_TOKEN: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.inputs.issue_number || github.event.issue.number }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      TASK_BASE_BRANCH: ${{ vars.TASK_BASE_BRANCH || 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
+          persist-credentials: false
+      - run: bash .github/scripts/next-task.sh
