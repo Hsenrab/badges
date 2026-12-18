@@ -77,6 +77,12 @@ def propose_catalogue_import(person, files, mode):
                     raise ValueError("ID already used by another row or kind")
 
                 values = {"name": name}
+                if kind is None:
+                    values["sort_order"] = (
+                        seen[identifier][1]["sort_order"]
+                        if identifier in seen and seen[identifier][0] is None
+                        else number - 1
+                    )
                 if kind is not None:
                     if kind not in kinds:
                         raise ValueError(f"Unknown kind {kind}")

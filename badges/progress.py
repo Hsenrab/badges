@@ -4,28 +4,22 @@ from django.db.models import F
 
 from shared.actions import action
 
-from .models import Event, Member, Rule, Theme
-
-THEME_ORDER = ("KM", "HA", "BW", "EM", "SF", "TA")
+from .models import Event, Item, Member, Rule, Theme
 
 
 @dataclass
 class BadgeProgress:
-    item: object
-    parts_done: int = 0
-
-    @property
-    def complete(self):
-        return (
-            self.item.parts_needed is not None
-            and self.parts_done >= self.item.parts_needed
-        )
+    item: Item
+    done: int
+    needed: int
+    complete: bool
 
 
 @dataclass
 class ThemeProgress:
     theme: Theme
-    uma_minutes: int = 0
+    uma_minutes: int
+    uma_needed: int
     skills_builders: list = field(default_factory=list)
     interest_badges: list = field(default_factory=list)
     complete: bool = False
@@ -38,23 +32,14 @@ class MemberProgress:
 
 
 @action(kind="read", level="view")
-def calculate_progress(person):
-    """Calculate current progress for every member."""
-    members = list(Member.objects.order_by("id"))
-    themes = sorted(
-        Theme.objects.all(),
-        key=lambda theme: (
-            THEME_ORDER.index(theme.code)
-            if theme.code in THEME_ORDER
-            else len(THEME_ORDER),
-            theme.sort_order,
-            theme.code,
-        ),
-    )
+def member_progress(person, members):
+    """Calculate current progress for the given members."""
+    members = list(members)
+    themes = list(Theme.objects.order_by("sort_order", "code"))
     minutes_needed = Rule.objects.get(pk="UMA_MINUTES_PER_THEME").value
     progress = {
         member.pk: MemberProgress(
-            member, [ThemeProgress(theme=theme) for theme in themes]
+            member, [ThemeProgress(theme, 0, minutes_needed) for theme in themes]
         )
         for member in members
     }
@@ -70,10 +55,12 @@ def calculate_progress(person):
     ).values("withdraws_id")
     completions = (
         Event.objects.filter(
-            type_id="COMPLETED", item__kind_id__in=("UMA", "SBP", "IBP")
+            type_id="COMPLETED",
+            member_id__in=progress,
+            item__kind_id__in=("UMA", "SBP", "IBP"),
         )
         .exclude(pk__in=withdrawn)
-        .select_related("item", "item__parent")
+        .select_related("item", "item__parent", "item__parent__kind")
     )
     seen = set()
     badges = {}
@@ -91,19 +78,26 @@ def calculate_progress(person):
             parent = item.parent
             if not parent or parent.kind_id != item.kind_id[:2]:
                 continue
+            needed = parent.parts_needed
+            if needed is None:
+                needed = parent.kind.default_parts_needed
+            if needed is None:
+                continue
             theme = by_theme[event.member_id].get(parent.theme_id)
             if not theme:
                 continue
             badge_key = (event.member_id, parent.pk)
             if badge_key not in badges:
-                badge = badges[badge_key] = BadgeProgress(parent)
+                badge = badges[badge_key] = BadgeProgress(parent, 0, needed, False)
                 target = (
                     theme.skills_builders
                     if parent.kind_id == "SB"
                     else theme.interest_badges
                 )
                 target.append(badge)
-            badges[badge_key].parts_done += 1
+            badge = badges[badge_key]
+            badge.done += 1
+            badge.complete = badge.done >= badge.needed
 
     for result in progress.values():
         for theme in result.themes:
@@ -118,4 +112,4 @@ def calculate_progress(person):
                 and any(badge.complete for badge in theme.skills_builders)
                 and any(badge.complete for badge in theme.interest_badges)
             )
-    return progress
+    return [progress[member.pk] for member in members]

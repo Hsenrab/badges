@@ -82,6 +82,21 @@ def test_add_shows_difference_and_update_saves_it(owner, files):
     assert item.created_by == item.changed_by == owner
 
 
+def test_theme_order_is_imported_and_updated(owner, files):
+    Theme.objects.create(code="KM", name="Know Myself")
+    apply_catalogue_import(owner, files, "add")
+    assert Theme.objects.get(pk="KM").sort_order == 0
+    assert list(
+        Theme.objects.order_by("sort_order", "code").values_list("pk", flat=True)
+    ) == ["KM", "HA", "BW", "EM", "SF", "TA"]
+    apply_catalogue_import(owner, files, "update")
+    assert list(
+        Theme.objects.order_by("sort_order", "code").values_list(
+            "sort_order", flat=True
+        )
+    ) == [1, 2, 3, 4, 5, 6]
+
+
 def test_unknown_parent_is_reported_and_valid_rows_save(owner, files):
     files["Export_InterestBadge_Parts.csv"][0]["parent_id"] = "IB_UNKNOWN"
     proposal = propose_catalogue_import(owner, files, "add")
@@ -311,10 +326,10 @@ def test_catalogue_page_lists_items_and_parts_in_order(client, owner, files):
     content = client.get("/catalogue/").content.decode()
 
     themes = [
+        "Know Myself",
+        "Have Adventures",
         "Be Well",
         "Express Myself",
-        "Have Adventures",
-        "Know Myself",
         "Skills For My Future",
         "Take Action",
     ]
