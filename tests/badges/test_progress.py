@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from badges.members_import import apply_members_import
 from badges.models import Event, Item, Kind, Member, Rule
-from badges.progress import member_progress
+from badges.progress import AwardProgress, member_progress
 from shared.access.models import Person
 from shared.actions import NotAllowed
 from shared.import_export import read_csv_files
@@ -110,20 +110,11 @@ def test_sample_awards_and_outstanding_requirements(samples):
         result = progress[member]
         assert result.completed_themes == count
         assert count == sum(theme.complete for theme in result.themes)
-        assert (
-            result.awards["BRONZE"].achieved,
-            result.awards["BRONZE"].themes_needed,
-        ) == bronze
-        assert (
-            result.awards["SILVER"].achieved,
-            result.awards["SILVER"].themes_needed,
-        ) == silver
-        award = result.awards["GOLD"]
-        assert (
-            award.achieved,
-            award.themes_needed,
-            award.gold_challenge_needed,
-        ) == gold
+        assert result.awards == [
+            AwardProgress("Bronze", *bronze, False),
+            AwardProgress("Silver", *silver, False),
+            AwardProgress("Gold", *gold),
+        ]
 
 
 def test_gold_challenge_completion_and_withdrawal(samples):
@@ -141,11 +132,11 @@ def test_gold_challenge_completion_and_withdrawal(samples):
         type_id="COMPLETED",
         date=date(2026, 12, 1),
     )
-    award = calculate_progress(samples)["EE_00000005"].awards["GOLD"]
+    award = calculate_progress(samples)["EE_00000005"].awards[2]
     assert not award.achieved and award.themes_needed == 4
-    assert not award.gold_challenge_needed
-    award = calculate_progress(samples)[member.pk].awards["GOLD"]
-    assert (award.achieved, award.themes_needed, award.gold_challenge_needed) == (
+    assert not award.challenge_needed
+    award = calculate_progress(samples)[member.pk].awards[2]
+    assert (award.achieved, award.themes_needed, award.challenge_needed) == (
         True,
         0,
         False,
@@ -157,7 +148,7 @@ def test_gold_challenge_completion_and_withdrawal(samples):
         date=date(2026, 12, 2),
         withdraws=completion,
     )
-    assert calculate_progress(samples)[member.pk].awards["GOLD"].achieved
+    assert calculate_progress(samples)[member.pk].awards[2].achieved
     Event.objects.create(
         member=member,
         item=challenge,
@@ -165,9 +156,9 @@ def test_gold_challenge_completion_and_withdrawal(samples):
         date=date(2026, 12, 3),
         withdraws=duplicate,
     )
-    award = calculate_progress(samples)[member.pk].awards["GOLD"]
+    award = calculate_progress(samples)[member.pk].awards[2]
     assert not award.achieved
-    assert award.gold_challenge_needed
+    assert award.challenge_needed
 
 
 def test_award_thresholds_are_read_from_catalogue(samples):
@@ -180,9 +171,9 @@ def test_award_thresholds_are_read_from_catalogue(samples):
         date=date(2026, 12, 1),
     )
     progress = calculate_progress(samples)
-    bronze = progress["EE_00000005"].awards["BRONZE"]
-    silver = progress["FF_00000006"].awards["SILVER"]
-    gold = progress["FF_00000006"].awards["GOLD"]
+    bronze = progress["EE_00000005"].awards[0]
+    silver = progress["FF_00000006"].awards[1]
+    gold = progress["FF_00000006"].awards[2]
     assert not bronze.achieved and bronze.themes_needed == 1
     assert not silver.achieved and silver.themes_needed == 1
     assert gold.achieved and gold.themes_needed == 0
@@ -280,7 +271,7 @@ def test_thresholds_are_read_from_catalogue(samples):
     assert not km.complete
     ff = calculate_progress(samples)["FF_00000006"]
     assert ff.completed_themes == 0
-    assert ff.awards["BRONZE"].themes_needed == 2
+    assert ff.awards[0].themes_needed == 2
     rule.value = 1
     rule.save()
     assert themes_for(calculate_progress(samples), "CC_00000003")["KM"].complete

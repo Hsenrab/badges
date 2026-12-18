@@ -27,9 +27,10 @@ class ThemeProgress:
 
 @dataclass
 class AwardProgress:
+    name: str
     achieved: bool
     themes_needed: int
-    gold_challenge_needed: bool | None = None
+    challenge_needed: bool
 
 
 @dataclass
@@ -37,7 +38,7 @@ class MemberProgress:
     member: Member
     themes: list
     completed_themes: int = 0
-    awards: dict = field(default_factory=dict)
+    awards: list[AwardProgress] = field(default_factory=list)
 
 
 @action(kind="read", level="view")
@@ -134,14 +135,17 @@ def member_progress(person, members):
                 and any(badge.complete for badge in theme.interest_badges)
             )
         result.completed_themes = sum(theme.complete for theme in result.themes)
-        for award in ("BRONZE", "SILVER", "GOLD"):
-            themes_needed = max(0, rules[f"{award}_THEMES"] - result.completed_themes)
-            challenge_needed = (
-                (result.member.pk, "GAC") not in seen if award == "GOLD" else None
+        for award in ("Bronze", "Silver", "Gold"):
+            themes_needed = max(
+                0, rules[f"{award.upper()}_THEMES"] - result.completed_themes
             )
-            result.awards[award] = AwardProgress(
-                achieved=themes_needed == 0 and not challenge_needed,
-                themes_needed=themes_needed,
-                gold_challenge_needed=challenge_needed,
+            challenge_needed = award == "Gold" and (result.member.pk, "GAC") not in seen
+            result.awards.append(
+                AwardProgress(
+                    name=award,
+                    achieved=themes_needed == 0 and not challenge_needed,
+                    themes_needed=themes_needed,
+                    challenge_needed=challenge_needed,
+                )
             )
     return [progress[member.pk] for member in members]
