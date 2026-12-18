@@ -1,0 +1,61 @@
+{% extends "shared/base.html" %}
+{% block title %}Record{% endblock %}
+{% block content %}
+  <h1>Record an activity</h1>
+  {% if result %}
+    <div role="status">
+      <p>Recorded {{ result.count }} completion{{ result.count|pluralize }}.</p>
+      {% for note in result.notes %}<p>{{ note }}</p>{% endfor %}
+    </div>
+  {% endif %}
+  <form method="get">
+    <label for="theme">Theme</label>
+    <select id="theme" name="theme">
+      <option value="">All themes</option>
+      {% for choice in themes %}
+        <option value="{{ choice.code }}"{% if choice.code == theme %} selected{% endif %}>{{ choice.name }}</option>
+      {% endfor %}
+    </select>
+    <label for="search">Search by name</label>
+    <input id="search" type="search" name="search" value="{{ search }}">
+    <button type="submit">Filter activities</button>
+    <label for="item">Activity or part</label>
+    <select id="item" name="item">
+      <option value="">Choose an activity</option>
+      {% for item in items %}
+        <option value="{{ item.pk }}"{% if item.pk == selected.pk %} selected{% endif %}>
+          {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit">Show members</button>
+  </form>
+  {% if form.is_bound and not selected %}
+    <p role="alert">Choose a valid activity.</p>
+  {% endif %}
+  {% if selected %}
+    <h2>{% if selected.parent %}{{ selected.parent.name }}: {% endif %}{{ selected }}</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="item" value="{{ selected.pk }}">
+      {{ form.non_field_errors }}
+      {{ form.item.errors }}
+      <label for="{{ form.date.id_for_label }}">Date</label>
+      {{ form.date }}
+      {{ form.date.errors }}
+      <fieldset>
+        <legend>Members</legend>
+        {{ form.members.errors }}
+        {% for member in members %}
+          <label class="record-member">
+            <input type="checkbox" name="members" value="{{ member.pk }}"{% if member.pk in checked_members %} checked{% endif %}>
+            <span>{{ member.pk }}{% if member.already_completed %} — already completed{% endif %}</span>
+          </label>
+        {% empty %}
+          <p>No current members.</p>
+        {% endfor %}
+      </fieldset>
+      <button type="submit">Save completions</button>
+    </form>
+  {% endif %}
+{% endblock %}
