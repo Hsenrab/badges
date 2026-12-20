@@ -6,12 +6,12 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from shared.access.models import Person
 from shared.access.views import no_access, require_person
 from shared.actions import NotAllowed
-from shared.import_export import Row, confirm_flow, read_csv_files
+from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
@@ -19,7 +19,13 @@ from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Item, Member
 from .outstanding import member_outstanding
-from .recording import record_many, recording_page
+from .recording import (
+    completion_history,
+    record_many,
+    recording_page,
+    withdraw_completion,
+    withdrawable_completion,
+)
 
 
 class RecordingForm(forms.Form):
@@ -49,11 +55,87 @@ def member_detail(request, member_id):
         results = member_outstanding(
             request.person, Member.objects.filter(pk=member_id)
         )
+        if results:
+            completions = completion_history(request.person, results[0].member)
     except NotAllowed:
         return no_access(request)
     if not results:
         raise Http404
-    return render(request, "badges/member_detail.html", {"report": results[0]})
+    return render(
+        request,
+        "badges/member_detail.html",
+        {"report": results[0], "completions": completions},
+    )
+
+
+@require_person
+@require_POST
+def start_completion_withdrawal(request, member_id):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    try:
+        event_id = int(request.POST.get("event_id", ""))
+        completion = withdrawable_completion(request.person, member_id, event_id)
+    except ValueError:
+        raise Http404
+    except NotAllowed:
+        return no_access(request)
+    if completion is None:
+        return redirect("badges_member_detail", member_id=member_id)
+    token = uuid4()
+    request.session[f"badges_withdrawal_{token.hex}"] = {
+        "member_id": member_id,
+        "event_id": event_id,
+    }
+    return redirect("badges_confirm_withdrawal", token=token)
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def confirm_completion_withdrawal(request, token):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    key = f"badges_withdrawal_{token.hex}"
+    inputs = request.session.get(key)
+    if inputs is None:
+        return redirect("badges_members")
+
+    def propose(withdrawal_inputs):
+        completion = withdrawable_completion(
+            request.person,
+            withdrawal_inputs["member_id"],
+            withdrawal_inputs["event_id"],
+        )
+        if completion is None:
+            raise ValueError("Completion is no longer counting")
+        label = (
+            f"{completion.item.parent}: " if completion.item.parent_id else ""
+        ) + str(completion.item)
+        return Proposal(
+            title="Withdraw completion?",
+            new=[Row(label, detail=f"Completed on {completion.date:%Y-%m-%d}")],
+        )
+
+    def apply(_proposal):
+        withdraw_completion(request.person, inputs["member_id"], inputs["event_id"])
+        return {"withdrawn": 1}
+
+    try:
+        response = confirm_flow(
+            request,
+            propose,
+            apply,
+            key,
+            back=reverse("badges_member_detail", args=[inputs["member_id"]]),
+        )
+    except NotAllowed:
+        return no_access(request)
+    except ValueError:
+        request.session.pop(key, None)
+        return redirect("badges_member_detail", member_id=inputs["member_id"])
+    if request.method == "POST" and "save" in request.POST:
+        return redirect("badges_member_detail", member_id=inputs["member_id"])
+    return response
 
 
 @require_person

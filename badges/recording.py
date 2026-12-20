@@ -1,5 +1,6 @@
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
+from django.utils import timezone
 
 from shared.actions import action
 from shared.records import stamp
@@ -49,6 +50,63 @@ def recording_page(person, theme="", search="", item_ids=()):
         "visible_ids": {item.pk for item in items},
         "members": members,
     }
+
+
+@action(kind="read", level="view")
+def completion_history(person, member):
+    """List a member's completions, newest first, including withdrawn ones."""
+    counting = member.counting_completions().filter(pk=OuterRef("pk"))
+    completions = list(
+        Event.objects.filter(member=member, type_id="COMPLETED")
+        .select_related("item", "item__parent")
+        .annotate(is_counting=Exists(counting))
+        .order_by("-date", "-pk")
+    )
+    for completion in completions:
+        completion.withdrawn = not completion.is_counting
+    return completions
+
+
+@action(kind="read", level="owner")
+def withdrawable_completion(person, member_id, event_id):
+    """Find a member's counting completion that can be withdrawn."""
+    member = Member.objects.filter(pk=member_id).first()
+    if member is None:
+        return None
+    return (
+        member.counting_completions()
+        .filter(pk=event_id)
+        .select_related("item", "item__parent")
+        .first()
+    )
+
+
+@action(kind="change", level="owner")
+def withdraw_completion(person, member_id, event_id):
+    """Record a withdrawal for one of a member's counting completions."""
+    with transaction.atomic():
+        member = Member.objects.select_for_update().filter(pk=member_id).first()
+        completion = (
+            member.counting_completions()
+            .select_for_update()
+            .filter(pk=event_id)
+            .select_related("item")
+            .first()
+            if member
+            else None
+        )
+        if completion is None:
+            raise ValueError("Completion is no longer counting")
+        withdrawal = Event(
+            member=member,
+            item=completion.item,
+            type_id="WITHDRAWN",
+            date=timezone.localdate(),
+            withdraws=completion,
+        )
+        stamp(withdrawal, person)
+        withdrawal.save()
+    return withdrawal
 
 
 @action(kind="change", level="owner")

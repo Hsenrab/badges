@@ -94,6 +94,10 @@ Today the event types are **completed** and **withdrawn**. The list of event typ
 
 An event is never edited or deleted, and all history is kept. A mistake is put right by recording a **withdrawn** event that points at the original; the original then no longer counts.
 
+### HOW-28 Withdrawing a completion
+
+A member's progress page lists every completion, newest first, with its item, date and whether it is withdrawn. Owners can withdraw a counting completion after confirming; the app records a **withdrawn** event pointing at the original. View only users can see the list but cannot withdraw completions. Neither the original completion nor any other event is edited or deleted.
+
 ### HOW-20 Recording for several members
 
 Activities done by several members at once are recorded in one go: choose the items and date, then tick the members. The app saves one event per item and member, all together or not at all. It refuses unknown items and members who have left. If a member already has a counting completion for an item, the new event is still saved and the result names the member and activity and says when they previously completed it.

@@ -39,4 +39,26 @@
       </ul>
     </section>
   {% endfor %}
+  <section>
+    <h2>Completions</h2>
+    <ul>
+      {% for completion in completions %}
+        <li>
+          <p>{{ completion.date|date:"Y-m-d" }} —
+            {% if completion.item.parent_id %}{{ completion.item.parent }}: {% endif %}{{ completion.item }}
+            — {% if completion.withdrawn %}Withdrawn{% else %}Counting{% endif %}
+          </p>
+          {% if not completion.withdrawn and person.level == "owner" %}
+            <form method="post" action="{% url 'badges_start_withdrawal' report.member.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="event_id" value="{{ completion.pk }}">
+              <button type="submit">Withdraw</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>No completions yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endblock %}
