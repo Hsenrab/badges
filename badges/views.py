@@ -19,12 +19,14 @@ from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Item, Member
 from .outstanding import member_outstanding
-from .recording import record_completions, recording_page
+from .recording import record_many, recording_page
 
 
 class RecordingForm(forms.Form):
-    item = forms.ModelChoiceField(
-        queryset=Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP"))
+    item = forms.ModelMultipleChoiceField(
+        queryset=Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
+            "parent"
+        )
     )
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     members = forms.ModelMultipleChoiceField(queryset=Member.objects.filter(left=False))
@@ -69,10 +71,13 @@ def catalogue(request):
 def record(request):
     if request.person.level != Person.Level.OWNER:
         return no_access(request)
-    form = RecordingForm(request.POST or None, initial={"date": timezone.localdate()})
+    form = RecordingForm(
+        request.POST if request.method == "POST" else None,
+        initial={"date": timezone.localdate()},
+    )
     if request.method == "POST" and form.is_valid():
         try:
-            result = record_completions(
+            result = record_many(
                 request.person,
                 form.cleaned_data["item"],
                 form.cleaned_data["date"],
@@ -83,28 +88,33 @@ def record(request):
         except NotAllowed:
             return no_access(request)
         else:
+            items = {item.pk: item for item in form.cleaned_data["item"]}
             request.session["recording_result"] = {
                 "count": len(result),
                 "notes": [
-                    f"{member}: {note}" for member, note in result.items() if note
+                    f"{member}, "
+                    f"{f'{items[item].parent}: ' if items[item].parent_id else ''}"
+                    f"{items[item]}: {note}"
+                    for (member, item), note in result.items()
+                    if note
                 ],
             }
             return redirect("badges_record")
-    theme = request.GET.get("theme", "")
-    search = request.GET.get("search", "").strip()
-    item_id = (
-        request.POST.get("item", "")
-        if request.method == "POST"
-        else request.GET.get("item", "")
-    )
+    params = request.POST if request.method == "POST" else request.GET
+    theme = params.get("theme", "")
+    search = params.get("search", "").strip()
+    item_ids = [
+        item_id for item_id in params.getlist("item") if item_id != params.get("remove")
+    ]
     try:
-        contents = recording_page(request.person, theme, search, item_id)
+        contents = recording_page(request.person, theme, search, item_ids)
     except NotAllowed:
         return no_access(request)
     contents.update(
         {
             "theme": theme,
             "search": search,
+            "change": bool(params.get("change")),
             "form": form,
             "checked_members": request.POST.getlist("members"),
             "result": request.session.pop("recording_result", None),

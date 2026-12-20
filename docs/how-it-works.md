@@ -96,11 +96,11 @@ An event is never edited or deleted, and all history is kept. A mistake is put r
 
 ### HOW-20 Recording for several members
 
-An activity done by several members at once is recorded in one go: choose the item and date, then tick the members. The app saves one event per member, all together or not at all. It refuses unknown items and members who have left. If a member already has a counting completion for the item, the new event is still saved and the result says when they previously completed it.
+Activities done by several members at once are recorded in one go: choose the items and date, then tick the members. The app saves one event per item and member, all together or not at all. It refuses unknown items and members who have left. If a member already has a counting completion for an item, the new event is still saved and the result names the member and activity and says when they previously completed it.
 
 ### HOW-27 Recording at a meeting
 
-Owners open **Record** from the menu, filter UMAs and parts by theme or name, and choose an activity. The date starts at today; current members are listed by ID, with existing counting completions marked. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another activity.
+Owners open **Record** from the menu, filter UMAs and parts by theme or name, and update their chosen activities before saving. Chosen activities remain selected when the filter changes and can be removed; **Change activities** reopens the picker. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
 
 ### HOW-18 Badges given out *(next)*
 

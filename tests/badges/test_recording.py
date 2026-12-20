@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from badges.members_import import apply_members_import
 from badges.models import Event, Item, Member
 from badges.progress import member_progress
-from badges.recording import record_completions
+from badges.recording import record_completions, record_many
 from shared.access.models import Person
 from shared.actions import NotAllowed
 from shared.import_export import read_csv_files
@@ -75,6 +75,16 @@ def test_record_for_three_members_updates_progress(samples):
         assert new_theme.uma_minutes == old_theme.uma_minutes + item.minutes
 
 
+def test_record_completions_accepts_any_catalogue_item_and_empty_members(samples):
+    item = Item.objects.get(pk="GAC")
+    member = Member.objects.get(pk="AA_00000001")
+    assert record_completions(samples, item, date(2026, 12, 1), []) == {}
+    assert record_completions(samples, item, date(2026, 12, 1), [member]) == {
+        member.pk: None
+    }
+    assert Event.objects.filter(member=member, item=item, type_id="COMPLETED").exists()
+
+
 def test_duplicate_completion_reports_counting_date_and_still_records(samples):
     item = Item.objects.get(pk="UMA_TA_A_GAME_OF_NO_NOISE")
     member = Member.objects.get(pk="AA_00000001")
@@ -129,6 +139,65 @@ def test_database_error_rolls_back_batch(samples):
     with pytest.raises(IntegrityError):
         record_completions(samples, item, None, members)
     assert Event.objects.count() == count
+
+
+def test_record_many_is_atomic_and_reports_each_previous_completion(samples):
+    items = list(
+        Item.objects.filter(
+            pk__in=["UMA_TA_A_GAME_OF_NO_NOISE", "UMA_TA_A_MOMENT_IN_TIME"]
+        ).order_by("pk")
+    )
+    members = list(
+        Member.objects.filter(
+            pk__in=["AA_00000001", "BB_00000002", "HH_00000008"]
+        ).order_by("pk")
+    )
+    Event.objects.create(
+        member=members[1], item=items[0], type_id="COMPLETED", date=date(2026, 12, 1)
+    )
+    result = record_many(samples, items, date(2026, 12, 2), members)
+    assert len(result) == 6
+    assert result[(members[1].pk, items[0].pk)] == "already completed on 2026-12-01"
+    assert sum(note is not None for note in result.values()) == 1
+    assert (
+        Event.objects.filter(
+            item__in=items, member__in=members, date=date(2026, 12, 2)
+        ).count()
+        == 6
+    )
+
+
+@pytest.mark.parametrize("invalid", ["no_items", "no_members", "unknown", "left"])
+def test_record_many_rejects_invalid_batches(samples, invalid):
+    items = [Item.objects.filter(kind_id="UMA").first()]
+    members = [Member.objects.get(pk="AA_00000001")]
+    if invalid == "no_items":
+        items = []
+        message = "at least one activity"
+    elif invalid == "no_members":
+        members = []
+        message = "at least one member"
+    elif invalid == "unknown":
+        items.append(Item(pk="UNKNOWN"))
+        message = "Unknown item"
+    else:
+        members.append(Member.objects.get(pk="BB_00000002"))
+        Member.objects.filter(pk=members[-1].pk).update(left=True)
+        message = "has left"
+    count = Event.objects.count()
+    with pytest.raises(ValueError, match=message):
+        record_many(samples, items, date(2026, 12, 1), members)
+    assert Event.objects.count() == count
+
+
+def test_record_many_query_count_is_independent_of_batch_size(samples):
+    items = list(Item.objects.filter(kind_id="UMA").order_by("pk")[:2])
+    members = list(Member.objects.order_by("pk")[:3])
+    with CaptureQueriesContext(connection) as one:
+        record_many(samples, items[:1], date(2026, 12, 1), members[:1])
+    with CaptureQueriesContext(connection) as many:
+        record_many(samples, items, date(2026, 12, 1), members)
+    assert len(one) == len(many)
 
 
 @pytest.mark.parametrize("who", ["viewer", "inactive_owner", "inactive_viewer"])

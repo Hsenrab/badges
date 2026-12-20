@@ -1,7 +1,7 @@
 {% extends "shared/base.html" %}
 {% block title %}Record{% endblock %}
 {% block content %}
-  <h1>Record an activity</h1>
+  <h1>Record activities</h1>
   {% if result %}
     <div role="status">
       <p>Recorded {{ result.count }} completion{{ result.count|pluralize }}.</p>
@@ -9,6 +9,12 @@
     </div>
   {% endif %}
   <form method="get">
+    {% for item in selected %}
+      {% if not change or item.pk not in visible_ids %}
+        <input type="hidden" name="item" value="{{ item.pk }}">
+      {% endif %}
+    {% endfor %}
+    {% if not selected or change %}
     <label for="theme">Theme</label>
     <select id="theme" name="theme">
       <option value="">All themes</option>
@@ -18,28 +24,44 @@
     </select>
     <label for="search">Search by name</label>
     <input id="search" type="search" name="search" value="{{ search }}">
-    <button type="submit">Filter activities</button>
-    <label for="item">Activity or part</label>
-    <select id="item" name="item">
-      <option value="">Choose an activity</option>
+    <button type="submit" name="change" value="1">Filter activities</button>
+    <fieldset>
+      <legend>Activities and parts</legend>
+      <p>{{ item_count }} activit{{ item_count|pluralize:"y,ies" }}</p>
       {% for item in items %}
-        <option value="{{ item.pk }}"{% if item.pk == selected.pk %} selected{% endif %}>
-          {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
-        </option>
+        <label class="record-member">
+          <input type="checkbox" name="item" value="{{ item.pk }}"{% if item.pk in selected_ids %} checked{% endif %}>
+          <span>{% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}{% if item.theme_id %} — {{ item.theme_id }}{% elif item.parent.theme_id %} — {{ item.parent.theme_id }}{% endif %}{% if item.minutes != None %} — {{ item.minutes }} minutes{% endif %}</span>
+        </label>
+      {% empty %}
+        <p>No activities match.</p>
       {% endfor %}
-    </select>
-    <button type="submit">Show members</button>
+    </fieldset>
+    <button type="submit">Update chosen activities</button>
+    {% else %}
+      <input type="hidden" name="theme" value="{{ theme }}">
+      <input type="hidden" name="search" value="{{ search }}">
+      <button type="submit" name="change" value="1">Change activities</button>
+    {% endif %}
+    <h2>Chosen activities</h2>
+    {% for item in selected %}
+      <p>
+        {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
+        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}">Remove</button>
+      </p>
+    {% empty %}
+      <p>No activities chosen.</p>
+    {% endfor %}
   </form>
-  {% if form.is_bound and not selected %}
-    <p role="alert">Choose a valid activity.</p>
-  {% endif %}
-  {% if selected %}
-    <h2>{% if selected.parent %}{{ selected.parent.name }}: {% endif %}{{ selected }}</h2>
-    <form method="post">
-      {% csrf_token %}
-      <input type="hidden" name="item" value="{{ selected.pk }}">
-      {{ form.non_field_errors }}
-      {{ form.item.errors }}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="theme" value="{{ theme }}">
+    <input type="hidden" name="search" value="{{ search }}">
+    {% for item in selected %}<input type="hidden" name="item" value="{{ item.pk }}">{% endfor %}
+    {{ form.non_field_errors }}
+    {{ form.item.errors }}
+    {% if not selected %}{{ form.members.errors }}{{ form.date.errors }}{% endif %}
+    {% if selected and not change %}
       <label for="{{ form.date.id_for_label }}">Date</label>
       {{ form.date }}
       {{ form.date.errors }}
@@ -49,13 +71,13 @@
         {% for member in members %}
           <label class="record-member">
             <input type="checkbox" name="members" value="{{ member.pk }}"{% if member.pk in checked_members %} checked{% endif %}>
-            <span>{{ member.pk }}{% if member.already_completed %} — already completed{% endif %}</span>
+            <span>{{ member.pk }}{% if member.completed_items %} — already completed: {% for item in member.completed_items %}{% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</span>
           </label>
         {% empty %}
           <p>No current members.</p>
         {% endfor %}
       </fieldset>
-      <button type="submit">Save completions</button>
-    </form>
-  {% endif %}
+      <button type="submit" name="action" value="save">Save completions</button>
+    {% endif %}
+  </form>
 {% endblock %}
