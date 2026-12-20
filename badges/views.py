@@ -76,7 +76,8 @@ def withdraw(request, member_id, event_id):
         get_object_or_404(counting_completions(request.person, member), pk=event_id)
         token = uuid4().hex
         request.session[key] = {"member": member_id, "event": event_id, "token": token}
-        return redirect(f"{request.path}?token={token}")
+        url = reverse("badges_withdraw", args=[member_id, event_id])
+        return redirect(f"{url}?token={token}")
 
     inputs = request.session.get(key)
     if (
