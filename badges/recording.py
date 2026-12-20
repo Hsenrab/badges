@@ -48,10 +48,26 @@ def recording_page(person, theme="", search="", item_id=""):
 @action(kind="change", level="owner")
 def record_completions(person, item, date, members):
     """Record one completion per member and report existing completions."""
+    result = record_many(person, [item], date, members)
+    return {member_id: note for (member_id, _), note in result.items()}
+
+
+@action(kind="change", level="owner")
+def record_many(person, items, date, members):
+    """Record each activity for each member and report existing completions."""
+    item_ids = list(dict.fromkeys(item.pk for item in items))
     member_ids = list(dict.fromkeys(member.pk for member in members))
     with transaction.atomic():
-        if not Item.objects.filter(pk=item.pk).exists():
-            raise ValueError(f"Unknown item {item.pk}")
+        if not item_ids:
+            raise ValueError("Choose at least one activity")
+        if not member_ids:
+            raise ValueError("Choose at least one member")
+        found_items = Item.objects.filter(
+            pk__in=item_ids, kind_id__in=("UMA", "SBP", "IBP")
+        ).in_bulk()
+        for item_id in item_ids:
+            if item_id not in found_items:
+                raise ValueError(f"Unknown item {item_id}")
         found = Member.objects.select_for_update().in_bulk(member_ids)
         for member_id in member_ids:
             if member_id not in found:
@@ -68,27 +84,32 @@ def record_completions(person, item, date, members):
         previous = {}
         completions = (
             Event.objects.filter(
-                member_id__in=member_ids, item_id=item.pk, type_id="COMPLETED"
+                member_id__in=member_ids, item_id__in=item_ids, type_id="COMPLETED"
             )
             .exclude(pk__in=withdrawn)
             .order_by("date", "pk")
         )
         for event in completions:
-            previous.setdefault(event.member_id, event.date)
+            previous.setdefault((event.member_id, event.item_id), event.date)
 
         events = []
         for member_id in member_ids:
-            event = Event(
-                member=found[member_id], item_id=item.pk, date=date, type_id="COMPLETED"
-            )
-            stamp(event, person)
-            events.append(event)
+            for item_id in item_ids:
+                event = Event(
+                    member=found[member_id],
+                    item_id=item_id,
+                    date=date,
+                    type_id="COMPLETED",
+                )
+                stamp(event, person)
+                events.append(event)
         Event.objects.bulk_create(events)
         return {
-            member_id: (
-                f"already completed on {previous[member_id]}"
-                if member_id in previous
+            (member_id, item_id): (
+                f"already completed on {previous[(member_id, item_id)]}"
+                if (member_id, item_id) in previous
                 else None
             )
             for member_id in member_ids
+            for item_id in item_ids
         }
