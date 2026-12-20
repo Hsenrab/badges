@@ -1,3 +1,4 @@
+from html import escape
 from pathlib import Path
 
 import pytest
@@ -140,6 +141,13 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
         completions, key=lambda e: (e.date, e.pk), reverse=True
     )
     assert b"Animal athletes" in response.content
+    content = response.content.decode()
+    assert content.count('name="start" value="1">Withdraw</button>') == len(completions)
+    for event in completions:
+        assert (
+            f'action="{reverse("badges_withdraw", args=[member.pk, event.pk])}"'
+            in content
+        )
     before = next(
         theme.progress.uma_minutes
         for theme in response.context["report"].themes
@@ -174,6 +182,11 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert after == before - completion.item.minutes
     assert client.post(confirmation, {"save": "1"}).url == page
     assert Event.objects.filter(withdraws=completion).count() == 1
+    with pytest.raises(Event.DoesNotExist):
+        withdraw_completion(
+            Person.objects.get(email="owner@example.invalid"), member.pk, completion.pk
+        )
+    assert Event.objects.filter(withdraws=completion).count() == 1
 
 
 def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, samples):
@@ -184,6 +197,13 @@ def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, sampl
     sign_in(client, "viewer@example.invalid")
     response = client.get(reverse("badges_member_detail", args=[member.pk]))
     assert completion not in response.context["completions"]
+    remaining = list(response.context["completions"])
+    assert remaining
+    for event in remaining:
+        assert (
+            f"{escape(str(event.item))} — {event.date.isoformat()}"
+            in response.content.decode()
+        )
     assert b">Withdraw</button>" not in response.content
     url = reverse("badges_withdraw", args=[member.pk, completion.pk])
     assert client.get(url).status_code == 403
