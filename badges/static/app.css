@@ -54,6 +54,7 @@
 
 .report-colour {
   position: relative;
+  color: #000;
 }
 
 .report-colour svg {

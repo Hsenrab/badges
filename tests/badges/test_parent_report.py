@@ -58,6 +58,7 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
     assert content.count("Interest Badges") == 6
     assert content.count("Skills Builders") == 6
     assert content.count("UMA minutes (240 needed)") == 6
+    assert content.count('<colgroup span="3"></colgroup>') == 6
     assert content.count(">Complete</span>") == 12
     assert client.get("/members/ZZ_00000000/report/").status_code == 404
 
