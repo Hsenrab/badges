@@ -22,24 +22,24 @@
       <form id="withdraw-form" method="post" action="{% url 'badges_withdraw' report.member.id %}">
         {% csrf_token %}
     {% endif %}
-    {% regroup completions by date as date_groups %}
-    {% for group in date_groups %}
-      <h3 class="completion-date"><time datetime="{{ group.grouper|date:'Y-m-d' }}">{{ group.grouper|date:"j M Y" }}</time></h3>
-      <ul class="completions">
-        {% for completion in group.list %}
-          <li>
-            {% if person.level == "owner" and withdraw_mode %}
-              <label>
-                <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|date:'j M Y' }}">
-                <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
-              </label>
-            {% else %}
-              {% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% empty %}<p>No completions.</p>{% endfor %}
+    <ul class="completions">
+      {% for completion in completions %}
+        <li>
+          {% if person.level == "owner" and withdraw_mode %}
+            <label>
+              <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|date:'j M Y' }}">
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+            </label>
+          {% else %}
+            <div class="completion-row">
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+            </div>
+          {% endif %}
+        </li>
+      {% empty %}<li>No completions.</li>{% endfor %}
+    </ul>
     {% if not show_all and completion_count > 10 %}
       <a href="?all=1{% if person.level == 'owner' and withdraw_mode %}&amp;withdraw=1{% endif %}">Show all ({{ completion_count }})</a>
     {% endif %}

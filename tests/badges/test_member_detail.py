@@ -147,19 +147,30 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert 'href="?withdraw=1">Withdraw…</a>' in content
     assert 'href="?all=1">Show all (11)</a>' in content
     assert "Black hole breakout" not in content
-    assert content.count('datetime="2026-09-08"') == 1
+    assert content.count('datetime="2026-09-08"') == 2
     assert ">8 Sep 2026</time>" in content
+    assert '<h3 class="completion-date">' not in content
     assert "Camp — Stage 3: All Pitch In" in content
     assert ">Done</a>" not in content
     assert 'name="completion"' not in content
+    rows = content.split('<ul class="completions">')[1].split("</ul>")[0]
+    rows = [row.split("</li>")[0] for row in rows.split("<li>")[1:]]
+    assert len(rows) == len(completions)
+    for row, event in zip(rows, completions, strict=True):
+        assert f'<time datetime="{event.date.isoformat()}">' in row
+        assert escape(str(event.item)) in row
     response = client.get(page, {"withdraw": "1"})
     content = response.content.decode()
     assert f'href="{page}">Done</a>' in content
     assert content.count('name="completion"') == len(completions)
     assert 'href="?all=1&amp;withdraw=1">Show all (11)</a>' in content
-    for event in completions:
-        assert f'name="completion" value="{event.pk}"' in content
-        assert f'<time datetime="{event.date.isoformat()}">' in content
+    rows = content.split('<ul class="completions">')[1].split("</ul>")[0]
+    rows = [row.split("</li>")[0] for row in rows.split("<li>")[1:]]
+    assert len(rows) == len(completions)
+    for row, event in zip(rows, completions, strict=True):
+        assert f'name="completion" value="{event.pk}"' in row
+        assert f'<time datetime="{event.date.isoformat()}">' in row
+        assert escape(str(event.item)) in row
     response = client.get(page, {"withdraw": "1", "all": "1"})
     assert len(response.context["completions"]) == 11
     assert f'href="{page}?all=1">Done</a>' in response.content.decode()
