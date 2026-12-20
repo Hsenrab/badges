@@ -53,6 +53,11 @@ def recording_page(person, theme="", search="", item_ids=()):
 @action(kind="change", level="owner")
 def record_completions(person, item, date, members):
     """Record one completion per member and report existing completions."""
+    members = list(members)
+    if not members:
+        if not Item.objects.filter(pk=item.pk).exists():
+            raise ValueError(f"Unknown item {item.pk}")
+        return {}
     result = record_many(person, [item], date, members)
     return {member_id: note for (member_id, _), note in result.items()}
 
@@ -67,9 +72,7 @@ def record_many(person, items, date, members):
             raise ValueError("Choose at least one activity")
         if not member_ids:
             raise ValueError("Choose at least one member")
-        found_items = Item.objects.filter(
-            pk__in=item_ids, kind_id__in=("UMA", "SBP", "IBP")
-        ).in_bulk()
+        found_items = Item.objects.in_bulk(item_ids)
         for item_id in item_ids:
             if item_id not in found_items:
                 raise ValueError(f"Unknown item {item_id}")

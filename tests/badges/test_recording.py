@@ -75,6 +75,16 @@ def test_record_for_three_members_updates_progress(samples):
         assert new_theme.uma_minutes == old_theme.uma_minutes + item.minutes
 
 
+def test_record_completions_accepts_any_catalogue_item_and_empty_members(samples):
+    item = Item.objects.get(pk="GAC")
+    member = Member.objects.get(pk="AA_00000001")
+    assert record_completions(samples, item, date(2026, 12, 1), []) == {}
+    assert record_completions(samples, item, date(2026, 12, 1), [member]) == {
+        member.pk: None
+    }
+    assert Event.objects.filter(member=member, item=item, type_id="COMPLETED").exists()
+
+
 def test_duplicate_completion_reports_counting_date_and_still_records(samples):
     item = Item.objects.get(pk="UMA_TA_A_GAME_OF_NO_NOISE")
     member = Member.objects.get(pk="AA_00000001")
