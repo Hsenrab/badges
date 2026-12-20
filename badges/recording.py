@@ -43,6 +43,7 @@ def recording_page(person, theme="", search="", item_ids=()):
     return {
         "themes": Theme.objects.order_by("sort_order", "code"),
         "items": items,
+        "item_count": len(items),
         "selected": selected,
         "selected_ids": {item.pk for item in selected},
         "visible_ids": {item.pk for item in items},

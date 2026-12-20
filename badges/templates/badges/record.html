@@ -27,7 +27,7 @@
     <button type="submit" name="change" value="1">Filter activities</button>
     <fieldset>
       <legend>Activities and parts</legend>
-      <p>{{ items|length }} activit{{ items|length|pluralize:"y,ies" }}</p>
+      <p>{{ item_count }} activit{{ item_count|pluralize:"y,ies" }}</p>
       {% for item in items %}
         <label class="record-member">
           <input type="checkbox" name="item" value="{{ item.pk }}"{% if item.pk in selected_ids %} checked{% endif %}>

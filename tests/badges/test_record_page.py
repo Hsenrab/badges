@@ -64,6 +64,7 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
         {"theme": "TA", "search": "game of no noise", "item": item.pk, "change": "1"},
     )
     assert [choice.pk for choice in response.context["items"]] == [item.pk]
+    assert response.context["item_count"] == 1
     assert b"1 activity" in response.content
     assert f"TA \u2014 {item.minutes} minutes".encode() in response.content
     picker = response.content.split(b'<form method="get">', 1)[1].split(b"</form>", 1)[
@@ -82,6 +83,7 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     assert b"AA_00000001 \xe2\x80\x94 already completed" in response.content
     response = client.get("/record/", {"theme": "KM", "search": "game of no noise"})
     assert not response.context["items"]
+    assert response.context["item_count"] == 0
     assert b"0 activities" in response.content
     assert b"No activities match." in response.content
     response = client.get("/record/", {"search": "backwoods cooking"})
