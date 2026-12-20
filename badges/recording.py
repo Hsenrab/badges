@@ -8,7 +8,7 @@ from .models import Event, Item, Member, Theme
 
 
 @action(kind="read", level="owner")
-def recording_page(person, theme="", search="", item_ids=()):
+def recording_page(person, theme="", search="", item_ids=(), kinds=(), minutes=""):
     """Find recordable items and current members' counting completions."""
     recordable = Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
         "parent", "theme", "parent__theme"
@@ -20,6 +20,10 @@ def recording_page(person, theme="", search="", item_ids=()):
         items = items.filter(
             Q(name__icontains=search) | Q(parent__name__icontains=search)
         )
+    if kinds:
+        items = items.filter(kind_id__in=kinds)
+    if minutes:
+        items = items.filter(minutes__lte=int(minutes))
     items = list(items.order_by("name", "id"))
     selected = list(recordable.filter(pk__in=item_ids).order_by("name", "id"))
     members = []

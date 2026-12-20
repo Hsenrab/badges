@@ -24,6 +24,23 @@
     </select>
     <label for="search">Search by name</label>
     <input id="search" type="search" name="search" value="{{ search }}">
+    <fieldset>
+      <legend>Type</legend>
+      {% for value, label in kind_choices %}
+        <label class="record-member">
+          <input type="checkbox" name="kind" value="{{ value }}"{% if value in kinds %} checked{% endif %}>
+          <span>{{ label }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <label for="minutes">Time</label>
+    <select id="minutes" name="minutes">
+      <option value="">Any length</option>
+      <option value="15"{% if minutes == "15" %} selected{% endif %}>Up to 15 minutes</option>
+      <option value="30"{% if minutes == "30" %} selected{% endif %}>Up to 30 minutes</option>
+      <option value="60"{% if minutes == "60" %} selected{% endif %}>Up to 60 minutes</option>
+    </select>
+    {% if minutes %}<p>Only activities with a time are shown</p>{% endif %}
     <button type="submit" name="change" value="1">Filter activities</button>
     <fieldset>
       <legend>Activities and parts</legend>
@@ -41,6 +58,8 @@
     {% else %}
       <input type="hidden" name="theme" value="{{ theme }}">
       <input type="hidden" name="search" value="{{ search }}">
+      {% for kind in kinds %}<input type="hidden" name="kind" value="{{ kind }}">{% endfor %}
+      <input type="hidden" name="minutes" value="{{ minutes }}">
       <button type="submit" name="change" value="1">Change activities</button>
     {% endif %}
     <h2>Chosen activities</h2>
@@ -57,6 +76,8 @@
     {% csrf_token %}
     <input type="hidden" name="theme" value="{{ theme }}">
     <input type="hidden" name="search" value="{{ search }}">
+    {% for kind in kinds %}<input type="hidden" name="kind" value="{{ kind }}">{% endfor %}
+    <input type="hidden" name="minutes" value="{{ minutes }}">
     {% for item in selected %}<input type="hidden" name="item" value="{{ item.pk }}">{% endfor %}
     {{ form.non_field_errors }}
     {{ form.item.errors }}

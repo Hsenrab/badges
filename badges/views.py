@@ -103,17 +103,31 @@ def record(request):
     params = request.POST if request.method == "POST" else request.GET
     theme = params.get("theme", "")
     search = params.get("search", "").strip()
+    kind_choices = (
+        ("UMA", "UMA"),
+        ("SBP", "Skills Builder"),
+        ("IBP", "Interest Badge"),
+    )
+    kinds = [kind for kind, _ in kind_choices if kind in params.getlist("kind")]
+    minutes = params.get("minutes", "")
+    if minutes not in {"15", "30", "60"}:
+        minutes = ""
     item_ids = [
         item_id for item_id in params.getlist("item") if item_id != params.get("remove")
     ]
     try:
-        contents = recording_page(request.person, theme, search, item_ids)
+        contents = recording_page(
+            request.person, theme, search, item_ids, kinds, minutes
+        )
     except NotAllowed:
         return no_access(request)
     contents.update(
         {
             "theme": theme,
             "search": search,
+            "kind_choices": kind_choices,
+            "kinds": kinds,
+            "minutes": minutes,
             "change": bool(params.get("change")),
             "form": form,
             "checked_members": request.POST.getlist("members"),
