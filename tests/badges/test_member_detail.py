@@ -142,12 +142,21 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     )
     assert b"Animal athletes" in response.content
     content = response.content.decode()
-    assert content.count('name="start" value="1">Withdraw</button>') == len(completions)
+    assert 'href="?withdraw=1">Withdraw…</a>' in content
+    assert ">8 Sep 2026</time>" in content
+    assert "Camp — Stage 3: All Pitch In" in content
+    assert ">Done</a>" not in content
+    assert 'name="start"' not in content
+    response = client.get(page, {"withdraw": "1"})
+    content = response.content.decode()
+    assert f'href="{page}">Done</a>' in content
+    assert content.count('name="start" value="1"') == len(completions)
     for event in completions:
         assert (
             f'action="{reverse("badges_withdraw", args=[member.pk, event.pk])}"'
             in content
         )
+        assert f'<time datetime="{event.date.isoformat()}">' in content
     before = next(
         theme.progress.uma_minutes
         for theme in response.context["report"].themes
@@ -174,6 +183,7 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     response = client.get(page)
     assert completion not in response.context["completions"]
     assert withdrawal not in response.context["completions"]
+    assert b'name="start"' not in response.content
     after = next(
         theme.progress.uma_minutes
         for theme in response.context["report"].themes
@@ -200,11 +210,17 @@ def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, sampl
     remaining = list(response.context["completions"])
     assert remaining
     for event in remaining:
+        assert escape(str(event.item)) in response.content.decode()
         assert (
-            f"{escape(str(event.item))} — {event.date.isoformat()}"
-            in response.content.decode()
+            f'<time datetime="{event.date.isoformat()}">' in response.content.decode()
         )
-    assert b">Withdraw</button>" not in response.content
+    for query in ("", "?withdraw=1"):
+        content = client.get(
+            reverse("badges_member_detail", args=[member.pk]) + query
+        ).content.decode()
+        assert "Withdraw…" not in content
+        assert ">Done</a>" not in content
+        assert 'name="start"' not in content
     url = reverse("badges_withdraw", args=[member.pk, completion.pk])
     assert client.get(url).status_code == 403
     assert client.post(url, {"start": "1"}).status_code == 403

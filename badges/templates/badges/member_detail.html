@@ -4,15 +4,25 @@
   <h1>{{ report.member.id }} progress</h1>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section>
-    <h2>Completions</h2>
-    <ul>
+    <div class="completions-heading">
+      <h2>Completions</h2>
+      {% if person.level == "owner" %}
+        {% if withdraw_mode %}
+          <a href="{% url 'badges_member_detail' report.member.id %}">Done</a>
+        {% else %}
+          <a href="?withdraw=1">Withdraw…</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    <ul class="completions{% if person.level == 'owner' and withdraw_mode %} completions-withdraw{% endif %}">
       {% for completion in completions %}
         <li>
-          {% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }} — {{ completion.date|date:"Y-m-d" }}
-          {% if person.level == "owner" %}
+          <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+          <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+          {% if person.level == "owner" and withdraw_mode %}
             <form method="post" action="{% url 'badges_withdraw' report.member.id completion.pk %}">
               {% csrf_token %}
-              <button type="submit" name="start" value="1">Withdraw</button>
+              <button type="submit" name="start" value="1" aria-label="Withdraw {% if completion.item.parent %}{{ completion.item.parent }}: {% endif %}{{ completion.item }}, {{ completion.date|date:'j M Y' }}">Withdraw</button>
             </form>
           {% endif %}
         </li>

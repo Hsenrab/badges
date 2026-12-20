@@ -60,6 +60,7 @@ def member_detail(request, member_id):
         {
             "report": report,
             "completions": counting_completions(request.person, report.member),
+            "withdraw_mode": request.GET.get("withdraw") == "1",
         },
     )
 

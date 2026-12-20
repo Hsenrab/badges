@@ -14,3 +14,41 @@
   block-size: var(--tap);
   flex: none;
 }
+
+.completions-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.completions-heading h2 {
+  margin: 0;
+}
+
+.completions {
+  list-style: none;
+  padding: 0;
+  margin-inline-end: calc(-1 * var(--space-3));
+  font-size: var(--text-sm);
+}
+
+.completions li {
+  display: grid;
+  grid-template-columns: 6.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.completions-withdraw li {
+  grid-template-columns: 6.1rem minmax(0, 1fr) auto;
+}
+
+.completions time {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.completions button {
+  font-size: var(--text-sm);
+  padding-inline: var(--space-2);
+}
