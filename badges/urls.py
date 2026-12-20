@@ -7,6 +7,7 @@ urlpatterns = [
     path("members/", views.members, name="badges_members"),
     path("members/<str:member_id>/", views.member_detail, name="badges_member_detail"),
     path("catalogue/", views.catalogue, name="badges_catalogue"),
+    path("record/", views.record, name="badges_record"),
     path("import/", views.import_catalogue, name="badges_import"),
     path(
         "import/confirm/",

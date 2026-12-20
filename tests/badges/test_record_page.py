@@ -1,0 +1,149 @@
+from datetime import date
+from pathlib import Path
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+
+from badges.members_import import apply_members_import
+from badges.models import Event, Item, Member
+from shared.access.models import Person
+from shared.import_export import read_csv_files
+
+pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
+SAMPLES = Path(__file__).resolve().parents[2] / "sample-data"
+
+
+@pytest.fixture
+def samples():
+    owner = Person.objects.get(email="owner@example.invalid")
+    files = read_csv_files(
+        [
+            SimpleUploadedFile(path.name, path.read_bytes())
+            for path in sorted(SAMPLES.glob("Export_*.csv"))
+        ]
+    )
+    apply_members_import(owner, files, "add")
+
+
+def sign_in(client, role):
+    session = client.session
+    session["person_email"] = f"{role}@example.invalid"
+    session.save()
+
+
+def test_record_access_and_navigation(client, samples):
+    sign_in(client, "viewer")
+    assert b'href="/record/"' not in client.get("/").content
+    assert client.get("/record/").status_code == 403
+    assert client.post("/record/", {}).status_code == 403
+    sign_in(client, "owner")
+    assert b'href="/record/"' in client.get("/").content
+    assert client.get("/record/").status_code == 200
+
+
+def test_filter_selection_and_counting_completion_marks(client, samples):
+    sign_in(client, "owner")
+    item = Item.objects.get(pk="UMA_TA_A_GAME_OF_NO_NOISE")
+    member = Member.objects.get(pk="AA_00000001")
+    old = Event.objects.create(
+        member=member, item=item, type_id="COMPLETED", date=date(2026, 1, 1)
+    )
+    Event.objects.create(
+        member=member,
+        item=item,
+        type_id="WITHDRAWN",
+        date=date(2026, 1, 2),
+        withdraws=old,
+    )
+    Member.objects.filter(pk="KK_00000010").update(left=True)
+    response = client.get(
+        "/record/", {"theme": "TA", "search": "game of no noise", "item": item.pk}
+    )
+    assert [choice.pk for choice in response.context["items"]] == [item.pk]
+    assert response.context["form"]["date"].value() == timezone.localdate()
+    assert b"AA_00000001" in response.content
+    assert b"KK_00000010" not in response.content
+    assert b"AA_00000001 \xe2\x80\x94 already completed" not in response.content
+    Event.objects.create(
+        member=member, item=item, type_id="COMPLETED", date=date(2026, 2, 1)
+    )
+    response = client.get("/record/", {"item": item.pk})
+    assert b"AA_00000001 \xe2\x80\x94 already completed" in response.content
+    assert not client.get(
+        "/record/", {"theme": "KM", "search": "game of no noise"}
+    ).context["items"]
+    response = client.get("/record/", {"search": "backwoods cooking"})
+    assert any(item.kind_id == "IBP" for item in response.context["items"])
+
+
+def test_save_three_members_feedback_and_progress(client, samples):
+    sign_in(client, "owner")
+    item = Item.objects.get(pk="UMA_TA_A_GAME_OF_NO_NOISE")
+    ids = ["AA_00000001", "BB_00000002", "HH_00000008"]
+    before = {
+        member: client.get(f"/members/{member}/").context["report"] for member in ids
+    }
+    response = client.post(
+        "/record/", {"item": item.pk, "date": "2026-12-01", "members": ids}
+    )
+    assert response.status_code == 302
+    response = client.get(response.url)
+    assert b"Recorded 3 completions." in response.content
+    assert response.context["selected"] is None
+    for member in ids:
+        after = client.get(f"/members/{member}/").context["report"]
+        old_theme = next(
+            t for t in before[member].themes if t.progress.theme.pk == "TA"
+        )
+        new_theme = next(t for t in after.themes if t.progress.theme.pk == "TA")
+        assert (
+            new_theme.progress.uma_minutes
+            == old_theme.progress.uma_minutes + item.minutes
+        )
+    response = client.post(
+        "/record/",
+        {"item": item.pk, "date": "2026-12-02", "members": [ids[0]]},
+        follow=True,
+    )
+    assert b"Recorded 1 completion." in response.content
+    assert b"AA_00000001: already completed on 2026-12-01" in response.content
+
+
+def test_record_page_query_count_does_not_grow_with_members(client, samples):
+    sign_in(client, "owner")
+    params = {"item": "UMA_TA_A_GAME_OF_NO_NOISE"}
+    with CaptureQueriesContext(connection) as many:
+        client.get("/record/", params)
+    Member.objects.exclude(pk="AA_00000001").update(left=True)
+    with CaptureQueriesContext(connection) as one:
+        client.get("/record/", params)
+    assert len(many) == len(one)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"item": "GAC", "date": "2026-12-01", "members": ["AA_00000001"]},
+        {
+            "item": "UMA_TA_A_GAME_OF_NO_NOISE",
+            "date": "bad",
+            "members": ["AA_00000001"],
+        },
+        {"item": "UMA_TA_A_GAME_OF_NO_NOISE", "date": "2026-12-01", "members": []},
+        {
+            "item": "UMA_TA_A_GAME_OF_NO_NOISE",
+            "date": "2026-12-01",
+            "members": ["ZZ_00000000"],
+        },
+    ],
+)
+def test_invalid_submission_records_nothing(client, samples, values):
+    sign_in(client, "owner")
+    before = Event.objects.count()
+    response = client.post("/record/", values)
+    assert response.status_code == 200
+    assert response.context["form"].errors
+    assert Event.objects.count() == before
