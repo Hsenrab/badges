@@ -7,7 +7,7 @@ urlpatterns = [
     path("members/", views.members, name="badges_members"),
     path("members/<str:member_id>/", views.member_detail, name="badges_member_detail"),
     path(
-        "members/<str:member_id>/withdraw/<int:event_id>/",
+        "members/<str:member_id>/withdraw/",
         views.withdraw,
         name="badges_withdraw",
     ),

@@ -15,7 +15,7 @@ from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
-from .members import counting_completions, list_members, withdraw_completion
+from .members import counting_completions, list_members, withdraw_completions
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
 from .outstanding import member_outstanding
@@ -54,48 +54,85 @@ def member_detail(request, member_id):
     if not results:
         raise Http404
     report = results[0]
+    completions = list(counting_completions(request.person, report.member))
+    show_all = request.GET.get("all") == "1"
+    notice = request.session.pop("badges_withdrawal_notice", None)
+    if notice and notice["member"] != member_id:
+        request.session["badges_withdrawal_notice"] = notice
+        notice = None
     return render(
         request,
         "badges/member_detail.html",
         {
             "report": report,
-            "completions": counting_completions(request.person, report.member),
+            "completions": completions if show_all else completions[:10],
+            "completion_count": len(completions),
+            "show_all": show_all,
             "withdraw_mode": request.GET.get("withdraw") == "1",
+            "withdrawal_notice": notice,
         },
     )
 
 
 @require_person
 @require_http_methods(["GET", "POST"])
-def withdraw(request, member_id, event_id):
+def withdraw(request, member_id):
     if request.person.level != Person.Level.OWNER:
         return no_access(request)
     back = reverse("badges_member_detail", args=[member_id])
     key = "badges_withdrawal"
+
+    def reject(message):
+        request.session.pop(key, None)
+        request.session["badges_withdrawal_notice"] = {
+            "member": member_id,
+            "message": message,
+        }
+        return redirect(back)
+
     if request.method == "POST" and "start" in request.POST:
         member = get_object_or_404(Member, pk=member_id)
-        get_object_or_404(counting_completions(request.person, member), pk=event_id)
+        raw_ids = request.POST.getlist("completion")
+        if not raw_ids:
+            return reject("Choose at least one completion to withdraw.")
+        if any(
+            not value.isascii()
+            or not value.isdecimal()
+            or len(value) > 19
+            or int(value) > 9223372036854775807
+            for value in raw_ids
+        ):
+            return reject("The selected completions are no longer available.")
+        event_ids = [int(value) for value in raw_ids]
+        found = counting_completions(request.person, member).filter(pk__in=event_ids)
+        if len(found) != len(event_ids):
+            return reject("The selected completions are no longer available.")
         token = uuid4().hex
-        request.session[key] = {"member": member_id, "event": event_id, "token": token}
-        url = reverse("badges_withdraw", args=[member_id, event_id])
+        request.session[key] = {
+            "member": member_id,
+            "events": event_ids,
+            "token": token,
+        }
+        url = reverse("badges_withdraw", args=[member_id])
         return redirect(f"{url}?token={token}")
 
     inputs = request.session.get(key)
     if (
         not inputs
         or inputs["member"] != member_id
-        or inputs["event"] != event_id
         or inputs["token"] != request.GET.get("token")
     ):
         return redirect(back)
 
     def propose(inputs):
         member = get_object_or_404(Member, pk=inputs["member"])
-        completion = counting_completions(request.person, member).get(
-            pk=inputs["event"]
+        completions = list(
+            counting_completions(request.person, member).filter(pk__in=inputs["events"])
         )
+        if len(completions) != len(inputs["events"]):
+            raise Event.DoesNotExist
         return Proposal(
-            title="Withdraw completion?",
+            title="Withdraw completions?",
             changed=[
                 Row(
                     f"{member}: "
@@ -103,18 +140,23 @@ def withdraw(request, member_id, event_id):
                     f"{completion.item}",
                     detail=f"Completed {completion.date.isoformat()}",
                 )
+                for completion in completions
             ],
         )
 
     def apply(proposal):
-        withdraw_completion(request.person, member_id, event_id)
-        return {"withdrawn": 1}
+        withdraw_completions(request.person, member_id, inputs["events"])
+        return {"withdrawn": len(inputs["events"])}
 
     try:
         response = confirm_flow(request, propose, apply, key, back=back)
     except Event.DoesNotExist:
-        return redirect(back)
+        return reject("The selected completions are no longer available.")
     if request.method == "POST" and "save" in request.POST:
+        request.session["badges_withdrawal_notice"] = {
+            "member": member_id,
+            "message": f"Withdrew {len(inputs['events'])} completions.",
+        }
         return redirect(back)
     return response
 

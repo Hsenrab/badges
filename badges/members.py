@@ -19,20 +19,23 @@ def counting_completions(person, member):
 
 
 @action(kind="change", level="owner")
-def withdraw_completion(person, member_id, event_id):
-    """Withdraw a completion that still counts."""
+def withdraw_completions(person, member_id, event_ids):
+    """Withdraw selected completions that all still count."""
     with transaction.atomic():
         member = Member.objects.select_for_update().get(pk=member_id)
-        completion = member.counting_completions().get(pk=event_id)
-        event = Event(
-            member=member,
-            item=completion.item,
-            type_id="WITHDRAWN",
-            date=timezone.localdate(),
-            withdraws=completion,
-        )
-        stamp(event, person)
-        event.save()
+        completions = list(member.counting_completions().filter(pk__in=event_ids))
+        if not event_ids or len(completions) != len(event_ids):
+            raise Event.DoesNotExist
+        for completion in completions:
+            event = Event(
+                member=member,
+                item_id=completion.item_id,
+                type_id="WITHDRAWN",
+                date=timezone.localdate(),
+                withdraws=completion,
+            )
+            stamp(event, person)
+            event.save()
 
 
 @action(kind="read", level="view")
