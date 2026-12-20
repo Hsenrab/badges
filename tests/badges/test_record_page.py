@@ -152,9 +152,25 @@ def test_choose_filter_remove_and_record_several_activities(client, samples):
     )
     assert response.context["selected_ids"] == {items[1]}
 
+    before = Event.objects.count()
     response = client.post(
         "/record/",
-        {"item": items, "date": "2026-12-02", "members": members},
+        {
+            "action": "choose",
+            "search": "moment in time",
+            "item": items,
+            "date": "2026-12-02",
+            "members": members,
+        },
+    )
+    assert response.context["selected_ids"] == set(items)
+    assert response.context["form"]["date"].value() == "2026-12-02"
+    assert response.context["checked_members"] == members
+    assert Event.objects.count() == before
+
+    response = client.post(
+        "/record/",
+        {"action": "save", "item": items, "date": "2026-12-02", "members": members},
         follow=True,
     )
     assert b"Recorded 6 completions." in response.content

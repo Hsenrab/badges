@@ -8,7 +8,8 @@
       {% for note in result.notes %}<p>{{ note }}</p>{% endfor %}
     </div>
   {% endif %}
-  <form method="get">
+  <form method="post">
+    {% csrf_token %}
     {% for item in selected %}
       {% if item.pk not in visible_ids %}
         <input type="hidden" name="item" value="{{ item.pk }}">
@@ -23,7 +24,7 @@
     </select>
     <label for="search">Search by name</label>
     <input id="search" type="search" name="search" value="{{ search }}">
-    <button type="submit">Filter activities</button>
+    <button type="submit" name="action" value="choose" formnovalidate>Filter activities</button>
     <fieldset>
       <legend>Activities and parts</legend>
       {% for item in items %}
@@ -35,21 +36,15 @@
         <p>No activities found.</p>
       {% endfor %}
     </fieldset>
-    <button type="submit">Update chosen activities</button>
+    <button type="submit" name="action" value="choose" formnovalidate>Update chosen activities</button>
     <h2>Chosen activities</h2>
     {% for item in selected %}
       <p>
         {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
-        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}">Remove</button>
+        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}" formnovalidate>Remove</button>
       </p>
     {% empty %}
       <p>No activities chosen.</p>
-    {% endfor %}
-  </form>
-  <form method="post">
-    {% csrf_token %}
-    {% for item in selected %}
-      <input type="hidden" name="item" value="{{ item.pk }}">
     {% endfor %}
     {{ form.non_field_errors }}
     {{ form.item.errors }}
@@ -70,7 +65,7 @@
           <p>No current members.</p>
         {% endfor %}
       </fieldset>
-      <button type="submit">Save completions</button>
+      <button type="submit" name="action" value="save">Save completions</button>
     {% endif %}
   </form>
 {% endblock %}

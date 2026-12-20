@@ -71,11 +71,14 @@ def catalogue(request):
 def record(request):
     if request.person.level != Person.Level.OWNER:
         return no_access(request)
-    form = RecordingForm(
-        request.POST if request.method == "POST" else None,
-        initial={"date": timezone.localdate()},
+    choosing = request.method == "POST" and (
+        request.POST.get("action") == "choose" or "remove" in request.POST
     )
-    if request.method == "POST" and form.is_valid():
+    form = RecordingForm(
+        request.POST if request.method == "POST" and not choosing else None,
+        initial={"date": request.POST.get("date") or timezone.localdate()},
+    )
+    if request.method == "POST" and not choosing and form.is_valid():
         try:
             result = record_many(
                 request.person,
@@ -100,17 +103,12 @@ def record(request):
                 ],
             }
             return redirect("badges_record")
-    theme = request.GET.get("theme", "")
-    search = request.GET.get("search", "").strip()
-    item_ids = (
-        request.POST.getlist("item")
-        if request.method == "POST"
-        else request.GET.getlist("item")
-    )
-    if request.method == "GET":
-        item_ids = [
-            item_id for item_id in item_ids if item_id != request.GET.get("remove")
-        ]
+    params = request.POST if request.method == "POST" else request.GET
+    theme = params.get("theme", "")
+    search = params.get("search", "").strip()
+    item_ids = [
+        item_id for item_id in params.getlist("item") if item_id != params.get("remove")
+    ]
     try:
         contents = recording_page(request.person, theme, search, item_ids)
     except NotAllowed:
