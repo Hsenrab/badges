@@ -1,8 +1,38 @@
+from django.db import transaction
 from django.db.models import Count, F, Max
+from django.utils import timezone
 
 from shared.actions import action
+from shared.records import stamp
 
 from .models import Event, Member
+
+
+@action(kind="read", level="view")
+def counting_completions(person, member):
+    """List a member's counting completions, newest first."""
+    return (
+        member.counting_completions()
+        .select_related("item", "item__parent")
+        .order_by("-date", "-pk")
+    )
+
+
+@action(kind="change", level="owner")
+def withdraw_completion(person, member_id, event_id):
+    """Withdraw a completion that still counts."""
+    with transaction.atomic():
+        member = Member.objects.select_for_update().get(pk=member_id)
+        completion = member.counting_completions().get(pk=event_id)
+        event = Event(
+            member=member,
+            item=completion.item,
+            type_id="WITHDRAWN",
+            date=timezone.localdate(),
+            withdraws=completion,
+        )
+        stamp(event, person)
+        event.save()
 
 
 @action(kind="read", level="view")

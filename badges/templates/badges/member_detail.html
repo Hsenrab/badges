@@ -4,6 +4,22 @@
   <h1>{{ report.member.id }} progress</h1>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section>
+    <h2>Completions</h2>
+    <ul>
+      {% for completion in completions %}
+        <li>
+          {% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }} — {{ completion.date|date:"Y-m-d" }}
+          {% if person.level == "owner" %}
+            <form method="post" action="{% url 'badges_withdraw' report.member.id completion.pk %}">
+              {% csrf_token %}
+              <button type="submit" name="start" value="1">Withdraw</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}<li>No completions.</li>{% endfor %}
+    </ul>
+  </section>
+  <section>
     <h2>Awards</h2>
     <ul>
       {% for award in report.awards %}
