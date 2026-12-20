@@ -1,0 +1,21 @@
+{% if badge %}
+<div class="report-badge">
+  <span>{{ badge.item.name }}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
+  <span class="report-segments">
+    {% for part in badge.parts %}
+      <span class="report-segment" role="img" aria-label="{{ part.item }}: {% if part.done %}complete{% else %}not complete{% endif %}">
+        <svg aria-hidden="true"><rect width="100%" height="100%" fill="{% if part.done %}{{ theme.progress.theme.colour }}{% else %}#e3dfd8{% endif %}"/></svg>
+      </span>
+    {% endfor %}
+  </span>
+  <span class="report-count">{{ badge.done }} / {{ badge.needed }}</span>
+</div>
+{% else %}
+<div class="report-uma">
+  <h3>UMA minutes</h3>
+  <div class="report-uma-row">
+    <svg class="report-uma-bar" aria-hidden="true" preserveAspectRatio="none"><rect width="{{ theme.progress.uma_percent }}%" height="100%" fill="{{ theme.progress.theme.colour }}"/></svg>
+    <span>{{ theme.progress.uma_minutes }} / {{ theme.progress.uma_needed }}{% if theme.progress.uma_over %} +{% endif %}</span>
+  </div>
+</div>
+{% endif %}

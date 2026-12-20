@@ -9,8 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 
 from badges.members_import import apply_members_import
-from badges.models import Item, Theme
-from badges.progress import BadgeProgress, ThemeProgress
+from badges.models import Event, Theme
 from shared.access.models import Person
 from shared.import_export import read_csv_files
 
@@ -55,43 +54,69 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
     assert [content.index(name) for name in names] == sorted(
         content.index(name) for name in names
     )
-    assert content.count("Interest Badges") == 6
-    assert content.count("Skills Builders") == 6
-    assert content.count("UMA minutes (240 needed)") == 6
-    assert content.count('<colgroup span="3"></colgroup>') == 6
-    assert content.count(">Complete</span>") == 12
+    assert content.count('class="report-theme"') == 6
+    assert content.count("✓ Complete") == 6
+    assert 'class="report-footer' not in content
     assert client.get("/members/ZZ_00000000/report/").status_code == 404
 
 
 def test_parent_report_started_badges_minutes_and_colour(client, samples):
     sign_in(client, "viewer")
     content = client.get("/members/JJ_00000009/report/").content.decode()
-    assert content.count(">1/3</span>") == 3
-    assert content.count('opacity="0.25"') == 3
+    for name in ("Artist", "Codebreaking", "Be Prepared"):
+        assert f">{name}</span>" in content
+    assert content.count(">1 / 3</span>") == 3
+    assert content.count('aria-label="Part 1: complete"') == 3
+    assert content.count('aria-label="Part 2: not complete"') == 3
+    assert content.count('aria-label="Part 3: not complete"') == 3
+    assert "Artist: Part 2, Part 3" in content
+    assert "No badges started yet" in content
+    assert "<details>" in content and "<details open" not in content
 
     content = client.get("/members/FF_00000006/report/").content.decode()
-    express = content.split("<span>Express Myself</span>")[1].split("</table>")[0]
-    assert (
-        'width="100%" height="100%" fill="#ff66cc"/></svg>\n              <span>445</span>'
-        in express
-    )
+    express = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
+    assert 'width="100%" height="100%" fill="#ff66cc"' in express
+    assert "445 / 240 +" in express
     content = client.get("/members/DD_00000004/report/").content.decode()
-    adventures = content.split("<span>Have Adventures</span>")[1].split("</table>")[0]
+    adventures = content.split("<h2>Have Adventures</h2>")[1].split("</section>")[0]
     assert 'width="54%" height="100%" fill="#92d050"' in adventures
+    assert "130 / 240" in adventures
+    assert "Backwoods Cooking: Part 3" in adventures
+    assert "110 more minutes of UMAs" in adventures
 
     Theme.objects.filter(pk="EM").update(colour="#123456")
     content = client.get("/members/FF_00000006/report/").content.decode()
-    express = content.split("<span>Express Myself</span>")[1].split("</table>")[0]
+    express = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
     assert 'fill="#123456"' in express
+
+
+def test_parent_report_segments_follow_catalogue_order(client, samples):
+    for item_id in ("IBP_EM_ARTIST_03", "IBP_EM_CONFECTIONERY_02"):
+        Event.objects.create(
+            member_id="JJ_00000009",
+            item_id=item_id,
+            type_id="COMPLETED",
+            date=date(2026, 12, 1),
+        )
+    sign_in(client, "viewer")
+    content = client.get("/members/JJ_00000009/report/").content.decode()
+    artist = content.split(">Artist</span>")[1].split("</div>")[0]
+    assert artist.index("Part 1: complete") < artist.index("Part 2: not complete")
+    assert artist.index("Part 2: not complete") < artist.index("Part 3: complete")
+    assert ">2 / 3</span>" in artist
+    assert artist.count('fill="#ff66cc"') == 2
+    assert artist.count('fill="#e3dfd8"') == 1
+    express = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
+    assert ">Confectionery</span>" in express
 
 
 def test_parent_report_fixed_query_count_and_inactive_access(
     client, samples, django_assert_num_queries
 ):
     sign_in(client, "viewer")
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(7):
         assert client.get("/members/AA_00000001/report/").status_code == 200
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(7):
         assert client.get("/members/GG_00000007/report/").status_code == 200
     Person.objects.filter(email="viewer@example.invalid").update(active=False)
     assert client.get("/members/GG_00000007/report/").status_code == 403
@@ -105,14 +130,3 @@ def test_migration_populates_blank_colours_without_overwriting_existing():
     migration.set_theme_colours(apps, SimpleNamespace(connection=connection))
     assert Theme.objects.get(pk="KM").colour == "#00b0f0"
     assert Theme.objects.get(pk="HA").colour == "#123456"
-
-
-def test_report_badge_summary_prefers_complete_then_most_advanced():
-    theme = ThemeProgress(Theme(code="KM"), 0, 240)
-    theme.interest_badges = [
-        BadgeProgress(Item(id="first"), 1, 3, False),
-        BadgeProgress(Item(id="second"), 2, 3, False),
-    ]
-    assert theme.interest_badge.item.id == "second"
-    theme.interest_badges.append(BadgeProgress(Item(id="third"), 3, 3, True))
-    assert theme.interest_badge.item.id == "third"

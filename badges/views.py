@@ -19,7 +19,6 @@ from .members import list_members
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Item, Member
 from .outstanding import member_outstanding
-from .progress import member_progress
 from .recording import record_many, recording_page
 
 
@@ -61,7 +60,9 @@ def member_detail(request, member_id):
 @require_GET
 def parent_report(request, member_id):
     try:
-        results = member_progress(request.person, Member.objects.filter(pk=member_id))
+        results = member_outstanding(
+            request.person, Member.objects.filter(pk=member_id)
+        )
     except NotAllowed:
         return no_access(request)
     if not results:

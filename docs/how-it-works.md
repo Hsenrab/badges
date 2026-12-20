@@ -165,7 +165,7 @@ Reports print from the browser: one member's, or every current member's at once,
 
 ### HOW-24 The parent report
 
-A member's title and progress grid are available at `/members/<id>/report/` to Owners and View only. The grid shows the most advanced started badge of each kind in a theme, or a completed badge if there is one. Theme colours are stored on the themes. The rest of the report and links to it are still to come.
+A member's title and theme cards are available at `/members/<id>/report/` to Owners and View only. Each card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. The rest of the report and links to it are still to come.
 
 A one-page report for parents, laid out like my paper version (`example-parent-report.png`). From top to bottom:
 
