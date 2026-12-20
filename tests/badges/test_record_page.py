@@ -92,7 +92,7 @@ def test_save_three_members_feedback_and_progress(client, samples):
     assert response.status_code == 302
     response = client.get(response.url)
     assert b"Recorded 3 completions." in response.content
-    assert response.context["selected"] is None
+    assert response.context["selected"] == []
     for member in ids:
         after = client.get(f"/members/{member}/").context["report"]
         old_theme = next(
@@ -109,7 +109,10 @@ def test_save_three_members_feedback_and_progress(client, samples):
         follow=True,
     )
     assert b"Recorded 1 completion." in response.content
-    assert b"AA_00000001: already completed on 2026-12-01" in response.content
+    assert (
+        b"AA_00000001, A game of no noise: already completed on 2026-12-01"
+        in response.content
+    )
 
 
 def test_record_page_query_count_does_not_grow_with_members(client, samples):
@@ -123,10 +126,87 @@ def test_record_page_query_count_does_not_grow_with_members(client, samples):
     assert len(many) == len(one)
 
 
+def test_choose_filter_remove_and_record_several_activities(client, samples):
+    sign_in(client, "owner")
+    items = ["UMA_TA_A_GAME_OF_NO_NOISE", "UMA_TA_A_MOMENT_IN_TIME"]
+    members = ["AA_00000001", "BB_00000002", "HH_00000008"]
+    Event.objects.create(
+        member_id=members[1],
+        item_id=items[0],
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    response = client.get("/record/", {"search": "moment in time", "item": items})
+    assert [item.pk for item in response.context["items"]] == [items[1]]
+    assert response.context["selected_ids"] == set(items)
+    assert (
+        f'<input type="hidden" name="item" value="{items[0]}">'.encode()
+        in response.content
+    )
+    bb = next(
+        member for member in response.context["members"] if member.pk == members[1]
+    )
+    assert [item.pk for item in bb.completed_items] == [items[0]]
+    response = client.get(
+        "/record/", {"search": "moment in time", "item": items, "remove": items[0]}
+    )
+    assert response.context["selected_ids"] == {items[1]}
+
+    response = client.post(
+        "/record/",
+        {"item": items, "date": "2026-12-02", "members": members},
+        follow=True,
+    )
+    assert b"Recorded 6 completions." in response.content
+    assert (
+        b"BB_00000002, A game of no noise: already completed on 2026-12-01"
+        in response.content
+    )
+    assert (
+        Event.objects.filter(
+            member_id__in=members, item_id__in=items, date=date(2026, 12, 2)
+        ).count()
+        == 6
+    )
+
+
+def test_record_page_query_count_does_not_grow_with_activities(client, samples):
+    sign_in(client, "owner")
+    items = ["UMA_TA_A_GAME_OF_NO_NOISE", "UMA_TA_A_MOMENT_IN_TIME"]
+    with CaptureQueriesContext(connection) as one:
+        client.get("/record/", {"item": items[:1]})
+    with CaptureQueriesContext(connection) as many:
+        client.get("/record/", {"item": items})
+    assert len(one) == len(many)
+
+
+def test_record_page_rejects_member_who_has_left(client, samples):
+    sign_in(client, "owner")
+    Member.objects.filter(pk="BB_00000002").update(left=True)
+    before = Event.objects.count()
+    response = client.post(
+        "/record/",
+        {
+            "item": "UMA_TA_A_GAME_OF_NO_NOISE",
+            "date": "2026-12-01",
+            "members": ["AA_00000001", "BB_00000002"],
+        },
+    )
+    assert response.context["form"].errors["members"]
+    assert Event.objects.count() == before
+
+
 @pytest.mark.parametrize(
     "values",
     [
+        {},
         {"item": "GAC", "date": "2026-12-01", "members": ["AA_00000001"]},
+        {"item": [], "date": "2026-12-01", "members": ["AA_00000001"]},
+        {
+            "item": ["UMA_TA_A_GAME_OF_NO_NOISE", "UNKNOWN"],
+            "date": "2026-12-01",
+            "members": ["AA_00000001"],
+        },
         {
             "item": "UMA_TA_A_GAME_OF_NO_NOISE",
             "date": "bad",
@@ -146,4 +226,5 @@ def test_invalid_submission_records_nothing(client, samples, values):
     response = client.post("/record/", values)
     assert response.status_code == 200
     assert response.context["form"].errors
+    assert b"errorlist" in response.content
     assert Event.objects.count() == before

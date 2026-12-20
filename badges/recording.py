@@ -8,11 +8,12 @@ from .models import Event, Item, Member, Theme
 
 
 @action(kind="read", level="owner")
-def recording_page(person, theme="", search="", item_id=""):
+def recording_page(person, theme="", search="", item_ids=()):
     """Find recordable items and current members' counting completions."""
-    items = Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
+    recordable = Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
         "parent", "theme", "parent__theme"
     )
+    items = recordable
     if theme:
         items = items.filter(Q(theme_id=theme) | Q(parent__theme_id=theme))
     if search:
@@ -20,7 +21,7 @@ def recording_page(person, theme="", search="", item_id=""):
             Q(name__icontains=search) | Q(parent__name__icontains=search)
         )
     items = list(items.order_by("name", "id"))
-    selected = next((item for item in items if item.pk == item_id), None)
+    selected = list(recordable.filter(pk__in=item_ids).order_by("name", "id"))
     members = []
     if selected:
         withdrawn = Event.objects.filter(
@@ -30,17 +31,21 @@ def recording_page(person, theme="", search="", item_id=""):
             withdraws__item_id=F("item_id"),
         ).values("withdraws_id")
         completed = set(
-            Event.objects.filter(item=selected, type_id="COMPLETED")
+            Event.objects.filter(item__in=selected, type_id="COMPLETED")
             .exclude(pk__in=withdrawn)
-            .values_list("member_id", flat=True)
+            .values_list("member_id", "item_id")
         )
         members = list(Member.objects.filter(left=False).order_by("id"))
         for member in members:
-            member.already_completed = member.pk in completed
+            member.completed_items = [
+                item for item in selected if (member.pk, item.pk) in completed
+            ]
     return {
         "themes": Theme.objects.order_by("sort_order", "code"),
         "items": items,
         "selected": selected,
+        "selected_ids": {item.pk for item in selected},
+        "visible_ids": {item.pk for item in items},
         "members": members,
     }
 
