@@ -100,7 +100,7 @@ Activities done by several members at once are recorded in one go: choose the it
 
 ### HOW-27 Recording at a meeting
 
-Owners open **Record** from the menu, filter UMAs and parts by theme or name, and choose activities. Chosen activities remain selected when the filter changes and can be removed. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
+Owners open **Record** from the menu, filter UMAs and parts by theme or name, and update their chosen activities before saving. Chosen activities remain selected when the filter changes and can be removed; **Change activities** reopens the picker. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
 
 ### HOW-18 Badges given out *(next)*
 

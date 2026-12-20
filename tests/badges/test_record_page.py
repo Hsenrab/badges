@@ -60,9 +60,17 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     )
     Member.objects.filter(pk="KK_00000010").update(left=True)
     response = client.get(
-        "/record/", {"theme": "TA", "search": "game of no noise", "item": item.pk}
+        "/record/",
+        {"theme": "TA", "search": "game of no noise", "item": item.pk, "change": "1"},
     )
     assert [choice.pk for choice in response.context["items"]] == [item.pk]
+    assert b"1 activity" in response.content
+    assert f"TA \u2014 {item.minutes} minutes".encode() in response.content
+    picker = response.content.split(b'<form method="get">', 1)[1].split(b"</form>", 1)[
+        0
+    ]
+    assert b"csrfmiddlewaretoken" not in picker
+    response = client.get("/record/", {"item": item.pk})
     assert response.context["form"]["date"].value() == timezone.localdate()
     assert b"AA_00000001" in response.content
     assert b"KK_00000010" not in response.content
@@ -72,11 +80,13 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     )
     response = client.get("/record/", {"item": item.pk})
     assert b"AA_00000001 \xe2\x80\x94 already completed" in response.content
-    assert not client.get(
-        "/record/", {"theme": "KM", "search": "game of no noise"}
-    ).context["items"]
+    response = client.get("/record/", {"theme": "KM", "search": "game of no noise"})
+    assert not response.context["items"]
+    assert b"0 activities" in response.content
+    assert b"No activities match." in response.content
     response = client.get("/record/", {"search": "backwoods cooking"})
-    assert any(item.kind_id == "IBP" for item in response.context["items"])
+    part = next(item for item in response.context["items"] if item.kind_id == "IBP")
+    assert part.parent.theme_id.encode() in response.content
 
 
 def test_save_three_members_feedback_and_progress(client, samples):
@@ -147,25 +157,27 @@ def test_choose_filter_remove_and_record_several_activities(client, samples):
         member for member in response.context["members"] if member.pk == members[1]
     )
     assert [item.pk for item in bb.completed_items] == [items[0]]
+    assert b"Change activities" in response.content
+    response = client.get(
+        "/record/",
+        {"search": "moment in time", "item": items, "change": "1"},
+    )
+    assert b"Update chosen activities" in response.content
+    assert b"Save completions" not in response.content
     response = client.get(
         "/record/", {"search": "moment in time", "item": items, "remove": items[0]}
     )
     assert response.context["selected_ids"] == {items[1]}
 
     before = Event.objects.count()
-    response = client.post(
+    response = client.get(
         "/record/",
         {
-            "action": "choose",
             "search": "moment in time",
             "item": items,
-            "date": "2026-12-02",
-            "members": members,
         },
     )
     assert response.context["selected_ids"] == set(items)
-    assert response.context["form"]["date"].value() == "2026-12-02"
-    assert response.context["checked_members"] == members
     assert Event.objects.count() == before
 
     response = client.post(

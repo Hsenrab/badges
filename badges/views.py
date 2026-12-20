@@ -71,14 +71,11 @@ def catalogue(request):
 def record(request):
     if request.person.level != Person.Level.OWNER:
         return no_access(request)
-    choosing = request.method == "POST" and (
-        request.POST.get("action") == "choose" or "remove" in request.POST
-    )
     form = RecordingForm(
-        request.POST if request.method == "POST" and not choosing else None,
-        initial={"date": request.POST.get("date") or timezone.localdate()},
+        request.POST if request.method == "POST" else None,
+        initial={"date": timezone.localdate()},
     )
-    if request.method == "POST" and not choosing and form.is_valid():
+    if request.method == "POST" and form.is_valid():
         try:
             result = record_many(
                 request.person,
@@ -117,6 +114,7 @@ def record(request):
         {
             "theme": theme,
             "search": search,
+            "change": bool(params.get("change")),
             "form": form,
             "checked_members": request.POST.getlist("members"),
             "result": request.session.pop("recording_result", None),

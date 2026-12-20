@@ -8,13 +8,13 @@
       {% for note in result.notes %}<p>{{ note }}</p>{% endfor %}
     </div>
   {% endif %}
-  <form method="post">
-    {% csrf_token %}
+  <form method="get">
     {% for item in selected %}
-      {% if item.pk not in visible_ids %}
+      {% if not change or item.pk not in visible_ids %}
         <input type="hidden" name="item" value="{{ item.pk }}">
       {% endif %}
     {% endfor %}
+    {% if not selected or change %}
     <label for="theme">Theme</label>
     <select id="theme" name="theme">
       <option value="">All themes</option>
@@ -24,32 +24,44 @@
     </select>
     <label for="search">Search by name</label>
     <input id="search" type="search" name="search" value="{{ search }}">
-    <button type="submit" name="action" value="choose" formnovalidate>Filter activities</button>
+    <button type="submit" name="change" value="1">Filter activities</button>
     <fieldset>
       <legend>Activities and parts</legend>
+      <p>{{ items|length }} activit{{ items|length|pluralize:"y,ies" }}</p>
       {% for item in items %}
         <label class="record-member">
           <input type="checkbox" name="item" value="{{ item.pk }}"{% if item.pk in selected_ids %} checked{% endif %}>
-          <span>{% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}</span>
+          <span>{% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}{% if item.theme_id %} — {{ item.theme_id }}{% elif item.parent.theme_id %} — {{ item.parent.theme_id }}{% endif %}{% if item.minutes != None %} — {{ item.minutes }} minutes{% endif %}</span>
         </label>
       {% empty %}
-        <p>No activities found.</p>
+        <p>No activities match.</p>
       {% endfor %}
     </fieldset>
-    <button type="submit" name="action" value="choose" formnovalidate>Update chosen activities</button>
+    <button type="submit">Update chosen activities</button>
+    {% else %}
+      <input type="hidden" name="theme" value="{{ theme }}">
+      <input type="hidden" name="search" value="{{ search }}">
+      <button type="submit" name="change" value="1">Change activities</button>
+    {% endif %}
     <h2>Chosen activities</h2>
     {% for item in selected %}
       <p>
         {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
-        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}" formnovalidate>Remove</button>
+        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}">Remove</button>
       </p>
     {% empty %}
       <p>No activities chosen.</p>
     {% endfor %}
+  </form>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="theme" value="{{ theme }}">
+    <input type="hidden" name="search" value="{{ search }}">
+    {% for item in selected %}<input type="hidden" name="item" value="{{ item.pk }}">{% endfor %}
     {{ form.non_field_errors }}
     {{ form.item.errors }}
     {% if not selected %}{{ form.members.errors }}{{ form.date.errors }}{% endif %}
-    {% if selected %}
+    {% if selected and not change %}
       <label for="{{ form.date.id_for_label }}">Date</label>
       {{ form.date }}
       {{ form.date.errors }}
