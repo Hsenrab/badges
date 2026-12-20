@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from shared.actions import action
@@ -54,17 +54,12 @@ def recording_page(person, theme="", search="", item_ids=()):
 
 @action(kind="read", level="view")
 def completion_history(person, member):
-    """List a member's completions, newest first, including withdrawn ones."""
-    counting = member.counting_completions().filter(pk=OuterRef("pk"))
-    completions = list(
-        Event.objects.filter(member=member, type_id="COMPLETED")
+    """List a member's counting completions, newest first."""
+    return list(
+        member.counting_completions()
         .select_related("item", "item__parent")
-        .annotate(is_counting=Exists(counting))
         .order_by("-date", "-pk")
     )
-    for completion in completions:
-        completion.withdrawn = not completion.is_counting
-    return completions
 
 
 @action(kind="read", level="owner")

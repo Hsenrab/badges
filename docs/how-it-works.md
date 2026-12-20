@@ -96,7 +96,7 @@ An event is never edited or deleted, and all history is kept. A mistake is put r
 
 ### HOW-28 Withdrawing a completion
 
-A member's progress page lists every completion, newest first, with its item, date and whether it is withdrawn. Owners can withdraw a counting completion after confirming; the app records a **withdrawn** event pointing at the original. View only users can see the list but cannot withdraw completions. Neither the original completion nor any other event is edited or deleted.
+A member's progress page lists counting completions, newest first, with their item and date. Owners can withdraw a completion after confirming; it disappears from the list and the app records a **withdrawn** event pointing at the original. View only users can see the list but cannot withdraw completions. Neither the original completion nor any other event is edited or deleted.
 
 ### HOW-20 Recording for several members
 

@@ -132,6 +132,19 @@ def test_completion_history_is_newest_first_and_view_only(client, samples):
         type_id="COMPLETED",
         date=date(2099, 1, 2),
     )
+    withdrawn = Event.objects.create(
+        member_id="CC_00000003",
+        item_id="GAC",
+        type_id="COMPLETED",
+        date=date(2099, 1, 3),
+    )
+    Event.objects.create(
+        member_id=withdrawn.member_id,
+        item_id=withdrawn.item_id,
+        type_id="WITHDRAWN",
+        date=date(2099, 1, 4),
+        withdraws=withdrawn,
+    )
     sign_in(client, "viewer@example.invalid")
     response = client.get("/members/CC_00000003/")
     completions = response.context["completions"]
@@ -141,8 +154,9 @@ def test_completion_history_is_newest_first_and_view_only(client, samples):
     ]
     content = response.content.decode()
     assert content.index("2099-01-02") < content.index("2099-01-01")
+    assert "2099-01-03" not in content
+    assert "2099-01-04" not in content
     assert "Gold Award Challenge" in content
-    assert "Counting" in content
     assert "Withdraw" not in content
 
 
@@ -189,7 +203,10 @@ def test_owner_confirms_withdrawal_and_progress_no_longer_counts_it(client, samp
     assert not original.member.counting_completions().filter(pk=original.pk).exists()
 
     after = client.get(saved.url)
-    assert b"Withdrawn" in after.content
+    assert original.pk not in [
+        completion.pk for completion in after.context["completions"]
+    ]
+    assert b"Withdrawn" not in after.content
     assert f'name="event_id" value="{original.pk}"'.encode() not in after.content
     ha_after = next(
         theme.progress.uma_minutes
