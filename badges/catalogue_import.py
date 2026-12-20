@@ -16,11 +16,11 @@ FILES = (
 )
 
 THEME_COLOURS = {
-    "KM": "#00a6e3",
+    "KM": "#00b0f0",
     "HA": "#92d050",
     "BW": "#9966ff",
-    "EM": "#f35aba",
-    "SF": "#f9b4f4",
+    "EM": "#ff66cc",
+    "SF": "#ffb7ff",
     "TA": "#ff9933",
 }
 

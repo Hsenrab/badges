@@ -39,9 +39,17 @@
 }
 
 .report-theme thead tr:nth-child(2) th {
-  height: 9rem;
+  height: 12rem;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+.report-theme thead tr:first-child th {
+  height: 3rem;
+}
+
+.report-theme tbody td {
+  height: 2rem;
 }
 
 .report-colour {
@@ -57,4 +65,26 @@
 
 .report-colour span {
   position: relative;
+}
+
+.report-colour .report-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 700px) {
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-theme thead tr:nth-child(2) th {
+    height: auto;
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
 }

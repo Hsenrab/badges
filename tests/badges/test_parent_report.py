@@ -9,7 +9,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 
 from badges.members_import import apply_members_import
-from badges.models import Theme
+from badges.models import Item, Theme
+from badges.progress import BadgeProgress, ThemeProgress
 from shared.access.models import Person
 from shared.import_export import read_csv_files
 
@@ -69,8 +70,13 @@ def test_parent_report_started_badges_minutes_and_colour(client, samples):
 
     content = client.get("/members/FF_00000006/report/").content.decode()
     express = content.split("<span>Express Myself</span>")[1].split("</table>")[0]
-    assert 'width="100%" height="100%" fill="#f35aba"' in express
-    assert ">445</span>" in express
+    assert (
+        'width="100%" height="100%" fill="#ff66cc"/></svg>\n              <span>445</span>'
+        in express
+    )
+    content = client.get("/members/DD_00000004/report/").content.decode()
+    adventures = content.split("<span>Have Adventures</span>")[1].split("</table>")[0]
+    assert 'width="54%" height="100%" fill="#92d050"' in adventures
 
     Theme.objects.filter(pk="EM").update(colour="#123456")
     content = client.get("/members/FF_00000006/report/").content.decode()
@@ -96,5 +102,16 @@ def test_migration_populates_blank_colours_without_overwriting_existing():
     Theme.objects.create(code="HA", name="Have Adventures", colour="#123456")
     migration = import_module("badges.migrations.0003_theme_colours")
     migration.set_theme_colours(apps, SimpleNamespace(connection=connection))
-    assert Theme.objects.get(pk="KM").colour == "#00a6e3"
+    assert Theme.objects.get(pk="KM").colour == "#00b0f0"
     assert Theme.objects.get(pk="HA").colour == "#123456"
+
+
+def test_report_badge_summary_prefers_complete_then_most_advanced():
+    theme = ThemeProgress(Theme(code="KM"), 0, 240)
+    theme.interest_badges = [
+        BadgeProgress(Item(id="first"), 1, 3, False),
+        BadgeProgress(Item(id="second"), 2, 3, False),
+    ]
+    assert theme.interest_badge.item.id == "second"
+    theme.interest_badges.append(BadgeProgress(Item(id="third"), 3, 3, True))
+    assert theme.interest_badge.item.id == "third"
