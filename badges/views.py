@@ -104,11 +104,11 @@ def record(request):
     theme = params.get("theme", "")
     search = params.get("search", "").strip()
     kind_choices = (
-        ("UMA", "UMA"),
-        ("SBP", "Skills Builder"),
-        ("IBP", "Interest Badge"),
+        ("UMA", "UMA", "UMA"),
+        ("SBP", "SB", "Skills Builder"),
+        ("IBP", "IB", "Interest Badge"),
     )
-    kinds = [kind for kind, _ in kind_choices if kind in params.getlist("kind")]
+    kinds = [kind for kind, _, _ in kind_choices if kind in params.getlist("kind")]
     minutes = params.get("minutes", "")
     if minutes not in {"15", "30", "60"}:
         minutes = ""
@@ -121,13 +121,24 @@ def record(request):
         )
     except NotAllowed:
         return no_access(request)
+    themes = list(contents["themes"])
+    applied_filters = []
+    if search:
+        applied_filters.append(f"Search: {search}")
+    if theme:
+        applied_filters.append(next((t.name for t in themes if t.code == theme), theme))
+    applied_filters.extend(short for kind, short, _ in kind_choices if kind in kinds)
+    if minutes:
+        applied_filters.append(f"up to {minutes} minutes")
     contents.update(
         {
+            "themes": themes,
             "theme": theme,
             "search": search,
             "kind_choices": kind_choices,
             "kinds": kinds,
             "minutes": minutes,
+            "applied_filters": applied_filters,
             "change": bool(params.get("change")),
             "form": form,
             "checked_members": request.POST.getlist("members"),

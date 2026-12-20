@@ -65,11 +65,12 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     )
     assert [choice.pk for choice in response.context["items"]] == [item.pk]
     assert response.context["item_count"] == 1
-    assert b"1 activity" in response.content
+    assert (
+        f"Showing 1 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
     assert f"TA \u2014 {item.minutes} minutes".encode() in response.content
-    picker = response.content.split(b'<form method="get">', 1)[1].split(b"</form>", 1)[
-        0
-    ]
+    picker = response.content.split(b'<form method="get"', 1)[1].split(b"</form>", 1)[0]
     assert b"csrfmiddlewaretoken" not in picker
     response = client.get("/record/", {"item": item.pk})
     assert response.context["form"]["date"].value() == timezone.localdate()
@@ -84,7 +85,10 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     response = client.get("/record/", {"theme": "KM", "search": "game of no noise"})
     assert not response.context["items"]
     assert response.context["item_count"] == 0
-    assert b"0 activities" in response.content
+    assert (
+        f"Showing 0 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
     assert b"No activities match." in response.content
     response = client.get("/record/", {"search": "backwoods cooking"})
     part = next(item for item in response.context["items"] if item.kind_id == "IBP")
@@ -131,7 +135,11 @@ def test_type_time_theme_and_name_filters_work_together(client, samples):
     )
     assert [item.pk for item in response.context["items"]] == ["SHORT_TA"]
     assert response.context["item_count"] == 1
-    assert b"1 activity" in response.content
+    assert (
+        f"Showing 1 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
+    assert b"Take Action, UMA, up to 15 minutes" in response.content
 
 
 @pytest.mark.parametrize("minutes", ["15", "30", "60"])
@@ -164,8 +172,23 @@ def test_filters_and_hidden_selection_survive_picker_and_invalid_save(client, sa
         f'<input type="hidden" name="item" value="{selected}">'.encode()
         in response.content
     )
-    for kind in params["kind"]:
-        assert f'name="kind" value="{kind}" checked'.encode() in response.content
+    for kind, label in (("SBP", "Skills Builder"), ("IBP", "Interest Badge")):
+        assert (
+            f'name="kind" value="{kind}" aria-label="{label}" checked'.encode()
+            in response.content
+        )
+    assert response.context["applied_filters"] == [
+        "Search: camp",
+        "Know Myself",
+        "SB",
+        "IB",
+        "up to 30 minutes",
+    ]
+    assert f'href="?change=1&amp;item={selected}"'.encode() in response.content
+    cleared = client.get("/record/", {"change": "1", "item": selected})
+    assert cleared.context["selected_ids"] == {selected}
+    assert not cleared.context["applied_filters"]
+    assert cleared.context["item_count"] == cleared.context["total_item_count"]
     response = client.get("/record/", params)
     for name, value in (
         ("theme", "KM"),
