@@ -24,6 +24,34 @@ class ThemeProgress:
     interest_badges: list = field(default_factory=list)
     complete: bool = False
 
+    @staticmethod
+    def _best_badge(badges):
+        return max(
+            badges,
+            key=lambda badge: (
+                badge.complete,
+                badge.done / badge.needed if badge.needed else 0,
+                badge.done,
+            ),
+            default=None,
+        )
+
+    @property
+    def interest_badge(self):
+        return self._best_badge(self.interest_badges)
+
+    @property
+    def skills_builder(self):
+        return self._best_badge(self.skills_builders)
+
+    @property
+    def uma_percent(self):
+        return (
+            min(100, 100 * self.uma_minutes // self.uma_needed)
+            if self.uma_needed
+            else 0
+        )
+
 
 @dataclass
 class AwardProgress:

@@ -1,0 +1,8 @@
+<td class="report-colour">
+  {% if badge %}
+    <svg aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ colour }}" {% if not badge.complete %}opacity="0.25"{% endif %}/></svg>
+    <span>{% if badge.complete %}Complete{% else %}{{ badge.done }}/{{ badge.needed }}{% endif %}</span>
+  {% else %}
+    <span>Not started</span>
+  {% endif %}
+</td>

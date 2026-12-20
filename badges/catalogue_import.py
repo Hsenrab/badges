@@ -15,6 +15,15 @@ FILES = (
     ("Export_InterestBadge_Parts.csv", "activity_id", "IBP"),
 )
 
+THEME_COLOURS = {
+    "KM": "#00a6e3",
+    "HA": "#92d050",
+    "BW": "#9966ff",
+    "EM": "#f35aba",
+    "SF": "#f9b4f4",
+    "TA": "#ff9933",
+}
+
 
 @dataclass
 class CatalogueRow(Row):
@@ -142,6 +151,8 @@ def propose_catalogue_import(person, files, mode):
                             )
                         )
                 else:
+                    if kind is None:
+                        values["colour"] = THEME_COLOURS.get(identifier, "")
                     if kind in {"SB", "IB"}:
                         values["parts_needed"] = kinds[kind].default_parts_needed
                     entry = CatalogueRow(
