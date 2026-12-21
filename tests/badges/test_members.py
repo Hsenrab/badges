@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
-from badges.members import list_members
+from badges.members import add_member, list_members
 from badges.models import Event, EventType, Item, Member
 from shared.access.models import Person
 from shared.actions import NotAllowed
@@ -14,16 +14,77 @@ pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
 
 @pytest.mark.parametrize(
     "member_id",
-    ["A_21EE83B6", "av_21EE83B6", "AV_21ee83B6", "AV_21EE83B", "AV_21EE83B6\n"],
+    [
+        "av_21EE83B6",
+        "AV_21ee83b6",
+        "AV_21EE83B",
+        "AV_21EE83B6\n",
+        "ABCD_21EE83B6",
+    ],
 )
 def test_member_id_format(member_id):
     with pytest.raises(ValidationError):
         Member(id=member_id).full_clean()
 
-    member = Member(id="AV_21EE83B6")
+    member = Member(id="A_21EE83B6")
     member.full_clean()
     member.save()
     assert not member.left
+
+
+@pytest.mark.parametrize("initials", ["A", "AV", "ABC"])
+def test_member_id_accepts_one_to_three_initials(initials):
+    member = Member(id=f"{initials}_21EE83B6")
+
+    member.full_clean()
+
+
+def test_add_member_uppercases_initials_and_stamps_owner(monkeypatch):
+    owner = Person.objects.get(email="owner@example.invalid")
+    monkeypatch.setattr("badges.members.secrets.token_hex", lambda _: "21ee83b6")
+
+    member = add_member(owner, "av")
+
+    assert member.id == "AV_21EE83B6"
+    assert member.created_by == member.changed_by == owner
+    assert member.created_at is not None
+    assert member.changed_at is not None
+
+
+def test_add_member_retries_colliding_code(monkeypatch):
+    owner = Person.objects.get(email="owner@example.invalid")
+    Member.objects.create(id="AV_21EE83B6")
+    codes = iter(("21ee83b6", "abcdef01"))
+    monkeypatch.setattr("badges.members.secrets.token_hex", lambda _: next(codes))
+
+    member = add_member(owner, "AV")
+
+    assert member.id == "AV_ABCDEF01"
+    assert Member.objects.count() == 2
+
+
+@pytest.mark.parametrize("initials", ["", "A1", "ABCD", "Ä", " A", None])
+def test_add_member_rejects_invalid_initials(initials):
+    owner = Person.objects.get(email="owner@example.invalid")
+
+    with pytest.raises(ValueError, match="Initials must be 1 to 3 letters"):
+        add_member(owner, initials)
+
+    assert not Member.objects.exists()
+
+
+def test_add_member_rejects_view_only_and_inactive_people():
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    inactive_owner = Person.objects.get(email="owner@example.invalid")
+    inactive_owner.active = False
+    inactive_owner.save()
+
+    with pytest.raises(NotAllowed):
+        add_member(viewer, "AV")
+    with pytest.raises(NotAllowed):
+        add_member(inactive_owner, "AV")
+
+    assert not Member.objects.exists()
 
 
 def test_event_references_and_append_only():
