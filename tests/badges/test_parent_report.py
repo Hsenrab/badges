@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 
 from badges.members_import import apply_members_import
-from badges.models import Event, Theme
+from badges.models import Event, Member, Theme
 from shared.access.models import Person
 from shared.import_export import read_csv_files
 
@@ -58,6 +58,32 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
     assert content.count("✓ Complete") == 6
     assert 'class="report-footer' not in content
     assert client.get("/members/ZZ_00000000/report/").status_code == 404
+
+
+def test_print_all_reports_in_id_order_and_omits_left_members(
+    client, samples, django_assert_num_queries
+):
+    Member.objects.filter(pk="FF_00000006").update(left=True)
+    sign_in(client, "viewer")
+
+    with django_assert_num_queries(7):
+        response = client.get("/members/print/")
+
+    assert response.status_code == 200
+    reports = response.context["reports"]
+    assert [report.member.pk for report in reports] == [
+        "AA_00000001",
+        "BB_00000002",
+        "CC_00000003",
+        "DD_00000004",
+        "EE_00000005",
+        "GG_00000007",
+        "HH_00000008",
+        "JJ_00000009",
+        "KK_00000010",
+    ]
+    assert response.content.count(b'class="parent-report"') == 9
+    assert b"FF_00000006" not in response.content
 
 
 def test_parent_report_started_badges_minutes_and_colour(client, samples):

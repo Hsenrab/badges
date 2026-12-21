@@ -40,7 +40,10 @@ def test_member_list_links_to_progress_for_both_roles(client, samples, role):
     response = client.get(reverse("badges_members"))
     assert response.status_code == 200
     assert b'href="/members/CC_00000003/"' in response.content
-    assert client.get("/members/CC_00000003/").status_code == 200
+    assert b'href="/members/CC_00000003/report/">Parent report</a>' in response.content
+    response = client.get("/members/CC_00000003/")
+    assert response.status_code == 200
+    assert b'href="/members/CC_00000003/report/">Parent report</a>' in response.content
 
 
 def test_progress_page_shows_themes_badges_and_outstanding(client, samples):

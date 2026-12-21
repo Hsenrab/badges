@@ -198,12 +198,20 @@
     display: none;
   }
 
+  .parent-report + .parent-report {
+    break-before: page;
+  }
+
   main:has(.report-grid) {
     width: 100%;
     max-width: none;
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  .report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .report-theme {
