@@ -4,7 +4,10 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from badges.members import withdraw_completions
+from badges.members_import import COMPLETIONS, apply_members_import
 from badges.models import Event, Item, Member
+from badges.recording import record_completions
 from shared.access.models import Person
 
 pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
@@ -64,6 +67,52 @@ def test_withdrawals_show_member_part_dates_and_actor_newest_first(client):
         < response.content.index(b"withdrawn 2026-01-04")
         < response.content.index(b"withdrawn 2026-01-03")
     )
+
+
+def test_withdrawals_of_recorded_and_imported_completions(client, monkeypatch):
+    sign_in(client, "owner")
+    owner = Person.objects.get(email="owner@example.invalid")
+    other_owner = Person.objects.create(email="other@example.invalid", level="owner")
+    member = Member.objects.create(id="AV_00000001")
+    recorded_item = Item.objects.create(
+        id="UMA_APP", name="App activity", kind_id="UMA"
+    )
+    imported_item = Item.objects.create(
+        id="UMA_IMPORT", name="Imported activity", kind_id="UMA"
+    )
+    record_completions(owner, recorded_item, date(2026, 1, 1), [member])
+    apply_members_import(
+        owner,
+        {
+            COMPLETIONS: [
+                {
+                    "member_id": member.pk,
+                    "activity_id": imported_item.pk,
+                    "completion_date": "2026-02-01",
+                }
+            ]
+        },
+        "add",
+    )
+    imported = Event.objects.get(item=imported_item, type_id="COMPLETED")
+    recorded = Event.objects.get(item=recorded_item, type_id="COMPLETED")
+
+    monkeypatch.setattr("badges.members.timezone.localdate", lambda: date(2026, 4, 1))
+    withdraw_completions(other_owner, member.pk, [imported.pk])
+    monkeypatch.setattr("badges.members.timezone.localdate", lambda: date(2026, 3, 1))
+    withdraw_completions(owner, member.pk, [recorded.pk])
+
+    response = client.get("/withdrawals/")
+    assert response.status_code == 200
+    entries = response.content.split(b"<li>")[1:]
+    assert len(entries) == 2
+    assert b"Imported activity" in entries[0]
+    assert b"completed 2026-02-01" in entries[0]
+    assert b"withdrawn 2026-04-01 by other@example.invalid" in entries[0]
+    assert b"App activity" in entries[1]
+    assert b"completed 2026-01-01" in entries[1]
+    assert b"withdrawn 2026-03-01 by owner@example.invalid" in entries[1]
+    assert all(b"/members/AV_00000001/" in entry for entry in entries)
 
 
 def test_withdrawals_are_owner_only_and_empty_list_is_clear(client):
