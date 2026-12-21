@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from django.contrib.humanize.templatetags.humanize import apnumber
 from django.db.models import F, Q
 
 from shared.actions import action
@@ -59,6 +60,10 @@ class AwardProgress:
     achieved: bool
     themes_needed: int
     challenge_needed: bool
+
+    @property
+    def themes_needed_words(self):
+        return apnumber(self.themes_needed)
 
 
 @dataclass

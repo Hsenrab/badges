@@ -165,20 +165,19 @@ Reports print from the browser: one member's, or every current member's at once,
 
 ### HOW-24 The parent report
 
-A member's title and theme cards are available at `/members/<id>/report/` to Owners and View only. Each card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. The rest of the report and links to it are still to come.
+A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. Links to the report are still to come.
 
 A one-page report for parents, with:
 
 | Section | Shows |
 |---|---|
 | **Title** | "Programme Record", the member ID and the month printed, e.g. `Programme Record AV_21EE83B6 Dec-26` |
-| **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left, expanded when printed |
+| **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left (HOW-13), expanded when printed |
 | **Our programme** | Girlguiding's programme graphic, with two QR codes: "Find out more" and "Resources for Interest Badges" |
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
-| **What do I need to do to complete each theme?** | Per theme, either "Theme Completed!" or a list: "finish my Interest Badge" (if one's started) or "earn an Interest Badge"; "finish my Skills Builder" or "earn a Skills Builder"; "N more minutes of UMAs" (HOW-13) |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
-- The graphic, QR links and "What next?" text are the **same on every report**. They're kept as an image, two links and a short text file in the app, so I can change them without changing the code.
+- The graphic, QR codes and "What next?" text are the **same on every report**. Placeholders are in `badges/static/programme.svg`, `badges/static/find-out-more-qr.svg`, `badges/static/interest-badges-qr.svg` and `badges/templates/badges/what_next.html`; replace those files with the real content when it is ready.
 - Badges outside the programme (HOW-17, *next*) won't be on the parent report.
 
 ### HOW-15 Unit reports *(next)*
