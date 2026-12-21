@@ -2,10 +2,27 @@
 {% block title %}Members{% endblock %}
 {% block content %}
   <h1>Members</h1>
+  {% if can_add_member %}
+    {% if added_member_id %}<p role="status">Added <a href="{% url 'badges_member_detail' added_member_id %}">{{ added_member_id }}</a>.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="{{ form.initials.id_for_label }}">Initials</label>
+      <small id="initials-hint" class="member-initials-hint">1 to 3 letters</small>
+      {{ form.initials.errors }}
+      <div class="member-add-controls">
+        {{ form.initials }}
+        <button type="submit">Add member</button>
+      </div>
+    </form>
+  {% endif %}
   <p><a href="{% url 'badges_parent_reports' %}">Print all</a></p>
-  <ul>
+  <ul class="member-list">
     {% for member in members %}
-      <li><a href="{% url 'badges_member_detail' member.id %}">{{ member.id }}</a> — <a href="{% url 'badges_parent_report' member.id %}">Parent report</a> — {{ member.completion_count }} completions; latest: {{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</li>
+      <li>
+        <a href="{% url 'badges_member_detail' member.id %}"><strong>{{ member.id }}</strong></a>
+        <div class="member-summary">{% if member.completion_count %}{{ member.completion_count }} completion{{ member.completion_count|pluralize }} <span class="member-summary-separator" aria-hidden="true">·</span> latest {{ member.latest_completion_date|date:"d M y" }}{% else %}No completions yet{% endif %}</div>
+        <a href="{% url 'badges_parent_report' member.id %}">Parent report</a>
+      </li>
     {% empty %}
       <li>No members yet.</li>
     {% endfor %}

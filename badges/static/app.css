@@ -2,6 +2,43 @@
   --accent: #1f3c74;
 }
 
+.member-initials-hint {
+  display: block;
+}
+
+.member-add-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.member-add-controls input {
+  inline-size: calc(8ch + 2 * var(--space-3));
+}
+
+.member-list {
+  list-style: none;
+  padding: 0;
+  margin-block: var(--space-5) 0;
+}
+
+.member-list li {
+  padding-block: var(--space-2);
+}
+
+.member-list li + li {
+  border-block-start: var(--line) solid var(--border);
+}
+
+.member-summary {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.member-summary-separator {
+  color: var(--accent);
+}
+
 .record-member {
   display: flex;
   align-items: center;
