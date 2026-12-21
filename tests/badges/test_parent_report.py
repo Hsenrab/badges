@@ -90,6 +90,19 @@ def test_parent_report_started_badges_minutes_and_colour(client, samples):
     assert 'fill="#123456"' in express
 
 
+def test_parent_report_theme_edges_use_full_colours(client, samples):
+    sign_in(client, "viewer")
+    content = client.get("/members/AA_00000001/report/").content.decode()
+    cards = content.split('<section class="report-theme">')[1:]
+    colours = ["#00b0f0", "#92d050", "#9966ff", "#ff66cc", "#ffb7ff", "#ff9933"]
+    assert len(cards) == len(colours)
+    for card, colour in zip(cards, colours, strict=True):
+        edge = card.split("</svg>", 1)[0]
+        assert f'fill="{colour}"/>' in edge
+        assert "opacity" not in edge
+        assert card.count(f'fill="{colour}" opacity="0.18"') == 2
+
+
 def test_parent_report_segments_follow_catalogue_order(client, samples):
     for item_id in ("IBP_EM_ARTIST_03", "IBP_EM_CONFECTIONERY_02"):
         Event.objects.create(
