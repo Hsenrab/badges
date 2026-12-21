@@ -40,11 +40,9 @@ class RecordingForm(forms.Form):
 class MemberForm(forms.Form):
     initials = forms.RegexField(
         regex=r"\A[A-Za-z]{1,3}\Z",
-        max_length=3,
         strip=False,
         error_messages={
             "invalid": "Enter 1 to 3 letters.",
-            "max_length": "Enter 1 to 3 letters.",
             "required": "Enter 1 to 3 letters.",
         },
     )

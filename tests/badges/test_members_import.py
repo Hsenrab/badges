@@ -136,7 +136,8 @@ def test_add_member_page_shows_clear_validation_error(client, initials):
     response = client.post("/members/", {"initials": initials})
 
     assert response.status_code == 200
-    assert b"Enter 1 to 3 letters." in response.content
+    assert response.content.count(b"Enter 1 to 3 letters.") == 1
+    assert "maxlength" not in str(response.context["form"]["initials"])
     assert not Member.objects.exists()
 
 
