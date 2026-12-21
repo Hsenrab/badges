@@ -19,6 +19,7 @@ from .members import (
     add_member,
     counting_completions,
     list_members,
+    mark_member_left,
     withdraw_completions,
 )
 from .members_import import ImportRow, apply_members_import, propose_members_import
@@ -113,6 +114,25 @@ def member_detail(request, member_id):
             "withdrawal_notice": notice,
         },
     )
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def member_left(request, member_id):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    member = get_object_or_404(Member, pk=member_id)
+    back = reverse("badges_member_detail", args=[member_id])
+    if member.left:
+        return redirect(back)
+    if request.method == "POST":
+        if "confirm" in request.POST:
+            try:
+                mark_member_left(request.person, member_id)
+            except NotAllowed:
+                return no_access(request)
+        return redirect(back)
+    return render(request, "badges/member_left.html", {"member": member})
 
 
 @require_person

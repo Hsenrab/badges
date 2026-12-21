@@ -5,7 +5,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from badges.members import withdraw_completions
+from badges.members import mark_member_left, withdraw_completions
 from badges.members_import import apply_members_import
 from badges.models import Event, Member
 from shared.access.models import Person
@@ -96,6 +96,58 @@ def test_left_member_is_hidden_from_list_but_progress_remains_accessible(
     response = client.get("/members/CC_00000003/")
     assert response.status_code == 200
     assert b"CC_00000003 progress" in response.content
+    assert b"This member has left." in response.content
+
+
+def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    events = list(Event.objects.filter(member=member).values_list("pk", flat=True))
+    assert events
+    sign_in(client, "owner@example.invalid")
+    page = reverse("badges_member_detail", args=[member.pk])
+    url = reverse("badges_member_left", args=[member.pk])
+
+    assert b"Mark as left" in client.get(page).content
+    assert b"Mark CC_00000003 as left?" in client.get(url).content
+    member.refresh_from_db()
+    assert not member.left
+    assert client.post(url, {"cancel": "1"}).url == page
+    member.refresh_from_db()
+    assert not member.left
+    assert client.post(url, {"confirm": "1"}).url == page
+    member.refresh_from_db()
+    assert member.left
+    assert member.changed_by.email == "owner@example.invalid"
+    assert (
+        list(Event.objects.filter(member=member).values_list("pk", flat=True)) == events
+    )
+    response = client.get(page)
+    assert b"This member has left." in response.content
+    assert b"Mark as left" not in response.content
+    assert b"CC_00000003" not in client.get(reverse("badges_members")).content
+    response = client.get(reverse("badges_record"), {"item": "UMA_HA_ANIMAL_ATHLETES"})
+    assert b"CC_00000003" not in response.content
+    assert b"DD_00000004" in response.content
+    assert client.get(url).url == page
+
+
+def test_mark_left_requires_active_owner(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    owner = Person.objects.get(email="owner@example.invalid")
+    owner.active = False
+    owner.save()
+    for person in (viewer, owner):
+        with pytest.raises(NotAllowed):
+            mark_member_left(person, member.pk)
+    sign_in(client, viewer.email)
+    page = reverse("badges_member_detail", args=[member.pk])
+    url = reverse("badges_member_left", args=[member.pk])
+    assert b"Mark as left" not in client.get(page).content
+    assert client.get(url).status_code == 403
+    assert client.post(url, {"confirm": "1"}).status_code == 403
+    member.refresh_from_db()
+    assert not member.left
 
 
 def test_gold_award_challenge_and_fixed_query_count(

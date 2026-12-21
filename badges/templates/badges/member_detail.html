@@ -3,6 +3,11 @@
 {% block content %}
   <h1>{{ report.member.id }} progress</h1>
   <a href="{% url 'badges_members' %}">Back to members</a>
+  {% if report.member.left %}
+    <p>This member has left.</p>
+  {% elif person.level == "owner" %}
+    <p><a href="{% url 'badges_member_left' report.member.id %}">Mark as left</a></p>
+  {% endif %}
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">

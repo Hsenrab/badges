@@ -11,6 +11,7 @@ urlpatterns = [
         name="badges_parent_report",
     ),
     path("members/<str:member_id>/", views.member_detail, name="badges_member_detail"),
+    path("members/<str:member_id>/left/", views.member_left, name="badges_member_left"),
     path(
         "members/<str:member_id>/withdraw/",
         views.withdraw,

@@ -36,6 +36,17 @@ def add_member(person, initials):
                 raise
 
 
+@action(kind="change", level="owner")
+def mark_member_left(person, member_id):
+    """Mark a member as left without changing their events."""
+    with transaction.atomic():
+        member = Member.objects.select_for_update().get(pk=member_id)
+        if not member.left:
+            member.left = True
+            stamp(member, person)
+            member.save()
+
+
 @action(kind="read", level="view")
 def counting_completions(person, member):
     """List a member's counting completions, newest first."""
