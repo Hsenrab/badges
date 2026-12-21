@@ -102,9 +102,9 @@ def test_gold_award_challenge_and_fixed_query_count(
     client, samples, django_assert_num_queries
 ):
     sign_in(client, "owner@example.invalid")
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(8):
         client.get("/members/CC_00000003/")
-    with django_assert_num_queries(9, exact=False):
+    with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
     assert b"0 more themes; Gold Award Challenge still to do" in response.content
     Event.objects.create(
@@ -113,7 +113,7 @@ def test_gold_award_challenge_and_fixed_query_count(
         type_id="COMPLETED",
         date="2026-12-01",
     )
-    with django_assert_num_queries(9, exact=False):
+    with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
     assert b"Gold Award Challenge still to do" not in response.content
     assert response.content.count(b"Award achieved!") == 3

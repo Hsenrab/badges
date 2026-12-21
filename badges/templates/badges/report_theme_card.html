@@ -1,0 +1,40 @@
+<section class="report-theme">
+  <svg class="report-edge" aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ theme.progress.theme.colour }}"/></svg>
+  <header class="report-band">
+    <svg aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ theme.progress.theme.colour }}" opacity="0.18"/></svg>
+    <h2>{{ theme.progress.theme.name }}</h2>
+    <span>{{ theme.progress.status }}</span>
+  </header>
+  <div class="report-content">
+    {% if theme.progress.interest_badges or theme.progress.skills_builders %}
+      {% if theme.progress.interest_badges %}
+        <h3>Interest Badges</h3>
+        {% for badge in theme.progress.interest_badges %}
+          {% include "badges/report_bar.html" with badge=badge %}
+        {% endfor %}
+      {% endif %}
+      {% if theme.progress.skills_builders %}
+        <h3>Skills Builders</h3>
+        {% for badge in theme.progress.skills_builders %}
+          {% include "badges/report_bar.html" with badge=badge %}
+        {% endfor %}
+      {% endif %}
+    {% else %}
+      <p class="report-quiet">No badges started yet</p>
+    {% endif %}
+    {% include "badges/report_bar.html" with badge=None %}
+  </div>
+  {% if not theme.progress.complete %}
+    <footer class="report-footer report-band">
+      <svg aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ theme.progress.theme.colour }}" opacity="0.18"/></svg>
+      <details>
+        <summary>How do I complete this theme? ({{ theme.count }})</summary>
+        {% include "badges/report_outstanding.html" %}
+      </details>
+      <div class="report-print-outstanding">
+        <strong>How do I complete this theme? ({{ theme.count }})</strong>
+        {% include "badges/report_outstanding.html" %}
+      </div>
+    </footer>
+  {% endif %}
+</section>

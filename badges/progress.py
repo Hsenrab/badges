@@ -1,3 +1,4 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 from django.db.models import F, Q
@@ -8,11 +9,18 @@ from .models import Event, Item, Member, Rule, Theme
 
 
 @dataclass
+class PartProgress:
+    item: Item
+    done: bool
+
+
+@dataclass
 class BadgeProgress:
     item: Item
     done: int
     needed: int
     complete: bool
+    parts: list[PartProgress] = field(default_factory=list)
 
 
 @dataclass
@@ -23,6 +31,26 @@ class ThemeProgress:
     skills_builders: list = field(default_factory=list)
     interest_badges: list = field(default_factory=list)
     complete: bool = False
+
+    @property
+    def uma_percent(self):
+        return (
+            min(100, 100 * self.uma_minutes // self.uma_needed)
+            if self.uma_needed
+            else 0
+        )
+
+    @property
+    def status(self):
+        if self.complete:
+            return "✓ Complete"
+        if self.uma_minutes or self.interest_badges or self.skills_builders:
+            return "In progress"
+        return "Not started"
+
+    @property
+    def uma_over(self):
+        return self.uma_minutes > self.uma_needed
 
 
 @dataclass
@@ -120,6 +148,18 @@ def member_progress(person, members):
             badge = badges[badge_key]
             badge.done += 1
             badge.complete = badge.done >= badge.needed
+
+    parts = defaultdict(list)
+    for part in Item.objects.filter(kind_id__in=("IBP", "SBP")).order_by(
+        "sort_order", "id"
+    ):
+        parts[part.parent_id].append(part)
+    for (member_id, badge_id), badge in badges.items():
+        badge.parts = [
+            PartProgress(part, (member_id, part.pk) in seen)
+            for part in parts[badge_id]
+            if part.kind_id == f"{badge.item.kind_id}P"
+        ]
 
     for result in progress.values():
         for theme in result.themes:

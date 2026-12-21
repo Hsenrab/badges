@@ -165,12 +165,14 @@ Reports print from the browser: one member's, or every current member's at once,
 
 ### HOW-24 The parent report
 
-A one-page report for parents, laid out like my paper version (`example-parent-report.png`). From top to bottom:
+A member's title and theme cards are available at `/members/<id>/report/` to Owners and View only. Each card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. The rest of the report and links to it are still to come.
+
+A one-page report for parents, with:
 
 | Section | Shows |
 |---|---|
 | **Title** | "Programme Record", the member ID and the month printed, e.g. `Programme Record AV_21EE83B6 Dec-26` |
-| **Progress grid** | The six themes in their colours, each with three columns: Interest Badges, Skills Builders, UMA minutes (240 needed). A **filled** cell means complete; a **lightly shaded** cell shows parts done, e.g. `1/3`, for an Interest Badge or Skills Builder that's started; UMA minutes are a number with a bar towards 240 (can go over, e.g. 255) |
+| **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left, expanded when printed |
 | **Our programme** | Girlguiding's programme graphic, with two QR codes: "Find out more" and "Resources for Interest Badges" |
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
 | **What do I need to do to complete each theme?** | Per theme, either "Theme Completed!" or a list: "finish my Interest Badge" (if one's started) or "earn an Interest Badge"; "finish my Skills Builder" or "earn a Skills Builder"; "N more minutes of UMAs" (HOW-13) |

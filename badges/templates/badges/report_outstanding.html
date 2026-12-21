@@ -1,0 +1,4 @@
+<ul>
+  {% for requirement in theme.requirements %}<li>{{ requirement }}</li>{% endfor %}
+  {% for badge in theme.badges %}<li>{{ badge.badge.item.name }}: {{ badge.message }}</li>{% endfor %}
+</ul>

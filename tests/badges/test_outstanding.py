@@ -37,7 +37,7 @@ def calculate(person):
 
 def test_sample_theme_requirements(samples, django_assert_num_queries):
     viewer = Person.objects.get(email="viewer@example.invalid")
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(5):
         results = calculate(viewer)
 
     assert len(results) == 10
@@ -91,7 +91,7 @@ def test_remaining_badge_parts_and_choices(samples):
 
 
 def test_query_count_does_not_grow_with_members(samples, django_assert_num_queries):
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(5):
         results = member_outstanding(samples, Member.objects.filter(pk="CC_00000003"))
     assert len(results) == 1
 

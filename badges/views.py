@@ -163,6 +163,24 @@ def withdraw(request, member_id):
 
 @require_person
 @require_GET
+def parent_report(request, member_id):
+    try:
+        results = member_outstanding(
+            request.person, Member.objects.filter(pk=member_id)
+        )
+    except NotAllowed:
+        return no_access(request)
+    if not results:
+        raise Http404
+    return render(
+        request,
+        "badges/parent_report.html",
+        {"report": results[0], "today": timezone.localdate()},
+    )
+
+
+@require_person
+@require_GET
 def catalogue(request):
     try:
         contents = list_catalogue(request.person)
