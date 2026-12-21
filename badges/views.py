@@ -41,6 +41,9 @@ class MemberForm(forms.Form):
     initials = forms.RegexField(
         regex=r"\A[A-Za-z]{1,3}\Z",
         strip=False,
+        widget=forms.TextInput(
+            attrs={"autocapitalize": "characters", "aria-describedby": "initials-hint"}
+        ),
         error_messages={
             "invalid": "Enter 1 to 3 letters.",
             "required": "Enter 1 to 3 letters.",
@@ -62,7 +65,7 @@ def members(request):
         except ValueError as error:
             form.add_error("initials", str(error))
         else:
-            request.session["badges_member_added_notice"] = f"Added {member.id}."
+            request.session["badges_added_member_id"] = member.id
             return redirect("badges_members")
     try:
         contents = list_members(request.person)
@@ -75,9 +78,7 @@ def members(request):
             "members": contents,
             "form": form,
             "can_add_member": request.person.level == Person.Level.OWNER,
-            "member_added_notice": request.session.pop(
-                "badges_member_added_notice", None
-            ),
+            "added_member_id": request.session.pop("badges_added_member_id", None),
         },
     )
 
