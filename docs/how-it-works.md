@@ -100,7 +100,7 @@ Activities done by several members at once are recorded in one go: choose the it
 
 ### HOW-27 Recording at a meeting
 
-Owners open **Record** from the menu, filter UMAs and parts by theme or name, and update their chosen activities before saving. Chosen activities remain selected when the filter changes and can be removed; **Change activities** reopens the picker. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
+Owners open **Record** from the menu, filter UMAs and parts by theme, type, maximum time and name, and update their chosen activities before saving. **Apply** shows the matching count, total and active filters; **Clear** resets the filters without removing chosen activities. Types can be combined; choosing none shows all types. A time limit shows only activities with a time, including parts where a time is recorded. Chosen activities remain selected when the filter changes and can be removed; **Change activities** reopens the picker with its filters intact. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
 
 ### HOW-18 Badges given out *(next)*
 
@@ -157,7 +157,7 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 ### HOW-14 A member's progress
 
-A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Showing progress as it stood on a past date is *(Next)*.
+A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
 ### HOW-23 Printing reports
 

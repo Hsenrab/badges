@@ -4,6 +4,54 @@
   <h1>{{ report.member.id }} progress</h1>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section>
+    {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
+    <div class="completions-heading">
+      <h2>Completions</h2>
+      {% if person.level == "owner" %}
+        {% if withdraw_mode %}
+          <div class="completions-controls">
+            <button class="withdraw-selected" type="submit" form="withdraw-form" name="start" value="1">Withdraw selected</button>
+            <a href="{% url 'badges_member_detail' report.member.id %}{% if show_all %}?all=1{% endif %}">Done</a>
+          </div>
+        {% else %}
+          <a href="?withdraw=1{% if show_all %}&amp;all=1{% endif %}">Withdraw…</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if person.level == "owner" and withdraw_mode %}
+      <form id="withdraw-form" method="post" action="{% url 'badges_withdraw' report.member.id %}">
+        {% csrf_token %}
+    {% endif %}
+    <ul class="completions">
+      {% for completion in completions %}
+        <li>
+          {% if person.level == "owner" and withdraw_mode %}
+            <label>
+              <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|date:'j M Y' }}">
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+            </label>
+          {% else %}
+            <div class="completion-row">
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+            </div>
+          {% endif %}
+        </li>
+      {% empty %}<li>No completions.</li>{% endfor %}
+    </ul>
+    {% if not show_all and completion_count > 10 %}
+      <a href="?all=1{% if person.level == 'owner' and withdraw_mode %}&amp;withdraw=1{% endif %}">Show all ({{ completion_count }})</a>
+    {% endif %}
+    {% if person.level == "owner" and withdraw_mode %}
+        <div class="withdraw-actions">
+          <p>Choose at least one completion.</p>
+          <button class="withdraw-selected" type="submit" name="start" value="1">Withdraw selected</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  <section>
     <h2>Awards</h2>
     <ul>
       {% for award in report.awards %}
