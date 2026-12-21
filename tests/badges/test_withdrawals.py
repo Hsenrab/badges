@@ -59,13 +59,13 @@ def test_withdrawals_show_member_part_dates_and_actor_newest_first(client):
     assert len(one_withdrawal) == len(several_withdrawals)
     assert b'<a href="/members/AV_00000001/">AV_00000001</a>' in response.content
     assert b"Camping Badge: Part 1" in response.content
-    assert b"completed 2026-01-01" in response.content
-    assert b"withdrawn 2026-01-03" in response.content
+    assert b">01 Jan 26</time>" in response.content
+    assert b"</span>03 Jan 26</time>" in response.content
     assert b"owner@example.invalid" in response.content
     assert (
-        response.content.index(b"withdrawn 2026-01-06")
-        < response.content.index(b"withdrawn 2026-01-04")
-        < response.content.index(b"withdrawn 2026-01-03")
+        response.content.index(b"</span>06 Jan 26</time>")
+        < response.content.index(b"</span>04 Jan 26</time>")
+        < response.content.index(b"</span>03 Jan 26</time>")
     )
 
 
@@ -106,13 +106,19 @@ def test_withdrawals_of_recorded_and_imported_completions(client, monkeypatch):
     assert response.status_code == 200
     entries = response.content.split(b"<li>")[1:]
     assert len(entries) == 2
-    assert b"Imported activity" in entries[0]
-    assert b"completed 2026-02-01" in entries[0]
-    assert b"withdrawn 2026-04-01 by other@example.invalid" in entries[0]
-    assert b"App activity" in entries[1]
-    assert b"completed 2026-01-01" in entries[1]
-    assert b"withdrawn 2026-03-01 by owner@example.invalid" in entries[1]
-    assert all(b"/members/AV_00000001/" in entry for entry in entries)
+    for entry, withdrawal, activity, completed, actor in (
+        (entries[0], b"01 Apr 26", b"Imported activity", b"01 Feb 26", b"other"),
+        (entries[1], b"01 Mar 26", b"App activity", b"01 Jan 26", b"owner"),
+    ):
+        assert (
+            entry.index(withdrawal)
+            < entry.index(b"<strong>" + activity + b"</strong>")
+            < entry.index(b'<a href="/members/AV_00000001/">AV_00000001</a>')
+            < entry.index(b"Completed")
+            < entry.index(completed)
+            < entry.index(b"by " + actor + b"@example.invalid")
+        )
+        assert b";" not in entry
 
 
 def test_withdrawals_are_owner_only_and_empty_list_is_clear(client):

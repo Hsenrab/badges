@@ -161,7 +161,7 @@ A list shows every current member, their number of counted completions and the d
 
 ### HOW-28 Withdrawn completions
 
-Owners can open a read-only list of withdrawn completions from Record. It shows the member, activity, completion date, withdrawal date and who withdrew it, newest withdrawal first; parts include their badge name. View only has no access to the list.
+Owners can open a read-only list of withdrawn completions from Record. Each block shows the withdrawal date, activity, member, completion date and who withdrew it, newest withdrawal first; dates use the format 08 Dec 26 and parts include their badge name. View only has no access to the list.
 
 ### HOW-23 Printing reports
 
