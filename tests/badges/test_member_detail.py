@@ -108,13 +108,23 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
     url = reverse("badges_member_left", args=[member.pk])
 
     assert b"Mark as left" in client.get(page).content
-    assert b"Mark CC_00000003 as left?" in client.get(url).content
+    assert client.post(url, {"save": "1"}).url == page
+    response = client.get(url)
+    assert "shared/confirm.html" in [template.name for template in response.templates]
+    assert b"Mark CC_00000003 as left?" in response.content
     member.refresh_from_db()
     assert not member.left
     assert client.post(url, {"cancel": "1"}).url == page
     member.refresh_from_db()
     assert not member.left
-    assert client.post(url, {"confirm": "1"}).url == page
+    assert client.post(url, {"save": "1"}).url == page
+    member.refresh_from_db()
+    assert not member.left
+    client.get(url)
+    other_url = reverse("badges_member_left", args=["DD_00000004"])
+    assert client.post(other_url, {"save": "1"}).status_code == 302
+    assert not Member.objects.get(pk="DD_00000004").left
+    assert client.post(url, {"save": "1"}).url == page
     member.refresh_from_db()
     assert member.left
     assert member.changed_by.email == "owner@example.invalid"
@@ -145,7 +155,7 @@ def test_mark_left_requires_active_owner(client, samples):
     url = reverse("badges_member_left", args=[member.pk])
     assert b"Mark as left" not in client.get(page).content
     assert client.get(url).status_code == 403
-    assert client.post(url, {"confirm": "1"}).status_code == 403
+    assert client.post(url, {"save": "1"}).status_code == 403
     member.refresh_from_db()
     assert not member.left
 

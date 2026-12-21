@@ -123,16 +123,36 @@ def member_left(request, member_id):
         return no_access(request)
     member = get_object_or_404(Member, pk=member_id)
     back = reverse("badges_member_detail", args=[member_id])
+    key = "badges_member_left"
     if member.left:
         return redirect(back)
-    if request.method == "POST":
-        if "confirm" in request.POST:
-            try:
-                mark_member_left(request.person, member_id)
-            except NotAllowed:
-                return no_access(request)
+    if request.method == "GET":
+        request.session[key] = member_id
+    elif request.session.get(key) != member_id:
         return redirect(back)
-    return render(request, "badges/member_left.html", {"member": member})
+
+    def propose(inputs):
+        return Proposal(
+            title=f"Mark {inputs} as left?",
+            changed=[
+                Row(
+                    inputs,
+                    detail="Hidden from the members list and Record; events are kept.",
+                )
+            ],
+        )
+
+    def apply(proposal):
+        mark_member_left(request.person, member_id)
+        return {"members": 1}
+
+    try:
+        response = confirm_flow(request, propose, apply, key, back=back)
+    except NotAllowed:
+        return no_access(request)
+    if request.method == "POST" and "save" in request.POST:
+        return redirect(back)
+    return response
 
 
 @require_person
