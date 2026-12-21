@@ -27,6 +27,37 @@
   gap: var(--space-3);
 }
 
+.report-extra {
+  margin-block-start: var(--space-3);
+}
+
+.report-extra-heading {
+  background: var(--bg);
+}
+
+.report-programme-image {
+  display: block;
+  width: 100%;
+  max-height: 12rem;
+}
+
+.report-qr-codes {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.report-qr-codes figure {
+  margin: var(--space-2) 0 0;
+  flex: 1;
+}
+
+.report-qr-codes img {
+  width: 5rem;
+  max-width: 100%;
+}
+
 .report-theme {
   position: relative;
   display: flex;

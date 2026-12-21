@@ -123,6 +123,64 @@ def test_parent_report_segments_follow_catalogue_order(client, samples):
     assert ">Confectionery</span>" in express
 
 
+@pytest.mark.parametrize(
+    ("member", "sentences"),
+    [
+        ("AA_00000001", ["two more Themes for your Bronze Award"]),
+        (
+            "BB_00000002",
+            [
+                "one more Theme for your Bronze Award",
+                "three more Themes for your Silver Award",
+            ],
+        ),
+        ("EE_00000005", ["Award achieved!", "two more Themes for your Silver Award"]),
+        ("FF_00000006", ["two more Themes for your Gold Award"]),
+        ("GG_00000007", ["Gold Award Challenge still to do."]),
+    ],
+)
+def test_parent_report_awards(client, samples, member, sentences):
+    sign_in(client, "viewer")
+    content = client.get(f"/members/{member}/report/").content.decode()
+    awards = content.split("<h2>Awards</h2>")[1]
+    for sentence in sentences:
+        assert sentence in awards
+    assert "zero more" not in awards
+
+
+def test_parent_report_gold_achieved(client, samples):
+    Event.objects.create(
+        member_id="GG_00000007",
+        item_id="GAC",
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    sign_in(client, "viewer")
+    content = client.get("/members/GG_00000007/report/").content.decode()
+    gold = content.split("<h3>Gold Award</h3>")[1]
+    assert "Award achieved!" in gold
+    assert "Gold Award Challenge still to do" not in gold
+
+
+def test_parent_report_fixed_sections_follow_themes(client, samples):
+    sign_in(client, "viewer")
+    content = client.get("/members/AA_00000001/report/").content.decode()
+    assert content.index("<h2>Take Action</h2>") < content.index(
+        "<h2>Our programme</h2>"
+    )
+    for filename in ("programme.svg", "find-out-more-qr.svg", "interest-badges-qr.svg"):
+        assert f"/static/{filename}" in content
+    for text in (
+        "Find out more",
+        "Resources for Interest Badges",
+        "What next?",
+        "Awards",
+    ):
+        assert text in content
+    assert "Information about Interest Badges, Skills Builders and UMAs" in content
+    assert "What do I need to do to complete each theme?" not in content
+
+
 def test_parent_report_fixed_query_count_and_inactive_access(
     client, samples, django_assert_num_queries
 ):
