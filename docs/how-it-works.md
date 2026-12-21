@@ -165,11 +165,11 @@ Owners can open a read-only list of withdrawn completions from Record. Each bloc
 
 ### HOW-23 Printing reports
 
-Reports print from the browser: one member's, or every current member's at once, each on **one A4 page** of its own, without menus or buttons. What's printed is the parent report (HOW-24).
+Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
 
 ### HOW-24 The parent report
 
-A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. Links to the report are still to come.
+A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes.
 
 A one-page report for parents, with:
 
