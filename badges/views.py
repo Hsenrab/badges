@@ -216,7 +216,23 @@ def parent_report(request, member_id):
     return render(
         request,
         "badges/parent_report.html",
-        {"report": results[0], "today": timezone.localdate()},
+        {"reports": results, "today": timezone.localdate()},
+    )
+
+
+@require_person
+@require_GET
+def parent_reports(request):
+    try:
+        results = member_outstanding(
+            request.person, Member.objects.filter(left=False).order_by("id")
+        )
+    except NotAllowed:
+        return no_access(request)
+    return render(
+        request,
+        "badges/parent_report.html",
+        {"reports": results, "today": timezone.localdate()},
     )
 
 
