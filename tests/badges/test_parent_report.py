@@ -63,24 +63,31 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
 def test_print_all_reports_in_id_order_and_omits_left_members(
     client, samples, django_assert_num_queries
 ):
-    Member.objects.filter(pk="FF_00000006").update(left=True)
     sign_in(client, "viewer")
 
     with django_assert_num_queries(7):
         response = client.get("/members/print/")
 
     assert response.status_code == 200
-    reports = response.context["reports"]
-    assert [report.member.pk for report in reports] == [
+    ids = [
         "AA_00000001",
         "BB_00000002",
         "CC_00000003",
         "DD_00000004",
         "EE_00000005",
+        "FF_00000006",
         "GG_00000007",
         "HH_00000008",
         "JJ_00000009",
         "KK_00000010",
+    ]
+    assert [report.member.pk for report in response.context["reports"]] == ids
+    assert response.content.count(b'class="parent-report"') == 10
+
+    Member.objects.filter(pk="FF_00000006").update(left=True)
+    response = client.get("/members/print/")
+    assert [report.member.pk for report in response.context["reports"]] == [
+        member_id for member_id in ids if member_id != "FF_00000006"
     ]
     assert response.content.count(b'class="parent-report"') == 9
     assert b"FF_00000006" not in response.content

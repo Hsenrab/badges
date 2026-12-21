@@ -39,6 +39,7 @@ def test_member_list_links_to_progress_for_both_roles(client, samples, role):
     sign_in(client, f"{role}@example.invalid")
     response = client.get(reverse("badges_members"))
     assert response.status_code == 200
+    assert b'href="/members/print/">Print all</a>' in response.content
     assert b'href="/members/CC_00000003/"' in response.content
     assert b'href="/members/CC_00000003/report/">Parent report</a>' in response.content
     response = client.get("/members/CC_00000003/")
