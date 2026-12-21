@@ -157,7 +157,7 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 ### HOW-14 A member's progress
 
-A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Showing progress as it stood on a past date is *(Next)*.
+A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
 ### HOW-23 Printing reports
 
