@@ -15,7 +15,12 @@ from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
-from .members import counting_completions, list_members, withdraw_completions
+from .members import (
+    add_member,
+    counting_completions,
+    list_members,
+    withdraw_completions,
+)
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
 from .outstanding import member_outstanding
@@ -32,14 +37,51 @@ class RecordingForm(forms.Form):
     members = forms.ModelMultipleChoiceField(queryset=Member.objects.filter(left=False))
 
 
+class MemberForm(forms.Form):
+    initials = forms.RegexField(
+        regex=r"\A[A-Za-z]{1,3}\Z",
+        max_length=3,
+        strip=False,
+        error_messages={
+            "invalid": "Enter 1 to 3 letters.",
+            "max_length": "Enter 1 to 3 letters.",
+            "required": "Enter 1 to 3 letters.",
+        },
+    )
+
+
 @require_person
-@require_GET
+@require_http_methods(["GET", "POST"])
 def members(request):
+    if request.method == "POST" and request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    form = MemberForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            member = add_member(request.person, form.cleaned_data["initials"])
+        except NotAllowed:
+            return no_access(request)
+        except ValueError as error:
+            form.add_error("initials", str(error))
+        else:
+            request.session["badges_member_added_notice"] = f"Added {member.id}."
+            return redirect("badges_members")
     try:
         contents = list_members(request.person)
     except NotAllowed:
         return no_access(request)
-    return render(request, "badges/members.html", {"members": contents})
+    return render(
+        request,
+        "badges/members.html",
+        {
+            "members": contents,
+            "form": form,
+            "can_add_member": request.person.level == Person.Level.OWNER,
+            "member_added_notice": request.session.pop(
+                "badges_member_added_notice", None
+            ),
+        },
+    )
 
 
 @require_person

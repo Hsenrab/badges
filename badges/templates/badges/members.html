@@ -2,6 +2,16 @@
 {% block title %}Members{% endblock %}
 {% block content %}
   <h1>Members</h1>
+  {% if can_add_member %}
+    {% if member_added_notice %}<p role="status">{{ member_added_notice }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="{{ form.initials.id_for_label }}">Initials</label>
+      {{ form.initials }}
+      {{ form.initials.errors }}
+      <button type="submit">Add member</button>
+    </form>
+  {% endif %}
   <ul>
     {% for member in members %}
       <li><a href="{% url 'badges_member_detail' member.id %}">{{ member.id }}</a> — {{ member.completion_count }} completions; latest: {{ member.latest_completion_date|date:"Y-m-d"|default:"—" }}</li>

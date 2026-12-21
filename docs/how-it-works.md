@@ -28,7 +28,7 @@ A member is known only by an ID made of their initials, an underscore and an 8-c
 
 ### HOW-21 Members joining and leaving
 
-Adding a member needs only their initials; the app adds the random code. A member who leaves is marked as **left**: they're hidden from lists and from recording, and all their events are kept.
+An Owner adds a member by entering 1 to 3 letters for her initials; they're saved in capitals, and anything else is refused. The app adds a unique random 8-character code to make her ID. A new member appears in the members list and on Record. A member who leaves is marked as **left**: they're hidden from lists and from recording, and all their events are kept.
 
 ---
 

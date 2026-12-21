@@ -111,6 +111,44 @@ def test_members_page_shows_sample_counts_and_latest_dates(client, owner):
     assert client.get("/members/").status_code == 200
 
 
+def test_owner_can_add_member_and_new_member_appears_on_record(client, owner):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    Item.objects.create(id="TEST_UMA", name="Test UMA", kind_id="UMA")
+
+    response = client.post("/members/", {"initials": "av"}, follow=True)
+
+    assert response.status_code == 200
+    assert b"Added AV_" in response.content
+    member = Member.objects.get(pk__startswith="AV_")
+    assert member.created_by == member.changed_by == owner
+    assert member.id.encode() in response.content
+
+    response = client.get("/record/", {"item": "TEST_UMA"})
+
+    assert response.status_code == 200
+    assert f'value="{member.id}"'.encode() in response.content
+
+
+@pytest.mark.parametrize("initials", ["A1", "ABCD", "Ä"])
+def test_add_member_page_shows_clear_validation_error(client, initials):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+
+    response = client.post("/members/", {"initials": initials})
+
+    assert response.status_code == 200
+    assert b"Enter 1 to 3 letters." in response.content
+    assert not Member.objects.exists()
+
+
+def test_view_only_cannot_add_member_from_page(client):
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+
+    response = client.post("/members/", {"initials": "AV"})
+
+    assert response.status_code == 403
+    assert not Member.objects.exists()
+
+
 def test_owner_can_import_all_files_on_page_and_repeat(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     names = (*CATALOGUE_FILES, MEMBERS, COMPLETIONS)
