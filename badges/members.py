@@ -38,6 +38,21 @@ def withdraw_completions(person, member_id, event_ids):
             event.save()
 
 
+@action(kind="read", level="owner")
+def list_withdrawals(person):
+    """List withdrawn completions, newest withdrawal first."""
+    return (
+        Event.objects.filter(
+            type_id="WITHDRAWN",
+            withdraws__type_id="COMPLETED",
+            withdraws__member_id=F("member_id"),
+            withdraws__item_id=F("item_id"),
+        )
+        .select_related("member", "item", "item__parent", "withdraws", "changed_by")
+        .order_by("-date", "-pk")
+    )
+
+
 @action(kind="read", level="view")
 def list_members(person):
     """List current members and their counted completions."""

@@ -15,7 +15,12 @@ from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
-from .members import counting_completions, list_members, withdraw_completions
+from .members import (
+    counting_completions,
+    list_members,
+    list_withdrawals,
+    withdraw_completions,
+)
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
 from .outstanding import member_outstanding
@@ -40,6 +45,16 @@ def members(request):
     except NotAllowed:
         return no_access(request)
     return render(request, "badges/members.html", {"members": contents})
+
+
+@require_person
+@require_GET
+def withdrawals(request):
+    try:
+        contents = list_withdrawals(request.person)
+    except NotAllowed:
+        return no_access(request)
+    return render(request, "badges/withdrawals.html", {"withdrawals": contents})
 
 
 @require_person

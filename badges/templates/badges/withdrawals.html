@@ -1,0 +1,17 @@
+{% extends "shared/base.html" %}
+{% block title %}Withdrawn completions{% endblock %}
+{% block content %}
+  <h1>Withdrawn completions</h1>
+  <ul>
+    {% for withdrawal in withdrawals %}
+      <li>
+        <a href="{% url 'badges_member_detail' withdrawal.member.id %}">{{ withdrawal.member.id }}</a> —
+        {% if withdrawal.item.parent %}{{ withdrawal.item.parent }}{% if withdrawal.item.parent.stage %} — Stage {{ withdrawal.item.parent.stage }}{% endif %}: {% endif %}{{ withdrawal.item }};
+        completed {{ withdrawal.withdraws.date|date:"Y-m-d" }};
+        withdrawn {{ withdrawal.date|date:"Y-m-d" }} by {{ withdrawal.changed_by.email|default:"Unknown" }}
+      </li>
+    {% empty %}
+      <li>No withdrawn completions</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
