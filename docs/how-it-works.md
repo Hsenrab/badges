@@ -28,7 +28,7 @@ A member is known only by an ID made of their initials, an underscore and an 8-c
 
 ### HOW-21 Members joining and leaving
 
-Adding a member needs only their initials; the app adds the random code. A member who leaves is marked as **left**: they're hidden from lists and from recording, and all their events are kept.
+An Owner adds a member by entering 1 to 3 letters for her initials; they're saved in capitals, and anything else is refused. The app adds a unique random 8-character code to make her ID. A new member appears in the members list and on Record. A member who leaves is marked as **left**: they're hidden from lists and from recording, and all their events are kept.
 
 ---
 
@@ -157,7 +157,7 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 ### HOW-14 A member's progress
 
-A list shows every current member, their number of counted completions and the date of their latest counted completion (YYYY-MM-DD); members with no completions show 0 and —. Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
+A list shows every current member, their number of counted completions and the date of their latest counted completion (for example 08 Dec 26). Members with no completions show "No completions yet". Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). After adding a member, the confirmation links to her progress page. Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
 ### HOW-28 Withdrawn completions
 
@@ -169,18 +169,19 @@ Reports print from the browser: one member's, or every current member's at once,
 
 ### HOW-24 The parent report
 
-A one-page report for parents, laid out like my paper version (`example-parent-report.png`). From top to bottom:
+A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. Links to the report are still to come.
+
+A one-page report for parents, with:
 
 | Section | Shows |
 |---|---|
 | **Title** | "Programme Record", the member ID and the month printed, e.g. `Programme Record AV_21EE83B6 Dec-26` |
-| **Progress grid** | The six themes in their colours, each with three columns: Interest Badges, Skills Builders, UMA minutes (240 needed). A **filled** cell means complete; a **lightly shaded** cell shows parts done, e.g. `1/3`, for an Interest Badge or Skills Builder that's started; UMA minutes are a number with a bar towards 240 (can go over, e.g. 255) |
+| **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left (HOW-13), expanded when printed |
 | **Our programme** | Girlguiding's programme graphic, with two QR codes: "Find out more" and "Resources for Interest Badges" |
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
-| **What do I need to do to complete each theme?** | Per theme, either "Theme Completed!" or a list: "finish my Interest Badge" (if one's started) or "earn an Interest Badge"; "finish my Skills Builder" or "earn a Skills Builder"; "N more minutes of UMAs" (HOW-13) |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
-- The graphic, QR links and "What next?" text are the **same on every report**. They're kept as an image, two links and a short text file in the app, so I can change them without changing the code.
+- The graphic, QR codes and "What next?" text are the **same on every report**. Placeholders are in `badges/static/programme.svg`, `badges/static/find-out-more-qr.svg`, `badges/static/interest-badges-qr.svg` and `badges/templates/badges/what_next.html`; replace those files with the real content when it is ready.
 - Badges outside the programme (HOW-17, *next*) won't be on the parent report.
 
 ### HOW-15 Unit reports *(next)*

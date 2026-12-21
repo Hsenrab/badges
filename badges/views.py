@@ -16,6 +16,7 @@ from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
 from .members import (
+    add_member,
     counting_completions,
     list_members,
     list_withdrawals,
@@ -37,14 +38,50 @@ class RecordingForm(forms.Form):
     members = forms.ModelMultipleChoiceField(queryset=Member.objects.filter(left=False))
 
 
+class MemberForm(forms.Form):
+    initials = forms.RegexField(
+        regex=r"\A[A-Za-z]{1,3}\Z",
+        strip=False,
+        widget=forms.TextInput(
+            attrs={"autocapitalize": "characters", "aria-describedby": "initials-hint"}
+        ),
+        error_messages={
+            "invalid": "Enter 1 to 3 letters.",
+            "required": "Enter 1 to 3 letters.",
+        },
+    )
+
+
 @require_person
-@require_GET
+@require_http_methods(["GET", "POST"])
 def members(request):
+    if request.method == "POST" and request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    form = MemberForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            member = add_member(request.person, form.cleaned_data["initials"])
+        except NotAllowed:
+            return no_access(request)
+        except ValueError as error:
+            form.add_error("initials", str(error))
+        else:
+            request.session["badges_added_member_id"] = member.id
+            return redirect("badges_members")
     try:
         contents = list_members(request.person)
     except NotAllowed:
         return no_access(request)
-    return render(request, "badges/members.html", {"members": contents})
+    return render(
+        request,
+        "badges/members.html",
+        {
+            "members": contents,
+            "form": form,
+            "can_add_member": request.person.level == Person.Level.OWNER,
+            "added_member_id": request.session.pop("badges_added_member_id", None),
+        },
+    )
 
 
 @require_person
@@ -174,6 +211,24 @@ def withdraw(request, member_id):
         }
         return redirect(back)
     return response
+
+
+@require_person
+@require_GET
+def parent_report(request, member_id):
+    try:
+        results = member_outstanding(
+            request.person, Member.objects.filter(pk=member_id)
+        )
+    except NotAllowed:
+        return no_access(request)
+    if not results:
+        raise Http404
+    return render(
+        request,
+        "badges/parent_report.html",
+        {"report": results[0], "today": timezone.localdate()},
+    )
 
 
 @require_person

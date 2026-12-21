@@ -1,0 +1,47 @@
+{% extends "shared/base.html" %}
+{% load static %}
+{% block title %}Programme Record {{ report.member.id }}{% endblock %}
+{% block content %}
+  <h1 class="report-title">Programme Record {{ report.member.id }} {{ today|date:"M-y" }}</h1>
+  <div class="report-grid">
+    {% for theme in report.themes %}
+      {% include "badges/report_theme_card.html" %}
+    {% endfor %}
+  </div>
+  <div class="report-grid report-extra">
+    <section class="report-theme report-extra-card">
+      <header class="report-band report-extra-heading"><h2>Our programme</h2></header>
+      <div class="report-content">
+        <img class="report-programme-image" src="{% static 'programme.svg' %}" alt="Programme graphic placeholder">
+        <div class="report-qr-codes">
+          <figure>
+            <img src="{% static 'find-out-more-qr.svg' %}" alt="Find out more QR code placeholder">
+            <figcaption>Find out more</figcaption>
+          </figure>
+          <figure>
+            <img src="{% static 'interest-badges-qr.svg' %}" alt="Resources for Interest Badges QR code placeholder">
+            <figcaption>Resources for Interest Badges</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section class="report-theme report-extra-card">
+      <header class="report-band report-extra-heading"><h2>What next?</h2></header>
+      <div class="report-content">{% include "badges/what_next.html" %}</div>
+    </section>
+    <section class="report-theme report-extra-card">
+      <header class="report-band report-extra-heading"><h2>Awards</h2></header>
+      <div class="report-content">
+        {% for award in report.awards %}
+          <h3>{{ award.name }} Award</h3>
+          {% if award.achieved %}
+            <p>Award achieved!</p>
+          {% else %}
+            {% if award.themes_needed %}<p>You need to complete {{ award.themes_needed_words }} more Theme{{ award.themes_needed|pluralize }} for your {{ award.name }} Award</p>{% endif %}
+            {% if award.challenge_needed %}<p>Gold Award Challenge still to do.</p>{% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

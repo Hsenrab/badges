@@ -48,7 +48,7 @@ def calculate_progress(person):
 
 def test_sample_progress_for_all_members(samples, django_assert_num_queries):
     viewer = Person.objects.get(email="viewer@example.invalid")
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         progress = calculate_progress(viewer)
 
     assert len(progress) == 10

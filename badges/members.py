@@ -1,4 +1,6 @@
-from django.db import transaction
+import secrets
+
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max
 from django.utils import timezone
 
@@ -6,6 +8,32 @@ from shared.actions import action
 from shared.records import stamp
 
 from .models import Event, Member
+
+
+@action(kind="change", level="owner")
+def add_member(person, initials):
+    """Add a member using their initials."""
+    if (
+        not isinstance(initials, str)
+        or not 1 <= len(initials) <= 3
+        or not initials.isascii()
+        or not initials.isalpha()
+    ):
+        raise ValueError("Initials must be 1 to 3 letters.")
+
+    initials = initials.upper()
+    while True:
+        member_id = f"{initials}_{secrets.token_hex(4).upper()}"
+        try:
+            with transaction.atomic():
+                member = Member(id=None)
+                stamp(member, person)
+                member.id = member_id
+                member.save(force_insert=True)
+            return member
+        except IntegrityError:
+            if not Member.objects.filter(pk=member_id).exists():
+                raise
 
 
 @action(kind="read", level="view")

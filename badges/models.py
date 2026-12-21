@@ -54,8 +54,8 @@ class Rule(models.Model):
 class Member(Recorded):
     id = models.CharField(
         primary_key=True,
-        max_length=11,
-        validators=[RegexValidator(r"\A[A-Z]{2}_[A-Z0-9]{8}\Z")],
+        max_length=12,
+        validators=[RegexValidator(r"\A[A-Z]{1,3}_[A-Z0-9]{8}\Z")],
     )
     left = models.BooleanField(default=False)
 

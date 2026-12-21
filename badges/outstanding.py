@@ -1,11 +1,8 @@
-from collections import defaultdict
 from dataclasses import dataclass
-
-from django.db.models import F
 
 from shared.actions import action
 
-from .models import Event, Item, Member
+from .models import Item, Member
 from .progress import BadgeProgress, ThemeProgress, member_progress
 
 
@@ -21,6 +18,10 @@ class ThemeOutstanding:
     progress: ThemeProgress
     requirements: list[str]
     badges: list[BadgeOutstanding]
+
+    @property
+    def count(self):
+        return len(self.requirements) + len(self.badges)
 
 
 @dataclass
@@ -55,34 +56,6 @@ def _requirements(theme):
 def member_outstanding(person, members):
     """Describe outstanding theme requirements and badge parts for the given members."""
     progress = member_progress(person, members)
-    badge_ids = {
-        badge.item.pk
-        for result in progress
-        for theme in result.themes
-        for badge in theme.interest_badges + theme.skills_builders
-        if not badge.complete
-    }
-    parts = defaultdict(list)
-    for part in Item.objects.filter(parent_id__in=badge_ids).order_by(
-        "sort_order", "id"
-    ):
-        parts[part.parent_id].append(part)
-
-    withdrawn = Event.objects.filter(
-        type_id="WITHDRAWN",
-        withdraws__type_id="COMPLETED",
-        withdraws__member_id=F("member_id"),
-        withdraws__item_id=F("item_id"),
-    ).values("withdraws_id")
-    completed = set(
-        Event.objects.filter(
-            member_id__in=[result.member.pk for result in progress],
-            type_id="COMPLETED",
-            item__parent_id__in=badge_ids,
-        )
-        .exclude(pk__in=withdrawn)
-        .values_list("member_id", "item_id")
-    )
     results = []
     for result in progress:
         themes = []
@@ -91,12 +64,7 @@ def member_outstanding(person, members):
             for badge in theme.interest_badges + theme.skills_builders:
                 if badge.complete:
                     continue
-                remaining = [
-                    part
-                    for part in parts[badge.item.pk]
-                    if (result.member.pk, part.pk) not in completed
-                    and part.kind_id == f"{badge.item.kind_id}P"
-                ]
+                remaining = [part.item for part in badge.parts if not part.done]
                 message = ", ".join(str(part) for part in remaining)
                 needed = badge.needed - badge.done
                 if len(remaining) > needed:
