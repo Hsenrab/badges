@@ -127,29 +127,36 @@ def member_left(request, member_id):
     if member.left:
         return redirect(back)
     if request.method == "GET":
-        request.session[key] = member_id
-    elif request.session.get(key) != member_id:
+        request.session[key] = {
+            "member": member_id,
+            "changed_at": member.changed_at.isoformat() if member.changed_at else "",
+        }
+    inputs = request.session.get(key)
+    if not isinstance(inputs, dict) or inputs.get("member") != member_id:
         return redirect(back)
 
+    proposal = None
+
     def propose(inputs):
-        return Proposal(
-            title=f"Mark {inputs} as left?",
-            changed=[
-                Row(
-                    inputs,
-                    detail="Hidden from the members list and Record; events are kept.",
-                )
-            ],
-        )
+        nonlocal proposal
+        proposal = Proposal(title=f"Remove {inputs['member']}?")
+        return proposal
 
     def apply(proposal):
-        mark_member_left(request.person, member_id)
+        mark_member_left(request.person, member_id, inputs["changed_at"])
         return {"members": 1}
 
     try:
         response = confirm_flow(request, propose, apply, key, back=back)
     except NotAllowed:
         return no_access(request)
+    except ValueError:
+        request.session.pop(key, None)
+        return redirect(back)
+    if request.method == "GET":
+        return render(
+            request, "badges/remove_member_confirm.html", {"proposal": proposal}
+        )
     if request.method == "POST" and "save" in request.POST:
         return redirect(back)
     return response

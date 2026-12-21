@@ -37,10 +37,16 @@ def add_member(person, initials):
 
 
 @action(kind="change", level="owner")
-def mark_member_left(person, member_id):
+def mark_member_left(person, member_id, expected_changed_at=None):
     """Mark a member as left without changing their events."""
     with transaction.atomic():
         member = Member.objects.select_for_update().get(pk=member_id)
+        if (
+            expected_changed_at is not None
+            and (member.changed_at.isoformat() if member.changed_at else "")
+            != expected_changed_at
+        ):
+            raise ValueError("Member changed since confirmation.")
         if not member.left:
             member.left = True
             stamp(member, person)

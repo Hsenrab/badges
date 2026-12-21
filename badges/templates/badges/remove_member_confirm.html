@@ -1,0 +1,13 @@
+{% extends "shared/base.html" %}
+{% comment %}Replace with the starter's simple confirm page when UI 9 is available.{% endcomment %}
+{% block title %}{{ proposal.title }}{% endblock %}
+{% block content %}
+  <h1>{{ proposal.title }}</h1>
+  <p>She'll be hidden from the members list, Record and Print all.<br>
+    Her badges and records are kept, and this page still opens.</p>
+  <form method="post" class="remove-confirm-actions">
+    {% csrf_token %}
+    <button type="submit" name="save" value="1" class="remove-confirm-primary">Remove member</button>
+    <button type="submit" name="cancel" value="1">Cancel</button>
+  </form>
+{% endblock %}
