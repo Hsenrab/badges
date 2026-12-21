@@ -10,8 +10,10 @@
 }
 
 .record-member input {
-  inline-size: var(--tap);
-  block-size: var(--tap);
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  min-inline-size: 0;
+  min-block-size: 0;
   flex: none;
 }
 
@@ -95,4 +97,115 @@
     position: sticky;
     bottom: 0;
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.record-filters,
+.record-selects,
+.record-filter-actions,
+.record-types {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.record-filters {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.record-filters #search {
+  flex: 999 1 13rem;
+  min-inline-size: 0;
+}
+
+.record-selects {
+  flex: 1 1 26rem;
+  min-inline-size: 0;
+}
+
+.record-selects select {
+  min-inline-size: 0;
+  flex: 1 1 0;
+}
+
+.record-selects #minutes {
+  flex: 0 0 8rem;
+}
+
+.record-filter-actions {
+  flex: 1 1 17rem;
+  justify-content: space-between;
+}
+
+.record-type {
+  position: relative;
+}
+
+.record-type input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.record-type span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap);
+  padding-inline: var(--space-3);
+  border: var(--line) solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.record-type input:checked + span {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+.record-type input:focus-visible + span {
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: var(--space-1);
+}
+
+.record-filter-summary {
+  margin-block: var(--space-2);
+}
+
+.record-list {
+  max-block-size: calc(6 * var(--tap));
+  overflow-y: auto;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius);
+  margin-block-end: var(--space-3);
+}
+
+.record-list .record-member {
+  padding: var(--space-2) var(--space-3);
+}
+
+.record-list .record-member + .record-member {
+  border-block-start: var(--line) solid var(--border);
+}
+
+.record-list p {
+  padding: var(--space-3);
+}
+
+.record-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
 }

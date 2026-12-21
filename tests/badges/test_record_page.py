@@ -65,11 +65,12 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     )
     assert [choice.pk for choice in response.context["items"]] == [item.pk]
     assert response.context["item_count"] == 1
-    assert b"1 activity" in response.content
+    assert (
+        f"Showing 1 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
     assert f"TA \u2014 {item.minutes} minutes".encode() in response.content
-    picker = response.content.split(b'<form method="get">', 1)[1].split(b"</form>", 1)[
-        0
-    ]
+    picker = response.content.split(b'<form method="get"', 1)[1].split(b"</form>", 1)[0]
     assert b"csrfmiddlewaretoken" not in picker
     response = client.get("/record/", {"item": item.pk})
     assert response.context["form"]["date"].value() == timezone.localdate()
@@ -84,11 +85,142 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     response = client.get("/record/", {"theme": "KM", "search": "game of no noise"})
     assert not response.context["items"]
     assert response.context["item_count"] == 0
-    assert b"0 activities" in response.content
+    assert (
+        f"Showing 0 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
     assert b"No activities match." in response.content
     response = client.get("/record/", {"search": "backwoods cooking"})
     part = next(item for item in response.context["items"] if item.kind_id == "IBP")
     assert part.parent.theme_id.encode() in response.content
+
+
+def test_type_time_theme_and_name_filters_work_together(client, samples):
+    sign_in(client, "owner")
+    Item.objects.create(
+        id="SHORT_TA", name="Meeting short", kind_id="UMA", theme_id="TA", minutes=15
+    )
+    Item.objects.create(
+        id="LONG_TA", name="Meeting long", kind_id="UMA", theme_id="TA", minutes=16
+    )
+    Item.objects.create(
+        id="SHORT_KM", name="Meeting other", kind_id="UMA", theme_id="KM", minutes=15
+    )
+    Item.objects.create(id="TIMED_PART", name="Meeting part", kind_id="SBP", minutes=15)
+    Item.objects.create(id="UNTIMED_PART", name="Meeting part", kind_id="IBP")
+
+    response = client.get("/record/", {"search": "Meeting"})
+    assert {item.pk for item in response.context["items"]} >= {
+        "SHORT_TA",
+        "LONG_TA",
+        "SHORT_KM",
+        "TIMED_PART",
+        "UNTIMED_PART",
+    }
+    assert b"Only activities with a time are shown" not in response.content
+    response = client.get("/record/", {"search": "Meeting", "kind": ["SBP", "IBP"]})
+    assert {item.pk for item in response.context["items"]} == {
+        "TIMED_PART",
+        "UNTIMED_PART",
+    }
+    response = client.get("/record/", {"search": "Meeting", "minutes": "15"})
+    assert {item.pk for item in response.context["items"]} == {
+        "SHORT_TA",
+        "SHORT_KM",
+        "TIMED_PART",
+    }
+    assert b"Only activities with a time are shown" in response.content
+    response = client.get(
+        "/record/", {"theme": "TA", "kind": "UMA", "minutes": "15", "search": "Meeting"}
+    )
+    assert [item.pk for item in response.context["items"]] == ["SHORT_TA"]
+    assert response.context["item_count"] == 1
+    assert (
+        f"Showing 1 of {response.context['total_item_count']}".encode()
+        in response.content
+    )
+    assert b"Take Action, UMA, up to 15 minutes" in response.content
+
+
+@pytest.mark.parametrize("minutes", ["15", "30", "60"])
+def test_time_filter_is_inclusive(client, samples, minutes):
+    sign_in(client, "owner")
+    Item.objects.create(
+        id="BOUNDARY", name="Boundary", kind_id="UMA", minutes=int(minutes)
+    )
+    Item.objects.create(
+        id="OVER", name="Boundary", kind_id="UMA", minutes=int(minutes) + 1
+    )
+    response = client.get("/record/", {"search": "Boundary", "minutes": minutes})
+    assert [item.pk for item in response.context["items"]] == ["BOUNDARY"]
+    assert f'<option value="{minutes}" selected>'.encode() in response.content
+
+
+def test_filters_and_hidden_selection_survive_picker_and_invalid_save(client, samples):
+    sign_in(client, "owner")
+    selected = "UMA_TA_A_GAME_OF_NO_NOISE"
+    params = {
+        "theme": "KM",
+        "search": "camp",
+        "kind": ["SBP", "IBP"],
+        "minutes": "30",
+        "item": selected,
+    }
+    response = client.get("/record/", {**params, "change": "1"})
+    assert response.context["selected_ids"] == {selected}
+    assert (
+        f'<input type="hidden" name="item" value="{selected}">'.encode()
+        in response.content
+    )
+    for kind, label in (("SBP", "Skills Builder"), ("IBP", "Interest Badge")):
+        assert (
+            f'name="kind" value="{kind}" aria-label="{label}" checked'.encode()
+            in response.content
+        )
+    assert response.context["applied_filters"] == [
+        "Search: camp",
+        "Know Myself",
+        "SB",
+        "IB",
+        "up to 30 minutes",
+    ]
+    assert f'href="?change=1&amp;item={selected}"'.encode() in response.content
+    cleared = client.get("/record/", {"change": "1", "item": selected})
+    assert cleared.context["selected_ids"] == {selected}
+    assert not cleared.context["applied_filters"]
+    assert cleared.context["item_count"] == cleared.context["total_item_count"]
+    response = client.get("/record/", params)
+    for name, value in (
+        ("theme", "KM"),
+        ("search", "camp"),
+        ("minutes", "30"),
+        ("kind", "SBP"),
+        ("kind", "IBP"),
+    ):
+        assert (
+            f'<input type="hidden" name="{name}" value="{value}">'.encode()
+            in response.content
+        )
+    response = client.post("/record/", {**params, "date": "invalid"})
+    assert response.context["selected_ids"] == {selected}
+    assert response.context["kinds"] == ["SBP", "IBP"]
+    assert response.context["minutes"] == "30"
+    response = client.get("/record/", {**params, "change": "1", "remove": selected})
+    assert not response.context["selected_ids"]
+    assert response.context["kinds"] == ["SBP", "IBP"]
+    assert response.context["minutes"] == "30"
+
+
+def test_filter_choices_do_not_add_queries(client, samples):
+    sign_in(client, "owner")
+    with CaptureQueriesContext(connection) as unfiltered:
+        client.get("/record/")
+    with CaptureQueriesContext(connection) as filtered:
+        client.get(
+            "/record/",
+            {"theme": "TA", "search": "game", "kind": ["UMA", "SBP"], "minutes": "15"},
+        )
+    assert len(unfiltered) == len(filtered)
 
 
 def test_save_three_members_feedback_and_progress(client, samples):
