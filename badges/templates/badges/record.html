@@ -2,6 +2,7 @@
 {% block title %}Record{% endblock %}
 {% block content %}
   <h1>Record activities</h1>
+  <p><a href="{% url 'badges_withdrawals' %}">Withdrawn completions</a></p>
   {% if result %}
     <div role="status">
       <p>Recorded {{ result.count }} completion{{ result.count|pluralize }}.</p>

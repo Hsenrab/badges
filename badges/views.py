@@ -19,6 +19,7 @@ from .members import (
     add_member,
     counting_completions,
     list_members,
+    list_withdrawals,
     withdraw_completions,
 )
 from .members_import import ImportRow, apply_members_import, propose_members_import
@@ -81,6 +82,16 @@ def members(request):
             "added_member_id": request.session.pop("badges_added_member_id", None),
         },
     )
+
+
+@require_person
+@require_GET
+def withdrawals(request):
+    try:
+        contents = list_withdrawals(request.person)
+    except NotAllowed:
+        return no_access(request)
+    return render(request, "badges/withdrawals.html", {"withdrawals": contents})
 
 
 @require_person

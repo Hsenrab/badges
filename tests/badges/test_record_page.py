@@ -37,11 +37,16 @@ def sign_in(client, role):
 def test_record_access_and_navigation(client, samples):
     sign_in(client, "viewer")
     assert b'href="/record/"' not in client.get("/").content
+    assert b'href="/withdrawals/"' not in client.get("/").content
     assert client.get("/record/").status_code == 403
     assert client.post("/record/", {}).status_code == 403
     sign_in(client, "owner")
     assert b'href="/record/"' in client.get("/").content
-    assert client.get("/record/").status_code == 200
+    assert b'href="/withdrawals/"' not in client.get("/").content
+    response = client.get("/record/")
+    assert response.status_code == 200
+    assert b'href="/withdrawals/"' in response.content
+    assert b'href="/withdrawals/"' not in client.get("/members/AA_00000001/").content
 
 
 def test_filter_selection_and_counting_completion_marks(client, samples):
