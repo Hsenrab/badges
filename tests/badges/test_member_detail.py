@@ -111,7 +111,7 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
 
     active_page = client.get(page).content.decode()
     assert "removed-page" not in active_page
-    assert active_page.index("<h2>Awards</h2>") < active_page.index("Remove member…")
+    assert active_page.rindex("</section>") < active_page.index("Remove member…")
     assert client.post(url, {"save": "1"}).url == page
     response = client.get(url)
     assert "badges/remove_member_confirm.html" in [
@@ -126,7 +126,8 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
     assert "Her badges and records are kept, and this page still opens." in html
     assert ">Remove member</button>" in html
     assert ">Cancel</button>" in html
-    assert all(text not in html for text in ("0 new", "1 changed", "skipped", ">Save<"))
+    main = html.split("<main>")[1].split("</main>")[0]
+    assert all(text not in main for text in ("new", "changed", "skipped", ">Save<"))
     member.refresh_from_db()
     assert not member.left
     assert client.post(url, {"cancel": "1"}).url == page
