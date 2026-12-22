@@ -1,0 +1,18 @@
+<h3>Still to do</h3>
+{% include "badges/report_outstanding.html" %}
+<h3>UMA minutes</h3>
+{% include "shared/patterns/bar.html" with done=theme.progress.uma_minutes needed=theme.progress.uma_needed unit="min" show_percent=False only %}
+<h3>Skills Builders</h3>
+{% for badge in theme.progress.skills_builders %}
+  <div role="img" aria-label="{{ badge.item.name }}{% if badge.item.stage %} — Stage {{ badge.item.stage }}{% endif %}: {{ badge.done }} of {{ badge.needed }} done">
+    <div>{{ badge.item.name }}{% if badge.item.stage %} — Stage {{ badge.item.stage }}{% endif %}</div>
+    <div aria-hidden="true">{% include "shared/patterns/bar.html" with done=badge.done needed=badge.needed show_percent=False only %}</div>
+  </div>
+{% empty %}<p>None started.</p>{% endfor %}
+<h3>Interest Badges</h3>
+{% for badge in theme.progress.interest_badges %}
+  <div role="img" aria-label="{{ badge.item.name }}: {{ badge.done }} of {{ badge.needed }} done">
+    <div>{{ badge.item.name }}</div>
+    <div aria-hidden="true">{% include "shared/patterns/bar.html" with done=badge.done needed=badge.needed show_percent=False only %}</div>
+  </div>
+{% empty %}<p>None started.</p>{% endfor %}

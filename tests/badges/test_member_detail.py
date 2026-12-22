@@ -61,20 +61,21 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
         "TA",
     ]
     content = response.content.decode()
-    assert "280/240" in content
-    assert "3/4 (in progress)" in content
-    assert "3/3 (complete)" in content
-    assert "Theme not complete" in content
+    assert "280\u2009/\u2009240 min" in content
+    assert "3\u2009/\u20094" in content
+    assert "3\u2009/\u20093" in content
+    assert "In progress" in content
     assert "finish my Skills Builder" in content
     assert "1 more part, choose from: Tailor Made, Team Effort" in content
     assert "Bronze:" in content and "2 more themes" in content
     assert "Gold Award Challenge still to do" in content
 
     content = client.get("/members/KK_00000010/").content.decode()
-    assert "5/4 (complete)" in content
+    assert "5\u2009/\u20094" in content
+    assert "+1</span>" in content
     content = client.get("/members/EE_00000005/").content.decode()
     assert "Theme Completed!" in content
-    assert "Award achieved!" in content
+    assert "Bronze ✓ achieved" in content
 
 
 def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
@@ -82,9 +83,41 @@ def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
     response = client.get("/members/FF_00000006/")
     assert response.status_code == 200
     content = response.content.decode()
-    assert "Silver: Award achieved!" in " ".join(content.split())
-    express_myself = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
-    assert "445/240" in express_myself
+    assert "Silver ✓ achieved" in content
+    express_myself = content.split('style="--card-colour: #ff66cc"')[1].split(
+        "</article>"
+    )[0]
+    assert "445\u2009/\u2009240 min" in express_myself
+
+
+def test_progress_cards_use_shared_grid_status_and_bars(client, samples):
+    sign_in(client, "viewer@example.invalid")
+    response = client.get("/members/DD_00000004/")
+    content = response.content.decode()
+    assert "badges/report_grid.html" in [
+        template.name for template in response.templates
+    ]
+    cards = content.split('<article class="card"')
+    assert len(cards) == 8
+    assert "<h2>Summary</h2>" in cards[1]
+    colours = ["#00b0f0", "#92d050", "#9966ff", "#ff66cc", "#ffb7ff", "#ff9933"]
+    for card, colour in zip(cards[2:], colours, strict=True):
+        assert f'style="--card-colour: {colour}"' in card
+    adventures = cards[3]
+    assert "In progress" in adventures and "<details>" not in adventures
+    assert adventures.index("Still to do") < adventures.index("UMA minutes")
+    assert adventures.index("UMA minutes") < adventures.index("Skills Builders")
+    assert adventures.index("Skills Builders") < adventures.index("Interest Badges")
+    assert "130\u2009/\u2009240 min" in adventures
+    assert 'aria-label="Backwoods Cooking: 2 of 3 done"' in adventures
+    assert 'class="bar__segments"' in adventures
+    assert "Not started" in cards[2]
+
+    content = client.get("/members/GG_00000007/").content.decode()
+    cards = content.split('<article class="card"')[2:]
+    assert len(cards) == 6
+    assert all("<details>" in card and "<details open" not in card for card in cards)
+    assert all("status--complete" in card for card in cards)
 
 
 def test_left_member_is_hidden_from_list_but_progress_remains_accessible(
@@ -201,11 +234,9 @@ def test_gold_award_challenge_and_fixed_query_count(
         client.get("/members/CC_00000003/")
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
-    awards = (
-        response.content.decode().split("<h2>Awards</h2>")[1].split("</section>")[0]
-    )
-    assert "0 more themes<br>Gold Award Challenge still to do" in awards
-    assert ";" not in awards
+    awards = response.content.decode().split("<h3>Awards</h3>")[1].split("</ul>")[0]
+    assert "Gold: Gold Award Challenge still to do" in awards
+    assert "0 more themes" not in awards
     Event.objects.create(
         member=Member.objects.get(pk="GG_00000007"),
         item_id="GAC",
@@ -215,7 +246,7 @@ def test_gold_award_challenge_and_fixed_query_count(
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
     assert b"Gold Award Challenge still to do" not in response.content
-    assert response.content.count(b"Award achieved!") == 3
+    assert response.content.decode().count("✓ achieved") == 3
 
 
 def test_unknown_member_and_inactive_person(client, samples):

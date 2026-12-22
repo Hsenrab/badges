@@ -95,6 +95,10 @@ main:has(.removed-page) {
   text-align: center;
 }
 
+.progress-summary {
+  margin-block-end: var(--card-gap);
+}
+
 .report-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -268,7 +272,7 @@ main:has(.removed-page) {
 }
 
 @media print {
-  body:has(.report-grid) .site-header {
+  body:has(.parent-report) .site-header {
     display: none;
   }
 
@@ -276,7 +280,7 @@ main:has(.removed-page) {
     break-before: page;
   }
 
-  main:has(.report-grid) {
+  main:has(.parent-report) {
     width: 100%;
     max-width: none;
     margin: 0;

@@ -6,6 +6,46 @@
   <h1>{{ report.member.id }} progress</h1>
   <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
+  <div class="cards-container progress-summary">
+    <div class="cards">
+      <article class="card">
+        <header class="card__heading"><h2>Summary</h2></header>
+        {% include "badges/report_grid.html" %}
+        <h3>Awards</h3>
+        <ul>
+          {% for award in report.awards %}
+            <li>{{ award.name }}{% if award.achieved %} ✓ achieved{% else %}:{% if award.themes_needed %} {{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% endif %}{% if award.challenge_needed %}{% if award.themes_needed %}; {% else %} {% endif %}Gold Award Challenge still to do{% endif %}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </div>
+  </div>
+  <div class="cards-container">
+    <div class="cards">
+      {% for theme in report.themes %}
+        <article class="card" style="--card-colour: {{ theme.progress.theme.colour }}">
+          {% if theme.progress.complete %}
+            <details>
+              <summary class="card__heading">
+                <span>{{ theme.progress.theme.name }} {% include "shared/patterns/status.html" with status="complete" only %}</span>
+              </summary>
+              {% include "badges/member_theme_content.html" %}
+            </details>
+          {% else %}
+            <header class="card__heading">
+              <h2>{{ theme.progress.theme.name }}</h2>
+              {% if theme.progress.status == "In progress" %}
+                {% include "shared/patterns/status.html" with status="in_progress" only %}
+              {% else %}
+                {% include "shared/patterns/status.html" with status="not_started" only %}
+              {% endif %}
+            </header>
+            {% include "badges/member_theme_content.html" %}
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </div>
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">
@@ -54,42 +94,6 @@
       </form>
     {% endif %}
   </section>
-  <section>
-    <h2>Awards</h2>
-    <ul>
-      {% for award in report.awards %}
-        <li>{{ award.name }}:
-          {% if award.achieved %}Award achieved!
-          {% else %}{{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% if award.challenge_needed %}<br>Gold Award Challenge still to do{% endif %}
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% for theme in report.themes %}
-    <section>
-      <h2>{{ theme.progress.theme.name }}</h2>
-      <p>{% if theme.progress.complete %}Theme complete{% else %}Theme not complete{% endif %}</p>
-      <p>UMA minutes: {{ theme.progress.uma_minutes }}/{{ theme.progress.uma_needed }}</p>
-      <h3>Skills Builders</h3>
-      <ul>
-        {% for badge in theme.progress.skills_builders %}
-          <li>{{ badge.item.name }}{% if badge.item.stage %} — Stage {{ badge.item.stage }}{% endif %}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
-        {% empty %}<li>None started.</li>{% endfor %}
-      </ul>
-      <h3>Interest Badges</h3>
-      <ul>
-        {% for badge in theme.progress.interest_badges %}
-          <li>{{ badge.item.name }}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
-        {% empty %}<li>None started.</li>{% endfor %}
-      </ul>
-      <h3>Still to do</h3>
-      <ul>
-        {% for requirement in theme.requirements %}<li>{{ requirement }}</li>{% endfor %}
-        {% for badge in theme.badges %}<li>{{ badge.badge.item.name }}: {{ badge.message }}</li>{% endfor %}
-      </ul>
-    </section>
-  {% endfor %}
   {% if not report.member.left and person.level == "owner" %}
     <a class="remove-member" href="{% url 'badges_member_left' report.member.id %}">Remove member…</a>
   {% endif %}
