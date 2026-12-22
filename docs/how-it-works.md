@@ -159,13 +159,17 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 A list shows every current member, their number of counted completions and the date of their latest counted completion (for example 08 Dec 26). Members with no completions show "No completions yet". Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13). After adding a member, the confirmation links to her progress page. Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
+### HOW-28 Withdrawn completions
+
+Owners can open a read-only list of withdrawn completions from Record. Each block shows the withdrawal date, activity, member, completion date and who withdrew it, newest withdrawal first; dates use the format 08 Dec 26 and parts include their badge name. View only has no access to the list.
+
 ### HOW-23 Printing reports
 
-Reports print from the browser: one member's, or every current member's at once, each on **one A4 page** of its own, without menus or buttons. What's printed is the parent report (HOW-24).
+Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
 
 ### HOW-24 The parent report
 
-A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes. Links to the report are still to come.
+A member's report is available at `/members/<id>/report/` to Owners and View only. Each theme card shows every started badge and its individual parts in catalogue order, UMA minutes, and what remains to complete the theme. Theme colours are stored on the themes.
 
 A one-page report for parents, with:
 

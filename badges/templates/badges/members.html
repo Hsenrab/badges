@@ -15,11 +15,13 @@
       </div>
     </form>
   {% endif %}
+  <p><a href="{% url 'badges_parent_reports' %}">Print all</a></p>
   <ul class="member-list">
     {% for member in members %}
       <li>
         <a href="{% url 'badges_member_detail' member.id %}"><strong>{{ member.id }}</strong></a>
         <div class="member-summary">{% if member.completion_count %}{{ member.completion_count }} completion{{ member.completion_count|pluralize }} <span class="member-summary-separator" aria-hidden="true">·</span> latest {{ member.latest_completion_date|date:"d M y" }}{% else %}No completions yet{% endif %}</div>
+        <a href="{% url 'badges_parent_report' member.id %}">Parent report</a>
       </li>
     {% empty %}
       <li>No members yet.</li>

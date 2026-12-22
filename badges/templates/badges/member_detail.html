@@ -4,6 +4,7 @@
   <div class="{% if report.member.left %}removed-page{% endif %}">
   {% if report.member.left %}<p class="removed-banner">Removed</p>{% endif %}
   <h1>{{ report.member.id }} progress</h1>
+  <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}

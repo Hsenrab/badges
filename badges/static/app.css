@@ -272,12 +272,84 @@ main:has(.removed-page) {
     display: none;
   }
 
+  .parent-report + .parent-report {
+    break-before: page;
+  }
+
   main:has(.report-grid) {
     width: 100%;
     max-width: none;
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  .report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .parent-report {
+    font-size: 9pt;
+    line-height: 1.25;
+  }
+
+  .parent-report .report-title {
+    font-size: 13pt;
+    margin-block-end: 0.4rem;
+  }
+
+  .parent-report .report-theme h2 {
+    font-size: 10pt;
+  }
+
+  .parent-report .report-theme h3 {
+    font-size: 8pt;
+    margin-block: 0.15rem;
+  }
+
+  .report-band,
+  .report-content {
+    padding: 0.15rem 0.45rem 0.15rem 0.75rem;
+  }
+
+  .report-extra {
+    margin-block-start: 0.45rem;
+  }
+
+  .report-badge {
+    gap: 0.3rem;
+    margin-block: 0.15rem;
+  }
+
+  .report-segment,
+  .report-uma-bar {
+    height: 0.375rem;
+  }
+
+  .report-footer {
+    font-size: 8pt;
+  }
+
+  .report-footer ul {
+    margin-block-end: 0;
+    padding-left: 0.9rem;
+  }
+
+  .report-programme-image {
+    max-height: 3.75rem;
+  }
+
+  .report-qr-codes {
+    gap: 0.3rem;
+  }
+
+  .report-qr-codes figure {
+    margin: 0;
+  }
+
+  .report-qr-codes img {
+    width: 2.625rem;
   }
 
   .report-theme {
@@ -337,6 +409,34 @@ main:has(.removed-page) {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.withdrawals {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.withdrawals li {
+  display: grid;
+  grid-template-columns: 6.1rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.withdrawals li + li {
+  border-block-start: var(--line) solid var(--border);
+}
+
+.withdrawals li > time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.withdrawal-separator {
+  color: var(--accent);
 }
 
 .completions label:has(input:checked) {

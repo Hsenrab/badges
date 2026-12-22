@@ -19,6 +19,7 @@ from .members import (
     add_member,
     counting_completions,
     list_members,
+    list_withdrawals,
     mark_member_left,
     withdraw_completions,
 )
@@ -82,6 +83,16 @@ def members(request):
             "added_member_id": request.session.pop("badges_added_member_id", None),
         },
     )
+
+
+@require_person
+@require_GET
+def withdrawals(request):
+    try:
+        contents = list_withdrawals(request.person)
+    except NotAllowed:
+        return no_access(request)
+    return render(request, "badges/withdrawals.html", {"withdrawals": contents})
 
 
 @require_person
@@ -263,7 +274,23 @@ def parent_report(request, member_id):
     return render(
         request,
         "badges/parent_report.html",
-        {"report": results[0], "today": timezone.localdate()},
+        {"reports": results, "today": timezone.localdate()},
+    )
+
+
+@require_person
+@require_GET
+def parent_reports(request):
+    try:
+        results = member_outstanding(
+            request.person, Member.objects.filter(left=False).order_by("id")
+        )
+    except NotAllowed:
+        return no_access(request)
+    return render(
+        request,
+        "badges/parent_report.html",
+        {"reports": results, "today": timezone.localdate()},
     )
 
 
