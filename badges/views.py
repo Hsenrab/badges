@@ -20,6 +20,7 @@ from .members import (
     counting_completions,
     list_members,
     list_withdrawals,
+    mark_member_left,
     withdraw_completions,
 )
 from .members_import import ImportRow, apply_members_import, propose_members_import
@@ -124,6 +125,52 @@ def member_detail(request, member_id):
             "withdrawal_notice": notice,
         },
     )
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def member_left(request, member_id):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    member = get_object_or_404(Member, pk=member_id)
+    back = reverse("badges_member_detail", args=[member_id])
+    key = "badges_member_left"
+    if member.left:
+        return redirect(back)
+    if request.method == "GET":
+        request.session[key] = {
+            "member": member_id,
+            "changed_at": member.changed_at.isoformat() if member.changed_at else "",
+        }
+    inputs = request.session.get(key)
+    if not isinstance(inputs, dict) or inputs.get("member") != member_id:
+        return redirect(back)
+
+    proposal = None
+
+    def propose(inputs):
+        nonlocal proposal
+        proposal = Proposal(title=f"Remove {inputs['member']}?")
+        return proposal
+
+    def apply(proposal):
+        mark_member_left(request.person, member_id, inputs["changed_at"])
+        return {"members": 1}
+
+    try:
+        response = confirm_flow(request, propose, apply, key, back=back)
+    except NotAllowed:
+        return no_access(request)
+    except ValueError:
+        request.session.pop(key, None)
+        return redirect(back)
+    if request.method == "GET":
+        return render(
+            request, "badges/remove_member_confirm.html", {"proposal": proposal}
+        )
+    if request.method == "POST" and "save" in request.POST:
+        return redirect(back)
+    return response
 
 
 @require_person

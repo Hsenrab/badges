@@ -1,6 +1,8 @@
 {% extends "shared/base.html" %}
 {% block title %}{{ report.member.id }} progress{% endblock %}
 {% block content %}
+  <div class="{% if report.member.left %}removed-page{% endif %}">
+  {% if report.member.left %}<p class="removed-banner">Removed</p>{% endif %}
   <h1>{{ report.member.id }} progress</h1>
   <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
@@ -58,7 +60,7 @@
       {% for award in report.awards %}
         <li>{{ award.name }}:
           {% if award.achieved %}Award achieved!
-          {% else %}{{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% if award.challenge_needed %}; Gold Award Challenge still to do{% endif %}
+          {% else %}{{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% if award.challenge_needed %}<br>Gold Award Challenge still to do{% endif %}
           {% endif %}
         </li>
       {% endfor %}
@@ -88,4 +90,8 @@
       </ul>
     </section>
   {% endfor %}
+  {% if not report.member.left and person.level == "owner" %}
+    <a class="remove-member" href="{% url 'badges_member_left' report.member.id %}">Remove member…</a>
+  {% endif %}
+  </div>
 {% endblock %}

@@ -4,8 +4,9 @@ from pathlib import Path
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
-from badges.members import withdraw_completions
+from badges.members import mark_member_left, withdraw_completions
 from badges.members_import import apply_members_import
 from badges.models import Event, Member
 from shared.access.models import Person
@@ -100,6 +101,96 @@ def test_left_member_is_hidden_from_list_but_progress_remains_accessible(
     response = client.get("/members/CC_00000003/")
     assert response.status_code == 200
     assert b"CC_00000003 progress" in response.content
+    assert b'class="removed-page"' in response.content
+    assert b'class="removed-banner">Removed</p>' in response.content
+
+
+def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    events = list(Event.objects.filter(member=member).values_list("pk", flat=True))
+    assert events
+    sign_in(client, "owner@example.invalid")
+    page = reverse("badges_member_detail", args=[member.pk])
+    url = reverse("badges_member_left", args=[member.pk])
+
+    active_page = client.get(page).content.decode()
+    assert "removed-page" not in active_page
+    assert active_page.rindex("</section>") < active_page.index("Remove member…")
+    assert client.post(url, {"save": "1"}).url == page
+    response = client.get(url)
+    assert "badges/remove_member_confirm.html" in [
+        template.name for template in response.templates
+    ]
+    html = response.content.decode()
+    assert "Remove CC_00000003?" in html
+    assert (
+        "She&#x27;ll be hidden from the members list, Record and Print all." in html
+        or ("She'll be hidden from the members list, Record and Print all." in html)
+    )
+    assert "Her badges and records are kept, and this page still opens." in html
+    assert ">Remove member</button>" in html
+    assert ">Cancel</button>" in html
+    main = html.split("<main>")[1].split("</main>")[0]
+    assert all(text not in main for text in ("new", "changed", "skipped", ">Save<"))
+    member.refresh_from_db()
+    assert not member.left
+    assert client.post(url, {"cancel": "1"}).url == page
+    member.refresh_from_db()
+    assert not member.left
+    assert client.post(url, {"save": "1"}).url == page
+    member.refresh_from_db()
+    assert not member.left
+    client.get(url)
+    other_url = reverse("badges_member_left", args=["DD_00000004"])
+    assert client.post(other_url, {"save": "1"}).status_code == 302
+    assert not Member.objects.get(pk="DD_00000004").left
+    assert client.post(url, {"save": "1"}).url == page
+    member.refresh_from_db()
+    assert member.left
+    assert member.changed_by.email == "owner@example.invalid"
+    assert (
+        list(Event.objects.filter(member=member).values_list("pk", flat=True)) == events
+    )
+    response = client.get(page)
+    assert b'class="removed-page"' in response.content
+    assert b'class="removed-banner">Removed</p>' in response.content
+    assert "Remove member…" not in response.content.decode()
+    assert "Withdraw…" in response.content.decode()
+    assert b"CC_00000003" not in client.get(reverse("badges_members")).content
+    response = client.get(reverse("badges_record"), {"item": "UMA_HA_ANIMAL_ATHLETES"})
+    assert b"CC_00000003" not in response.content
+    assert b"DD_00000004" in response.content
+    assert client.get(url).url == page
+
+
+def test_mark_left_requires_active_owner(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    owner = Person.objects.get(email="owner@example.invalid")
+    owner.active = False
+    owner.save()
+    for person in (viewer, owner):
+        with pytest.raises(NotAllowed):
+            mark_member_left(person, member.pk)
+    sign_in(client, viewer.email)
+    page = reverse("badges_member_detail", args=[member.pk])
+    url = reverse("badges_member_left", args=[member.pk])
+    assert "Remove member…" not in client.get(page).content.decode()
+    assert client.get(url).status_code == 403
+    assert client.post(url, {"save": "1"}).status_code == 403
+    member.refresh_from_db()
+    assert not member.left
+
+
+def test_removal_rejects_member_changed_after_confirmation(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    sign_in(client, "owner@example.invalid")
+    url = reverse("badges_member_left", args=[member.pk])
+    client.get(url)
+    Member.objects.filter(pk=member.pk).update(changed_at=timezone.now())
+    assert client.post(url, {"save": "1"}).status_code == 302
+    member.refresh_from_db()
+    assert not member.left
 
 
 def test_gold_award_challenge_and_fixed_query_count(
@@ -110,7 +201,11 @@ def test_gold_award_challenge_and_fixed_query_count(
         client.get("/members/CC_00000003/")
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
-    assert b"0 more themes; Gold Award Challenge still to do" in response.content
+    awards = (
+        response.content.decode().split("<h2>Awards</h2>")[1].split("</section>")[0]
+    )
+    assert "0 more themes<br>Gold Award Challenge still to do" in awards
+    assert ";" not in awards
     Event.objects.create(
         member=Member.objects.get(pk="GG_00000007"),
         item_id="GAC",
