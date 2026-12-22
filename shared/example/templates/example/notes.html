@@ -1,16 +1,23 @@
 {% extends "shared/base.html" %}
+{% load shared_ui %}
 {% block title %}Notes{% endblock %}
 {% block content %}
-  <h1>Notes</h1>
+  {% url 'example_import' as import_url %}
+  {% if can_add %}{% include "shared/patterns/page_header.html" with title="Notes" action_url=import_url action_text="Import notes" only %}{% else %}{% include "shared/patterns/page_header.html" with title="Notes" only %}{% endif %}
+  {% if notes %}
   <ul>
-    {% for note in notes %}<li>{{ note.text }}{% if note.changed_by %} <small>Changed by {{ note.changed_by.email }}, {{ note.changed_at|timesince }} ago</small>{% endif %}</li>{% endfor %}
+    {% for note in notes %}<li>{{ note.text }}{% if note.changed_by %} <small>Changed by {{ note.changed_by.email }}, <time datetime="{{ note.changed_at|date:'Y-m-d' }}">{{ note.changed_at|display_date }}</time></small>{% endif %}</li>{% endfor %}
   </ul>
+  {% else %}
+    {% if can_add %}{% include "shared/patterns/empty.html" with text="No notes yet." link_url=import_url link_text="Import notes" only %}{% else %}{% include "shared/patterns/empty.html" with text="No notes yet." only %}{% endif %}
+  {% endif %}
   {% if can_add %}
   <form method="post">
     {% csrf_token %}
-    {% if error %}<p id="note-error" role="alert">{{ error }}</p>{% endif %}
+    {% include "shared/patterns/error_summary.html" with form=form only %}
     <label for="note-text">Note</label>
-    <input id="note-text" name="text" maxlength="200" required{% if error %} aria-invalid="true" aria-describedby="note-error"{% endif %}>
+    {% for error in form.text.errors %}<p class="field-error" id="note-error">{{ error }}</p>{% endfor %}
+    <input id="note-text" name="text" maxlength="200" required{% if form.text.errors %} aria-invalid="true" aria-describedby="note-error"{% endif %}>
     <button type="submit">Add note</button>
   </form>
   {% else %}

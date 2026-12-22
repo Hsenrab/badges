@@ -40,7 +40,7 @@ All decisions below were agreed on 6 December 2026 unless marked otherwise (e.g.
 | **DEC-78 Starter repo is public** *(8 Dec)* | `app-starter` is public, so Copier and GitHub Actions fetch it with no credentials. Never put a token in a template URL (Copier saves it in the answers file). App repos may stay private | No keys or tokens to manage; the starter holds no secrets (DEC-66) |
 | **DEC-80 Line endings** *(8 Dec)* | The starter ships a `.gitattributes`: LF for text, CRLF for `.ps1`, images binary, the vendored skill folder marked `linguist-vendored` | Windows laptop, Linux dev container and Copilot; avoids noisy diffs and broken scripts |
 | **DEC-10 Starter tested and versioned** | Starter CI generates and checks apps before each tagged release (`0.x` while young), with a changelog | One broken release would break all three apps |
-| **DEC-73 Starter in two versions, two tracks** *(8 Dec)* | **v0.1 "works on my laptop":** app template and dev container, checks, Copilot set-up, repo rules. **v0.2 "on Azure":** sign-in and deploy. Track A (docs, GitHub settings, Copier, Look and feel spikes, then v0.1) and Track B (Deploy and restore, then Sign-in spikes, then v0.2) run in parallel. v0.2 builds on the v0.1 template, not on spike code. Everything else, including Spec Kit, still arrives when an app needs it | The first badges epic only reads imported data, so it needs no Azure; the Azure unknowns still get answered early |
+| **DEC-73 Starter in two versions, two tracks** *(8 Dec)* | **v0.1 "works on my laptop":** app template and dev container, checks, Copilot set-up, repo rules. **v0.2 "on Azure":** sign-in and deploy. Track A (docs, GitHub settings, Copier, Look and feel spikes, then v0.1) and Track B (Deploy and restore, then Sign-in spikes, then v0.2) run in parallel. v0.2 builds on the v0.1 template, not on spike code. Everything else still arrives when an app needs it | The first badges epic only reads imported data, so it needs no Azure; the Azure unknowns still get answered early |
 | **DEC-74 In Progress limit** *(8 Dec)* | One "me" item in progress at a time (a spike or by-hand task), plus 2–3 Copilot tasks. When short of time, Track A first | Hobby time is evenings and weekends; too much half-done is the real risk |
 
 ## Documentation
@@ -82,7 +82,7 @@ All decisions below were agreed on 6 December 2026 unless marked otherwise (e.g.
 
 | ID | Decision | Why |
 |---|---|---|
-| **DEC-70 Epics, features, tasks** *(7 Dec)* | Three issue levels: **Epic** (a bigger goal; the one type added to GitHub's defaults), **Feature** (something a user can do; own branch), **Task** (one pull request; replaces the word "slice"). Spikes and template updates are Tasks with a title prefix; a Task without a parent feature goes straight to main with my review. Spec Kit's smaller "tasks" are grouped into our Task issues. Detail in How I Work | Plain, familiar words; epics group features without adding process |
+| **DEC-70 Epics, features, tasks** *(7 Dec)* | Three issue levels: **Epic** (a bigger goal; the one type added to GitHub's defaults), **Feature** (something a user can do; own branch), **Task** (one pull request; replaces the word "slice"). Spikes and template updates are Tasks with a title prefix; a Task without a parent feature goes straight to main with my review. Detail in How I Work | Plain, familiar words; epics group features without adding process |
 | **DEC-23 Just-in-time tasks** | Break down only the next feature; 2–3 ready tasks per app, no more than about 5 | Tasks written too early go stale |
 | **DEC-83 A task fits one Copilot session** *(8 Dec)* | Copilot's cloud sessions stop after 59 minutes (a hard limit). Every Copilot task is sized to finish in about 30–40 minutes of its work, and says so: "if short of time, commit what works and list what's left in the pull request description". If a session ends unfinished, I comment `@copilot continue: <what's left>` on the pull request, which starts a fresh session | The sample-page session ran out before finishing its description, screenshots and checks |
 | **DEC-84 Starter builds on main until v0.1** *(8 Dec)* | Until the starter's first tag (v0.1), its task pull requests go straight to `main`; no feature branches in `app-starter`. Apps only ever use **tagged** starter versions, so an unfinished `main` never reaches them. Apps keep feature branches (DEC-45) | Feature branches added a base-branch choice and catch-up merges to every task with no benefit before release |
@@ -92,15 +92,17 @@ All decisions below were agreed on 6 December 2026 unless marked otherwise (e.g.
 | **DEC-24 "Scope exceeded"** | Copilot stops and proposes a split in the pull request; I create the tasks | Keeps tasks small |
 | **DEC-50 Weekly "what annoyed me"** | One line a week; fix the biggest annoyance | Simpler than six measures |
 
-## Spec Kit
+## Former Spec Kit decisions
+
+**DEC-96 No Spec Kit** *(20 Dec 2026, Hannah)*: Big features are shaped with the committee, HOW entries and detailed task issues.
 
 | ID | Decision | Why |
 |---|---|---|
-| **DEC-26 When** | Only for a new concept, more than 2 HOW entries, or anything shared | A clear trigger |
-| **DEC-27 Flow-forward** | Finished specs are history and never edited; `how-it-works.md` is the truth | Stale specs mislead Copilot |
-| **DEC-28 One task at a time** | Specs are split into task issues and built one task at a time | Whole-spec builds made huge pull requests in Journey |
-| **DEC-29 Copier owns `.specify/`** | Spec Kit is installed and upgraded only in the starter, at a pinned version | Two tools managing the same files would conflict |
-| **DEC-30 No Spec Kit extensions** | Not `taskstoissues` or `agent-context` | Too fine-grained; I manage the instructions myself |
+| **DEC-26 When** *(replaced 20 Dec 2026 by DEC-96)* | Only for a new concept, more than 2 HOW entries, or anything shared | A clear trigger |
+| **DEC-27 Flow-forward** *(replaced 20 Dec 2026 by DEC-96)* | Finished specs are history and never edited; `how-it-works.md` is the truth | Stale specs mislead Copilot |
+| **DEC-28 One task at a time** *(replaced 20 Dec 2026 by DEC-96)* | Specs are split into task issues and built one task at a time | Whole-spec builds made huge pull requests in Journey |
+| **DEC-29 Copier owns `.specify/`** *(replaced 20 Dec 2026 by DEC-96)* | Spec Kit is installed and upgraded only in the starter, at a pinned version | Two tools managing the same files would conflict |
+| **DEC-30 No Spec Kit extensions** *(replaced 20 Dec 2026 by DEC-96)* | Not `taskstoissues` or `agent-context` | Too fine-grained; I manage the instructions myself |
 
 ## Apps
 
@@ -118,8 +120,12 @@ App-only decisions are in each app's `docs/decisions.md` (DEC-69):
 | **DEC-37 Hosting, database, AI** | One shared App Service plan (Basic, kept warm); one PostgreSQL server with a database per app (30-day automatic backups plus hand exports); one Foundry project with an agent and cost cap per app; Bicep with GitHub Actions; shared infrastructure in `app-starter/shared-infra/`; one region | Mainstream Azure pattern; well within $100 a month |
 | **DEC-38 Sign-in** | App Service built-in sign-in with personal Google or Microsoft accounts; invitation list per app with Owner or View only; levels enforced on the server; a dev-only stand-in that can never run in Azure. *(7 Dec)* People are stored with the provider's account ID as well as the verified email | Simplest for a hobby project; Azure maintains it |
 | **DEC-39 Framework and screens** | Django; server-built pages with HTMX for small interactive bits; phone-first in the browser; no offline; look and feel in DEC-61 | One codebase per app; patterns Copilot knows well |
+| **DEC-98 HTMX for pick lists** *(21 Dec)* | Use HTMX 2.0.8 for live filtering in the shared pick list. Store the pinned distribution and licence in the starter; forms continue to work without JavaScript. | Immediate feedback without a JavaScript build step or external service |
 | **DEC-61 Look and feel** *(7 Dec)* | **No CSS library.** One shared stylesheet on modern native CSS: tokens, base element styles and about 10 named components; one optional stylesheet per app using the tokens; native `<dialog>`, `<details>` and popover before HTMX; browsers: Baseline *Widely available* | Pico is no longer maintained; native CSS now covers what libraries did; no dependency and no build step; Copilot writes plain CSS well when guided (DEC-62) |
-| **DEC-75 Visual style** *(8 Dec)* | Calm, card-based; warm neutrals; one accent colour per app chosen by a Copier question; system font at 17 px; 44 px tap targets; 10 px corners, thin borders; no icons at first; light mode only for now; AA contrast. Detail in Architecture section 5 | Agreed from a preview page; simple to build, print and keep consistent across three apps |
+| **DEC-75 Visual style** *(8 Dec)* | Follow the [shared style guide](style-guide.md) | A consistent look across apps |
+| **DEC-94 Shared page patterns** *(20 Dec)* | Share only app-independent pieces needed by at least two of the three apps; app-specific pieces stay in their app. Borrow behaviour and accessibility from the GOV.UK Design System, but keep the starter's own look (DEC-75), not the GOV.UK website's look. Show shared patterns in the development gallery and document their use | One shared fix reaches all apps without imposing app-specific UI |
+| **DEC-95 Heading font per app** *(20 Dec)* | A heading font per app is allowed, changing DEC-75's system-font-only rule. Body text keeps the system font; the setting will be built in UI 6 | Hannah chose to allow each app its own heading font |
+| **DEC-97 Shared style guide** *(20 Dec)* | The [style guide](style-guide.md) is the one place for the shared look and page rules; each app's own look goes in its `docs/design.md` | One source of truth for shared visual rules |
 | **DEC-40 Actions** | Each app's behaviour lives in minimal `@action` functions (read, propose, change), the one way in for screens, the AI and a future MCP server. No base classes, hooks or generated actions. *AI direct or via MCP: see DEC-64* | Same clean interface everywhere; access checked once |
 | **DEC-65 Resource groups** *(7 Dec)* | One resource group for the shared parts, plus one per app; everything tagged by app | Lets each app's deploy identity be limited to its own group |
 | **DEC-66 No passwords or stored secrets** *(7 Dec)* | GitHub Actions signs in to Azure without a stored secret; apps reach their database by managed identity; the sign-in providers' client secrets are set by hand in Azure, never in GitHub | Nothing secret to leak from the repos |

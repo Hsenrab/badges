@@ -1,0 +1,3 @@
+<div id="{{ picker_id }}-hidden">
+  {% for choice in hidden_choices %}<input type="hidden" name="chosen" value="{{ choice.value }}">{% endfor %}
+</div>

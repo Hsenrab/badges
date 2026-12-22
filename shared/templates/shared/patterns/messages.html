@@ -1,0 +1,7 @@
+{% load shared_ui %}
+{% if messages %}
+{% message_style messages as message_kind %}
+<div class="message-box message-box--{{ message_kind }}" role="{% if message_kind == 'error' %}alert{% else %}status{% endif %}">
+  {% for message in messages %}<p><strong class="message-label--{{ message.level_tag }}">{{ message.level_tag|capfirst }}:</strong> {{ message }}</p>{% endfor %}
+</div>
+{% endif %}

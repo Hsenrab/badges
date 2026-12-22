@@ -118,7 +118,6 @@ shared/                      S
 tests/
   shared/                    S
   <app>/                     A     mostly action tests
-specs/                       A   only once Spec Kit is needed
 ```
 
 - Shared folders are created **when an app first needs them**; `access` and `example` exist from day one.
@@ -147,7 +146,7 @@ a link only to Owners, wrap it in `{% if person.level == "owner" %}` and
 |---|---|
 | CSS library | **None.** One shared stylesheet in `shared/ui/` on modern native CSS |
 | Shared stylesheet | **Tokens** (colours, spacing, type as CSS custom properties) · **base** styles for plain HTML elements · **10 named components**: header and navigation, card, button (main / secondary / danger), form row, compact table, progress bar, chip, notice (success / warning / error), empty state, dialog |
-| Visual style *(DEC-75)* | Calm and friendly: white space, content in cards, one clear action per screen · warm neutral greys (background `#f8f6f2`, text `#24211d`) · **one accent colour per app**, set by a Copier question (badges navy `#1f3c74`, Yonder green `#2c7a4b`, outofmymind purple `#6a4c9c`) · the phone's own system font, 17 px body text · tap targets at least 44 px · rounded corners (10 px), thin borders, almost no shadows · no icons at first · **light mode only**; tokens named so dark mode can be added later |
+| Visual style *(DEC-75, DEC-97)* | Follow the [shared style guide](style-guide.md); app-specific choices go in `docs/design.md` |
 | Accessibility | AA colour contrast, visible focus outline, respects "reduce motion" |
 | App colours | An app's own colours (e.g. the six badge theme colours) are tokens in its `app.css`, never in the shared stylesheet |
 | App styles | One optional `app.css` per app, using the shared tokens. No inline styles, no other library's classes |

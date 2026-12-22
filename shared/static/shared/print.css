@@ -21,6 +21,13 @@
     display: none !important;
   }
 
+  .bar__label-pop { display: none !important; }
+  button.bar__segment {
+    display: block !important;
+    block-size: 12px;
+    min-block-size: 0;
+  }
+
   .page {
     inline-size: 100%;
     min-inline-size: 0;
@@ -59,6 +66,10 @@
   .columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
+  }
+
+  .card {
+    --_card-padding: var(--space-3);
   }
 
   .card,

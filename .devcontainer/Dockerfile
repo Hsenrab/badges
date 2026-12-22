@@ -1,4 +1,4 @@
-FROM node:22-bookworm AS node
+FROM docker.io/library/node:22-bookworm AS node
 FROM mcr.microsoft.com/devcontainers/python:3.13-bookworm
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

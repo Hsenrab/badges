@@ -1,0 +1,20 @@
+{% load progress %}
+{% progress_data done needed flags unit size show_percent labels label as bar %}
+<div class="bar-container">
+  {% if label %}<div class="bar__label">{{ label }}</div>{% endif %}
+  <div class="bar bar--{{ bar.size }}" role="{% if bar.labelled %}group{% else %}img{% endif %}" aria-label="{% if bar.labelled %}{{ bar.group_description }}{% else %}{{ bar.description }}{% endif %}"{% if bar_colour %} style="--bar-colour: {{ bar_colour }}"{% endif %}>
+    <span class="bar__count" aria-hidden="true">{{ bar.done }} / {{ bar.needed }}{% if bar.unit %} {{ bar.unit }}{% endif %}</span>
+    <{{ bar.element }} class="bar__visual"{% if not bar.labelled %} aria-hidden="true"{% endif %}>
+      <{{ bar.element }} class="bar__track">
+        {% if not bar.smooth %}
+          <{{ bar.element }} class="bar__segments">{% for segment in bar.segments %}{% if bar.labelled and segment.label.title %}<button type="button" class="bar__segment{% if segment.done %} bar__segment--done{% endif %}" popovertarget="{{ segment.id }}" aria-label="Part {{ forloop.counter }}, {% if segment.done %}done{% else %}not done{% endif %}: {{ segment.label.title }}{% if segment.label.detail %}, {{ segment.label.detail }}{% endif %}"></button><div class="bar__label-pop" id="{{ segment.id }}" popover><strong>Part {{ forloop.counter }} · {{ segment.label.title }}</strong>{% if segment.label.detail %}<span>{{ segment.label.detail }}</span>{% endif %}</div>{% else %}<span class="bar__segment{% if segment.done %} bar__segment--done{% endif %}"></span>{% endif %}{% endfor %}</{{ bar.element }}>
+        {% endif %}
+        <progress class="bar__smooth{% if not bar.smooth %} bar__smooth--fallback{% endif %}" value="{{ bar.value }}" max="{{ bar.max }}"{% if bar.labelled %} aria-hidden="true"{% endif %}></progress>
+        <span class="bar__extra"{% if bar.labelled %} aria-hidden="true"{% endif %}>{% if bar.extra %}+{% if not bar.unit %}{{ bar.extra }}{% endif %}{% endif %}</span>
+        {% if bar.show_percent %}<span class="bar__percent"{% if bar.labelled %} aria-hidden="true"{% endif %}>{{ bar.percent }}%</span>{% endif %}
+      </{{ bar.element }}>
+      <span class="bar__placeholder"{% if bar.labelled %} aria-hidden="true"{% endif %}>{% if bar.extra %}+{% if not bar.unit %}{{ bar.extra }}{% endif %}{% endif %}</span>
+      {% if bar.show_percent %}<span class="bar__placeholder bar__placeholder--percent"{% if bar.labelled %} aria-hidden="true"{% endif %}>{{ bar.percent }}%</span>{% endif %}
+    </{{ bar.element }}>
+  </div>
+</div>

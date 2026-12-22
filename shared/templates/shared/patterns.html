@@ -1,0 +1,152 @@
+{% extends "shared/base.html" %}
+{% load shared_ui %}
+{% block title %}Shared patterns | {{ app_title }}{% endblock %}
+{% block content %}
+{% include "shared/patterns/page_header.html" with title="Shared patterns" back_url="/" action_url="#card-grid" action_text="See cards" only %}
+<section class="patterns-section" id="heading-fonts">
+  <h2>Heading fonts</h2>
+  <p>Compare the same app name, page title and card in each font. Body text stays the device font.</p>
+  <div class="font-examples">
+    {% for key, name in heading_fonts %}
+    <section class="font-example font-example--{{ key }}">
+      <h3>{{ name }}</h3>
+      <div class="site-header"><span class="site-name">My app</span></div>
+      <h3>Page title</h3>
+      <article class="card">
+        <header class="card__heading"><h3>Card title</h3></header>
+        <p>Some helpful information goes here.</p>
+      </article>
+    </section>
+    {% endfor %}
+  </div>
+</section>
+<section class="patterns-section">
+  <h2>Message box</h2>
+  <p>Use one box for the result of an action.</p>
+  {% if not messages %}{% include "shared/patterns/messages.html" with messages=example_messages only %}{% endif %}
+</section>
+<section class="patterns-section">
+  <h2>Form errors</h2>
+  <form>
+    {% include "shared/patterns/error_summary.html" with form=example_form only %}
+    {% for field in example_form %}
+      <p><label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}{{ error }} {% endfor %}</span>{% endif %}
+      {{ field }}</p>
+    {% endfor %}
+  </form>
+</section>
+<section class="patterns-section">
+  <h2>Empty state</h2>
+  {% include "shared/patterns/empty.html" with text="No notes yet." link_url="/example/import/" link_text="Import notes" only %}
+</section>
+<section class="patterns-section">
+  <h2>Dates</h2>
+  <p><time datetime="{{ example_date|date:'Y-m-d' }}">{{ example_date|display_date }}</time></p>
+</section>
+<section class="card patterns-section">
+  <h2>Form choices</h2>
+  <fieldset class="choice-group">
+    <legend>Choose a time</legend>
+    <div class="choice-options">
+      <label><input type="radio" name="time" value="morning"> Morning</label>
+      <label><input type="radio" name="time" value="evening"> Evening</label>
+    </div>
+  </fieldset>
+  <fieldset class="choice-group">
+    <legend>Activities in a row</legend>
+    <div class="choice-options">
+      <label><input type="checkbox" name="activity-row" value="walk"> Walk</label>
+      <label><input type="checkbox" name="activity-row" value="read"> Read</label>
+      <label><input type="checkbox" name="activity-row" value="sing"> Sing</label>
+      <label><input type="checkbox" name="activity-row" value="cook"> Cook</label>
+      <label><input type="checkbox" name="activity-row" value="draw"> Draw</label>
+    </div>
+  </fieldset>
+  <fieldset class="choice-group">
+    <legend>Activities in a list</legend>
+    <div class="choice-options choice-options--list">
+      <label><input type="checkbox" name="activity-list" value="walk"> Walk</label>
+      <label><input type="checkbox" name="activity-list" value="read"> Read</label>
+      <label><input type="checkbox" name="activity-list" value="sing"> Sing</label>
+      <label><input type="checkbox" name="activity-list" value="cook"> Cook</label>
+      <label><input type="checkbox" name="activity-list" value="draw"> Draw</label>
+    </div>
+  </fieldset>
+  <button type="button">Apply</button>
+</section>
+<section class="patterns-section">
+  <h2>Tick list</h2>
+  {% include "shared/patterns/tick_list.html" with legend="Choose activities" hint="Select all that apply" name="tick-example" choices=tick_choices only %}
+</section>
+<section class="patterns-section">
+  <h2>Filter bar and pick list</h2>
+  <p>Filter the choices while keeping your selection.</p>
+  {% include "shared/patterns/pick_list.html" with picker_id="picker" %}
+  <h3>Folded pick list</h3>
+  <details>
+    <summary>Chosen: <span id="folded-picker-chosen">{{ chosen_labels|join:", "|default:"None" }}</span> · <span class="change-link">Change</span></summary>
+    {% include "shared/patterns/pick_list.html" with picker_id="folded-picker" %}
+  </details>
+</section>
+<section class="patterns-section">
+  <h2>Tags</h2>
+  <p>{% include "shared/patterns/tag.html" with text="Accent" only %}
+    {% include "shared/patterns/tag.html" with text="Nature" tag_colour="#317153" only %}
+    {% include "shared/patterns/tag.html" with text="Creative" tag_colour="#73529a" only %}</p>
+</section>
+<h2>Cards</h2>
+<p>Cards arrange themselves to fit the space available.</p>
+<h2 id="card-grid">Card grid</h2>
+{% include "shared/pattern_cards.html" %}
+<section class="patterns-section patterns-narrow-example">
+  <h2>Narrow space</h2>
+  <p>Cards also fit into a narrow part of a wider page.</p>
+  <div class="patterns-narrow-boxes">
+    {% include "shared/pattern_cards.html" with narrow=True %}
+  </div>
+</section>
+<section class="patterns-section patterns-progress-examples">
+  <h2>Progress bars</h2>
+  <p>The automatic size follows the space available. The other sizes can be chosen explicitly.</p>
+  <article class="card patterns-progress-wide">
+    <h3>Full-width card</h3>
+    {% include "shared/pattern_progress.html" %}
+  </article>
+  <article class="card patterns-progress-narrow">
+    <h3>Narrow card</h3>
+    {% include "shared/pattern_progress.html" %}
+  </article>
+  <article class="card patterns-progress-mini">
+    <h3>Very narrow card</h3>
+    {% include "shared/patterns/bar.html" with done=5 needed=7 label="Automatic" only %}
+  </article>
+  <article class="card">
+    <h3>Examples</h3>
+    <div class="bars">
+    {% for example in progress_examples %}
+      {% include "shared/patterns/bar.html" with done=example.done needed=example.needed flags=example.flags unit=example.unit label=example.label only %}
+    {% endfor %}
+    </div>
+  </article>
+  <article class="card patterns-progress-wide">
+    <h3>Segment labels</h3>
+    <p>Choose a segment to see what it represents.</p>
+    {% for example in segment_examples %}
+      {% include "shared/patterns/bar.html" with flags=example.flags label=example.label labels=example.labels only %}
+    {% endfor %}
+  </article>
+  <article class="card">
+    <h3>Aligned counts and per-bar colours</h3>
+    <div class="bars">
+    {% include "shared/patterns/bar.html" with done=5 needed=4 label="Items" bar_colour="#a74236" only %}
+    {% include "shared/patterns/bar.html" with done=15 needed=20 label="Tasks" bar_colour="#317153" only %}
+    {% include "shared/patterns/bar.html" with done=445 needed=240 unit="min" label="Minutes" bar_colour="#73529a" only %}
+    </div>
+  </article>
+  <h2>Status labels</h2>
+  <p>{% include "shared/patterns/status.html" with status="complete" only %} ·
+    {% include "shared/patterns/status.html" with status="in_progress" only %} ·
+    {% include "shared/patterns/status.html" with status="not_started" only %}</p>
+</section>
+{% endblock %}

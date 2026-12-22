@@ -22,8 +22,8 @@ change() {
   fi
 }
 
-settings=$(gh api "$api" --jq '[.default_branch, .allow_merge_commit, .allow_squash_merge, .allow_rebase_merge, .delete_branch_on_merge, .allow_auto_merge] | @tsv')
-IFS=$'\t' read -r default_branch merge squash rebase delete_branch auto_merge <<< "$settings"
+settings=$(gh api "$api" --jq '[.default_branch, .allow_merge_commit, .allow_squash_merge, .allow_rebase_merge, .delete_branch_on_merge, .allow_auto_merge, .private] | @tsv')
+IFS=$'\t' read -r default_branch merge squash rebase delete_branch auto_merge private <<< "$settings"
 if [[ $default_branch != main ]]; then
   echo "The default branch must be main (found $default_branch)." >&2
   exit 1
@@ -144,6 +144,69 @@ done <<< "$policies"
 
 if [[ $auto_merge != true ]]; then
   change "Enable Allow auto-merge" PATCH "$api" '{"allow_auto_merge":true}'
+fi
+
+read_actions_policy_status() {
+  local summaries ids id source detail details='[]' inherited=false
+  summaries=$(gh api "$api/actions/policies?per_page=100&has_parents=true" --paginate --slurp |
+    jq -ce '
+      if length == 0 or any(.[]; (.policies | type) != "array") or
+        any(.[].policies[]; ((.id | type) != "number" or .id < 1 or .id != (.id | floor) or
+          (.enforcement != "active" and .enforcement != "disabled" and .enforcement != "evaluate") or
+          (.source_type != "Repository" and .source_type != "Organization" and .source_type != "Enterprise")))
+      then error("invalid policies") else [.[].policies[] | select(.enforcement == "active")] end') || return 1
+  ids=$(jq -r '.[] | [.id, .source_type] | @tsv' <<< "$summaries") || return 1
+  while IFS=$'\t' read -r id source; do
+    [[ -n $id ]] || continue
+    if [[ $source != Repository ]]; then
+      inherited=true
+      continue
+    fi
+    detail=$(gh api "$api/actions/policies/$id") || return 1
+    details=$(jq -ce --argjson id "$id" --argjson policy "$detail" '
+      if $policy.id != $id or $policy.source_type != "Repository" or $policy.enforcement != "active"
+      then error("invalid policy") else . + [$policy] end' <<< "$details") || return 1
+  done <<< "$ids"
+  jq -r --argjson inherited "$inherited" '
+    def pattern: contains("*") or contains("?") or contains("[") or contains("{") or startswith("!");
+    def scope:
+      if .source_type != "Repository" then "unknown"
+      elif .conditions.workflow_path == null then "yes"
+      else .conditions.workflow_path |
+        if (.include | type) != "array" or (.exclude | type) != "array" then error("invalid workflow paths")
+        elif any(.exclude[]; . == ".github/workflows/task-chain-1-review.yml") then "no"
+        elif any(.exclude[]; pattern) then "unknown"
+        elif (.include | length) == 0 or any(.include[]; . == "~ALL" or . == ".github/workflows/task-chain-1-review.yml") then "yes"
+        elif any(.include[]; pattern) then "unknown"
+        else "no" end
+      end;
+    if any(.[]; (.rules | type) != "array") then error("invalid policies") else
+      [.[] | . as $policy | .rules[] | select(.type == "restrict_action_events") |
+        if (.parameters.allowed_events | type) != "array" then error("invalid events") else
+          {scope: ($policy | scope), allowed: (.parameters.allowed_events | index("pull_request_target") != null)}
+        end] |
+      if $inherited or any(.[]; .scope == "unknown") then "unknown"
+      elif any(.[]; .scope == "yes" and (.allowed | not)) then "missing"
+      elif any(.[]; .scope == "yes" and .allowed) then "ok"
+      else "missing" end
+    end' <<< "$details"
+}
+
+if [[ $private == true ]]; then
+  echo "Actions policy check skipped: this repository is private."
+elif [[ $private == false ]]; then
+  # GitHub's public-repository default blocks pull_request_target without an event policy.
+  if policy_status=$(read_actions_policy_status 2>/dev/null); then
+    case $policy_status in
+      ok) echo "Actions policy OK: pull_request_target allowed for task-chain-1-review.yml" ;;
+      missing) echo "Warning: pull_request_target is not allowed for task-chain-1-review.yml; check Settings > Actions > Policies." ;;
+      *) echo "Warning: cannot confirm the Actions policy for task-chain-1-review.yml; check Settings > Actions > Policies." ;;
+    esac
+  else
+    echo "Warning: GitHub's API could not read the Actions policy; check Settings > Actions > Policies."
+  fi
+else
+  echo "Warning: repository visibility is unknown; check the Actions policy in Settings > Actions > Policies."
 fi
 
 cat <<EOF

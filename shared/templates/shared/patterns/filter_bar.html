@@ -1,0 +1,14 @@
+<div id="{{ picker_id }}-filters" class="filter-bar"{% if clear_oob %} hx-swap-oob="true"{% endif %}>
+  <label class="visually-hidden" for="{{ picker_id }}-search">Search choices</label>
+  <input id="{{ picker_id }}-search" type="search" name="q" value="{{ filters.q }}" placeholder="Search choices">
+  {% for select in selects %}
+    <label class="visually-hidden" for="{{ picker_id }}-{{ select.name }}">{{ select.label }}</label>
+    <select id="{{ picker_id }}-{{ select.name }}" name="{{ select.name }}">
+      {% for option in select.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ select.label }}: {{ option.label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  {% for chip in chips %}
+    <label class="filter-chip"><input type="checkbox" name="{{ chip.name }}" value="1"{% if chip.checked %} checked{% endif %} aria-label="{{ chip.accessible_name|default:chip.label }}"><span>{{ chip.label }}</span></label>
+  {% endfor %}
+  <noscript><button type="submit">Apply</button></noscript>
+</div>
