@@ -34,6 +34,7 @@ jobs:
       ISSUE_NUMBER: ${{ github.event.inputs.issue_number || github.event.issue.number }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
       TASK_BASE_BRANCH: ${{ vars.TASK_BASE_BRANCH || 'main' }}
+      COPILOT_MAX_TASKS: ${{ vars.COPILOT_MAX_TASKS }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

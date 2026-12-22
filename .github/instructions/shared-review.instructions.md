@@ -30,6 +30,7 @@ A small hobby app built mostly by Copilot, reviewed by one person. Focus on prob
 - **Tests:** new behaviour without a test, a test without an area label, mocks of the database instead of the real PostgreSQL, or a test weakened or skipped to make it pass.
 - **Docs:** user-visible behaviour changed but `docs/how-it-works.md` not updated.
 - **Pages:** inline styles, CSS library classes, JavaScript where a native element (`<dialog>`, `<details>`, `<progress>`) would do, missing labels, or content that can be wider than a 390 px screen or an A4 printed page.
+- **UI:** compare screenshots and markup with `docs/shared/style-guide.md`; flag oversized controls, browser-default frames, filters without “Showing N of M”, and long unfolded lists.
 - **Simplicity:** new base classes, plug-in systems, extra layers between actions and the database, or a new dependency without a stated reason.
 
 ## Don't comment on

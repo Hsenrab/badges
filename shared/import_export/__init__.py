@@ -2,6 +2,7 @@ import csv
 import io
 from dataclasses import dataclass, field
 
+from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
 
@@ -70,6 +71,10 @@ def confirm_flow(request, propose, apply, key, back="/"):
         del request.session[key]
         if saved is None:
             return redirect(back)
+        messages.success(
+            request,
+            "Saved: " + ", ".join(f"{count} {name}" for name, count in saved.items()),
+        )
         return render(
             request, "shared/confirm.html", {"proposal": proposal, "saved": saved}
         )

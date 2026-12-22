@@ -1,1 +1,1 @@
-<a href="{% url 'example_notes' %}">Notes example</a>
+<a href="{% url 'example_notes' %}"{% if request.resolver_match.url_name == 'example_notes' %} aria-current="page"{% endif %}>Notes example</a>

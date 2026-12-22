@@ -1,34 +1,34 @@
 {% extends "shared/base.html" %}
+{% load shared_ui %}
 {% block title %}{{ proposal.title }}{% endblock %}
 {% block content %}
-  <h1>{{ proposal.title }}</h1>
+  {% include "shared/patterns/page_header.html" with title=proposal.title only %}
   {% if saved %}
-  <p role="status">Saved:{% for name, count in saved.items %} {{ count }} {{ name }}{% if not forloop.last %},{% endif %}{% endfor %}</p>
   {% else %}
   <p>{% for name, count in proposal.counts.items %}{{ count }} {{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% if proposal.problems %}
   <h2>Problems</h2>
   <table>
-    {% for row in proposal.problems %}<tr><td>{{ row.label }}</td><td>{{ row.reason }}</td></tr>{% endfor %}
+    {% for row in proposal.problems %}<tr><td>{% include "shared/patterns/value.html" with value=row.label only %}</td><td>{% include "shared/patterns/value.html" with value=row.reason only %}</td></tr>{% endfor %}
   </table>
   {% endif %}
   {% if proposal.new %}
   <h2>New</h2>
   <table>
-    {% for row in proposal.new %}<tr><td>{{ row.label }}</td><td>{{ row.detail }}</td></tr>{% endfor %}
+    {% for row in proposal.new %}<tr><td>{% include "shared/patterns/value.html" with value=row.label only %}</td><td>{% include "shared/patterns/value.html" with value=row.detail only %}</td></tr>{% endfor %}
   </table>
   {% endif %}
   {% if proposal.changed %}
   <h2>Changed</h2>
   <table>
-    {% for row in proposal.changed %}<tr><td>{{ row.label }}</td><td>{{ row.detail }}</td></tr>{% endfor %}
+    {% for row in proposal.changed %}<tr><td>{% include "shared/patterns/value.html" with value=row.label only %}</td><td>{% include "shared/patterns/value.html" with value=row.detail only %}</td></tr>{% endfor %}
   </table>
   {% endif %}
   {% if proposal.skipped %}
   <details>
     <summary>Skipped ({{ proposal.skipped|length }})</summary>
     <table>
-      {% for row in proposal.skipped %}<tr><td>{{ row.label }}</td><td>{{ row.reason }}</td></tr>{% endfor %}
+      {% for row in proposal.skipped %}<tr><td>{% include "shared/patterns/value.html" with value=row.label only %}</td><td>{% include "shared/patterns/value.html" with value=row.reason only %}</td></tr>{% endfor %}
     </table>
   </details>
   {% endif %}

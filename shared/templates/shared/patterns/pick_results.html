@@ -1,0 +1,13 @@
+<div id="{{ picker_id }}-results" aria-live="polite">
+  <p>Showing {{ choices|length }} of {{ total }}{% if active_filters %} · {{ active_filters|join:", " }}{% endif %} · <button class="clear-link" id="{{ picker_id }}-clear" type="submit" name="clear" value="1">Clear</button></p>
+  {% include "shared/patterns/pick_hidden.html" %}
+  <div class="card pick-list__choices">
+    {% if choices %}
+      {% include "shared/patterns/tick_list.html" with legend=choice_legend name="chosen" choices=choices single=single picker_id=picker_id only %}
+    {% else %}
+      <p>Nothing matches{% if active_filters %}: {{ active_filters|join:", " }}{% endif %}.</p>
+    {% endif %}
+  </div>
+  {% if update_chosen %}<span id="{{ picker_id }}-chosen" hx-swap-oob="true">{{ chosen_labels|join:", "|default:"None" }}</span>{% endif %}
+  {% if clear_oob %}{% include "shared/patterns/filter_bar.html" %}{% endif %}
+</div>

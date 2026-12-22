@@ -1,0 +1,1 @@
+{% load shared_ui %}{% if value|is_date %}<time datetime="{{ value|date:'Y-m-d' }}">{{ value|display_date }}</time>{% else %}{{ value }}{% endif %}

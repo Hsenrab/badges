@@ -41,7 +41,7 @@ A task is one issue -&gt; one pull request -&gt; one visible outcome. "Done" mea
 
 ## 6. Pages: show them
 
-- For every page you added or changed, attach a **390 px wide** screenshot (Playwright).
+- For every visual change, attach screenshots at **390 px and 1280 px** (Playwright).
 - For any page meant to be printed, also attach an **A4 portrait PDF** and check nothing is cut off or extends past the margins.
 - Follow the shared stylesheet and the Modern Web Guidance skill: no inline styles, no CSS library, native elements first.
 
@@ -62,8 +62,10 @@ One or two sentences: what a user can do now.
 ## Check output
 (last lines)
 
-## Screenshots
-(390 px; A4 PDF for printable pages)
+## Screenshots: 390 px
+(A4 PDF also for printable pages)
+
+## Screenshots: 1280 px
 
 ## What's left / Scope exceeded
 (only if needed)

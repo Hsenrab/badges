@@ -18,6 +18,7 @@ config/urls.py
 config/wsgi.py
 conftest.py
 docs/runbook.md
+docs/patterns.md
 docs/shared/*
 manage.py
 infra/main.bicep

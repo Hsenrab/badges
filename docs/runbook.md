@@ -1,4 +1,13 @@
-# Deploy recovery runbook
+# Recovery runbook
+
+## Task chain doesn't react
+
+Look in Actions for a **Startup failure** on **Task chain 1: review**. For a
+public repository, check **Settings > Actions > Policies** and allow
+`pull_request_target` for `.github/workflows/task-chain-1-review.yml`. Check
+inherited policies too; setup cannot confirm every workflow pattern or parent policy.
+
+## Deploy recovery
 
 The Azure setup script and Deploy workflow must be in place before using this
 runbook. Run commands on your Windows laptop in PowerShell, with Azure CLI,

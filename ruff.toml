@@ -1,4 +1,4 @@
 target-version = "py313"
 
-[lint.per-file-ignores]
-"manage.py" = ["EXE001"]
+[lint]
+ignore = ["EXE001", "EXE002"]

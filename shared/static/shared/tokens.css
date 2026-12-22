@@ -1,6 +1,12 @@
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f3c74;
+}
 :root {
   /* type */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font);
   --text-base: 17px; --text-sm: 0.88rem; --text-lg: 1.25rem; --text-xl: 1.6rem;
   /* space and shape */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
@@ -13,4 +19,22 @@
   --focus-width: 3px;
   --leading: 1.5;
   --content-width: 1040px;
+  --gutter: var(--space-5);
+  --card-min: 250px;
+  --card-edge: 4px;
+  --card-tint: 18%;
+  --card-padding: var(--space-5);
+  --card-padding-narrow: var(--space-3);
+  --card-gap: var(--space-5);
+  --card-gap-narrow: var(--space-3);
+  --bar-max: 18rem;
+}
+
+@container progress-track (width < 140px) {
+  .bar--auto .bar__percent { visibility: hidden; }
+}
+
+@container progress-track (width < 60px) {
+  .bar--auto .bar__segments, .bar--auto .bar__smooth,
+  .bar--auto .bar__extra, .bar--auto .bar__percent { visibility: hidden; }
 }

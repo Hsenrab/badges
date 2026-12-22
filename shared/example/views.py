@@ -1,3 +1,5 @@
+from django import forms
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -11,31 +13,42 @@ from shared.import_export import Row, confirm_flow, read_csv_files
 from .actions import add_note, add_proposed_notes, list_notes, propose_notes
 
 
+class NoteForm(forms.Form):
+    text = forms.CharField(
+        max_length=200, label="Note", widget=forms.TextInput(attrs={"id": "note-text"})
+    )
+
+
 @require_person
 @require_http_methods(["GET", "POST"])
 def notes(request):
     can_add = request.person.level == Person.Level.OWNER
+    form = NoteForm()
     if request.method == "POST":
-        text = request.POST.get("text", "").strip()
-        if text and can_add:
-            try:
-                add_note(request.person, text)
-            except ValidationError as error:
+        if can_add:
+            form = NoteForm(request.POST)
+            if form.is_valid():
+                try:
+                    add_note(request.person, form.cleaned_data["text"])
+                except ValidationError as error:
+                    form.add_error("text", error.messages[0])
+            if form.errors:
                 return render(
                     request,
                     "example/notes.html",
                     {
                         "notes": list_notes(request.person),
                         "can_add": can_add,
-                        "error": error.messages[0],
+                        "form": form,
                     },
                     status=400,
                 )
+            messages.success(request, "Note saved.")
         return redirect("example_notes")
     return render(
         request,
         "example/notes.html",
-        {"notes": list_notes(request.person), "can_add": can_add},
+        {"notes": list_notes(request.person), "can_add": can_add, "form": form},
     )
 
 

@@ -18,9 +18,13 @@ body {
 }
 
 .site-header {
-  padding: var(--space-3) var(--space-5);
-  border-block-end: var(--line) solid var(--border);
-  background: var(--surface);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--gutter);
+  border-block-end: var(--card-edge) solid var(--accent);
+  background: var(--bg);
   overflow-wrap: anywhere;
 }
 
@@ -30,11 +34,43 @@ body {
 }
 
 .site-name {
+  font-family: var(--font-heading);
   font-weight: 700;
+  font-size: var(--text-lg);
 }
 
-.site-header nav a {
+.site-nav--wide {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.site-header .site-person {
+  margin-inline-start: auto;
+}
+
+.site-nav [aria-current="page"] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.site-nav--narrow {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 0 var(--space-3);
+  }
+
+  .site-nav--wide { display: none; }
+  .site-nav--narrow { display: block; grid-column: 1 / -1; grid-row: 3; }
+  .site-header .site-person { grid-column: 1 / -1; margin: 0; }
+  .site-menu summary { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--gutter); }
+  .site-menu a { display: flex; }
 }
 
 main {
@@ -46,6 +82,19 @@ main {
   border-radius: var(--radius);
   background: var(--surface);
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  :root { --gutter: var(--space-4); }
+
+  main {
+    inline-size: 100%;
+    margin: 0;
+    padding: var(--space-5) var(--gutter);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
 }
 
 h1,
@@ -69,6 +118,12 @@ h3 {
   font-size: inherit;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
 a {
   color: var(--accent);
   text-underline-offset: var(--space-1);
@@ -90,6 +145,10 @@ input,
 select {
   font: inherit;
   min-block-size: var(--tap);
+}
+
+input,
+select {
   min-inline-size: var(--tap);
 }
 
@@ -106,7 +165,7 @@ button {
   background: var(--surface);
 }
 
-input,
+input:not([type="checkbox"]):not([type="radio"]),
 select {
   inline-size: 100%;
   padding: var(--space-2) var(--space-3);
@@ -116,8 +175,60 @@ select {
   background: var(--surface);
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
 label {
   font-weight: 600;
+}
+
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap);
+  font-weight: 400;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.choice-group {
+  margin-block-start: var(--space-4);
+}
+
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.choice-options label {
+  max-inline-size: 100%;
+}
+
+.choice-options--list {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 summary {
@@ -130,6 +241,9 @@ table {
   border-collapse: collapse;
 }
 
+time {
+  font-variant-numeric: tabular-nums;
+}
 caption {
   text-align: start;
   color: var(--muted);

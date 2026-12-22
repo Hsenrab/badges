@@ -65,3 +65,10 @@ def test_header_without_signed_in_person(client):
     content = client.get("/dev/people/").content.decode()
     assert f'<a class="site-name" href="/">{escape(settings.APP_TITLE)}</a>' in content
     assert "Signed in as" not in content
+
+
+@pytest.mark.django_db
+def test_current_example_link_is_marked(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    content = client.get("/example/").content.decode()
+    assert 'href="/example/" aria-current="page"' in content

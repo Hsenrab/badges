@@ -7,22 +7,28 @@
   <title>{% block title %}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'shared/style.css' %}">
   <link rel="stylesheet" href="{% static 'app.css' %}">
+  <script src="{% static 'shared/htmx-2.0.8.min.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="site-name" href="/">{{ app_title }}</a>
     {% if person %}
-    <nav aria-label="Main navigation">
-      <details>
+    <nav class="site-nav site-nav--wide" aria-label="Main navigation">
+      {% include "nav.html" %}
+      {% if show_example_menu %}{% include "example/nav.html" %}{% endif %}
+    </nav>
+    <nav class="site-nav site-nav--narrow" aria-label="Main navigation">
+      <details class="site-menu">
         <summary>Menu</summary>
         {% include "nav.html" %}
         {% if show_example_menu %}{% include "example/nav.html" %}{% endif %}
       </details>
     </nav>
-    <p>Signed in as {{ person.email }} ({{ person.get_level_display }})</p>
+    <p class="site-person">Signed in as {{ person.email }} ({{ person.get_level_display }})</p>
     {% endif %}
   </header>
   <main>
+    {% include "shared/patterns/messages.html" %}
     {% block content %}{% endblock %}
   </main>
 </body>
