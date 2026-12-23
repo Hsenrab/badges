@@ -3,6 +3,15 @@
 {% block title %}Shared patterns | {{ app_title }}{% endblock %}
 {% block content %}
 {% include "shared/patterns/page_header.html" with title="Shared patterns" back_url="/" action_url="#card-grid" action_text="See cards" only %}
+<section class="patterns-section" id="simple-confirm">
+  <h2>Simple confirmation</h2>
+  <h3>Publish this note?</h3>
+  <p>It will be visible to everyone.</p>
+  {% include "shared/patterns/confirm_simple.html" with button_text="Publish note" example=True only %}
+  <h3>Remove AV_21EE83B6?</h3>
+  <p>This removes the member from the group.</p>
+  {% include "shared/patterns/confirm_simple.html" with button_text="Remove member" danger=True example=True only %}
+</section>
 <section class="patterns-section" id="heading-fonts">
   <h2>Heading fonts</h2>
   <p>Compare the same app name, page title and card in each font. Body text stays the device font.</p>
