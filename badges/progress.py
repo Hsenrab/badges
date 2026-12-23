@@ -266,12 +266,15 @@ def member_progress(person, members):
                 theme.skills_builders, default_parts_needed.get("SB")
             )
             theme.uma_measure = _measure(theme.uma_minutes, theme.uma_needed)
-            theme.screen_reader_summary = (
-                f"{theme.theme.name}: "
-                f"{_badge_summary('Interest Badge', theme.interest_measure)}, "
-                f"{_badge_summary('Skills Builder', theme.skills_measure)}, "
-                f"{theme.uma_minutes} of {theme.uma_needed} minutes"
-            )
+            if theme.complete:
+                theme.screen_reader_summary = f"{theme.theme.name}: complete"
+            else:
+                theme.screen_reader_summary = (
+                    f"{theme.theme.name}: "
+                    f"{_badge_summary('Interest Badge', theme.interest_measure)}, "
+                    f"{_badge_summary('Skills Builder', theme.skills_measure)}, "
+                    f"{theme.uma_minutes} of {theme.uma_needed} minutes"
+                )
             if theme.complete:
                 theme.wide_summary = "✓ Complete"
             elif theme.status == "Not started":
