@@ -81,12 +81,15 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
     assert response.context["form"]["date"].value() == timezone.localdate()
     assert b"AA_00000001" in response.content
     assert b"KK_00000010" not in response.content
-    assert b"AA_00000001 \xe2\x80\x94 already completed" not in response.content
+    assert b"AA_00000001<small>already completed:" not in response.content
     Event.objects.create(
         member=member, item=item, type_id="COMPLETED", date=date(2026, 2, 1)
     )
     response = client.get("/record/", {"item": item.pk})
-    assert b"AA_00000001 \xe2\x80\x94 already completed" in response.content
+    assert (
+        b"AA_00000001<small>already completed: A game of no noise</small>"
+        in response.content
+    )
     response = client.get("/record/", {"theme": "KM", "search": "game of no noise"})
     assert not response.context["items"]
     assert response.context["item_count"] == 0
@@ -94,7 +97,7 @@ def test_filter_selection_and_counting_completion_marks(client, samples):
         f"Showing 0 of {response.context['total_item_count']}".encode()
         in response.content
     )
-    assert b"No activities match." in response.content
+    assert b"Nothing matches" in response.content
     response = client.get("/record/", {"search": "backwoods cooking"})
     part = next(item for item in response.context["items"] if item.kind_id == "IBP")
     assert part.parent.theme_id.encode() in response.content
@@ -179,25 +182,28 @@ def test_filters_and_hidden_selection_survive_picker_and_invalid_save(client, sa
     )
     for kind, label in (("SBP", "Skills Builder"), ("IBP", "Interest Badge")):
         assert (
-            f'name="kind" value="{kind}" aria-label="{label}" checked'.encode()
+            f'name="kind_{kind}" value="1" checked aria-label="{label}"'.encode()
             in response.content
         )
-    assert response.context["applied_filters"] == [
+    assert response.context["active_filters"] == [
         "Search: camp",
         "Know Myself",
         "SB",
         "IB",
         "up to 30 minutes",
     ]
-    assert f'href="?change=1&amp;item={selected}"'.encode() in response.content
+    assert (
+        f'<input type="hidden" name="chosen" value="{selected}">'.encode()
+        in response.content
+    )
     cleared = client.get("/record/", {"change": "1", "item": selected})
     assert cleared.context["selected_ids"] == {selected}
-    assert not cleared.context["applied_filters"]
+    assert not cleared.context["active_filters"]
     assert cleared.context["item_count"] == cleared.context["total_item_count"]
     response = client.get("/record/", params)
     for name, value in (
         ("theme", "KM"),
-        ("search", "camp"),
+        ("q", "camp"),
         ("minutes", "30"),
         ("kind", "SBP"),
         ("kind", "IBP"),
@@ -241,6 +247,9 @@ def test_save_three_members_feedback_and_progress(client, samples):
     assert response.status_code == 302
     response = client.get(response.url)
     assert b"Recorded 3 completions." in response.content
+    assert response.content.count(b"Recorded 3 completions.") == 1
+    assert response.content.index(b"message-box") < response.content.index(b"<h1>")
+    assert b"Recorded 3 completions." not in client.get("/record/").content
     assert response.context["selected"] == []
     for member in ids:
         after = client.get(f"/members/{member}/").context["report"]
@@ -259,7 +268,7 @@ def test_save_three_members_feedback_and_progress(client, samples):
     )
     assert b"Recorded 1 completion." in response.content
     assert (
-        b"AA_00000001, A game of no noise: already completed on 2026-12-01"
+        b"AA_00000001, A game of no noise: already completed on 1 Dec 2026"
         in response.content
     )
 
@@ -296,13 +305,13 @@ def test_choose_filter_remove_and_record_several_activities(client, samples):
         member for member in response.context["members"] if member.pk == members[1]
     )
     assert [item.pk for item in bb.completed_items] == [items[0]]
-    assert b"Change activities" in response.content
+    assert b'class="change-link">Change' in response.content
     response = client.get(
         "/record/",
         {"search": "moment in time", "item": items, "change": "1"},
     )
     assert b"Update chosen activities" in response.content
-    assert b"Save completions" not in response.content
+    assert b"Save completions" in response.content
     response = client.get(
         "/record/", {"search": "moment in time", "item": items, "remove": items[0]}
     )
@@ -326,7 +335,7 @@ def test_choose_filter_remove_and_record_several_activities(client, samples):
     )
     assert b"Recorded 6 completions." in response.content
     assert (
-        b"BB_00000002, A game of no noise: already completed on 2026-12-01"
+        b"BB_00000002, A game of no noise: already completed on 1 Dec 2026"
         in response.content
     )
     assert (
@@ -345,6 +354,36 @@ def test_record_page_query_count_does_not_grow_with_activities(client, samples):
     with CaptureQueriesContext(connection) as many:
         client.get("/record/", {"item": items})
     assert len(one) == len(many)
+
+
+def test_shared_picker_filter_clear_and_error_summary(client, samples):
+    sign_in(client, "owner")
+    selected = "UMA_TA_A_GAME_OF_NO_NOISE"
+    params = {
+        "picker": "activities",
+        "chosen": selected,
+        "q": "moment in time",
+        "theme": "TA",
+        "kind_UMA": "1",
+        "minutes": "30",
+        "change": "1",
+    }
+    response = client.get("/record/", params)
+    assert response.context["selected_ids"] == {selected}
+    assert b'class="filter-bar"' in response.content
+    assert b'class="card pick-list__choices"' in response.content
+    assert f'name="chosen" value="{selected}"'.encode() in response.content
+    assert b'aria-label="UMA"' in response.content
+    response = client.get("/record/", {**params, "clear": "1"})
+    assert response.context["selected_ids"] == {selected}
+    assert not response.context["active_filters"]
+    response = client.post(
+        "/record/", {"item": selected, "date": "invalid", "members": []}
+    )
+    assert b'class="error-summary"' in response.content
+    assert b'href="#id_date"' in response.content
+    assert b'href="#id_members"' in response.content
+    assert b'aria-describedby="member-errors"' in response.content
 
 
 def test_record_page_rejects_member_who_has_left(client, samples):

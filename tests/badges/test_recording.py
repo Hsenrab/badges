@@ -102,7 +102,7 @@ def test_duplicate_completion_reports_counting_date_and_still_records(samples):
         member.pk: None
     }
     assert record_completions(samples, item, date(2026, 3, 1), [member, member]) == {
-        member.pk: "already completed on 2026-02-01"
+        member.pk: "already completed on 1 Feb 2026"
     }
     assert member.counting_completions().filter(item=item).count() == 2
     theme = next(
@@ -157,7 +157,7 @@ def test_record_many_is_atomic_and_reports_each_previous_completion(samples):
     )
     result = record_many(samples, items, date(2026, 12, 2), members)
     assert len(result) == 6
-    assert result[(members[1].pk, items[0].pk)] == "already completed on 2026-12-01"
+    assert result[(members[1].pk, items[0].pk)] == "already completed on 1 Dec 2026"
     assert sum(note is not None for note in result.values()) == 1
     assert (
         Event.objects.filter(
