@@ -65,7 +65,7 @@ Every item has an ID, a name and a **kind**, and may have a theme, a parent item
 
 ### HOW-26 Browsing the catalogue
 
-Everyone can browse the catalogue from the menu. It lists themes in their imported order, with each theme's UMAs and their minutes, Skills Builders with their stage and ordered parts, and Interest Badges with their ordered parts. The Gold Award Challenge appears after the themes. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
+Everyone can browse the catalogue from the menu. Jump links lead to folded, coloured theme cards in imported order and to the Gold Award Challenge card at the end. Each theme shows its counts of UMAs, Skills Builders and Interest Badges. Opening a theme shows a table of UMA names and minutes, and folded Skills Builders and Interest Badges with their part counts; opening a badge shows its parts in order. Skills Builders also show their stage. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
 
 ### HOW-17 Badges outside the programme *(next)*
 
