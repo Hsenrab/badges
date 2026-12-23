@@ -26,6 +26,7 @@ from .members import (
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
 from .outstanding import member_outstanding
+from .progress import member_progress
 from .recording import record_many, recording_page
 
 
@@ -70,7 +71,7 @@ def members(request):
             request.session["badges_added_member_id"] = member.id
             return redirect("badges_members")
     try:
-        contents = list_members(request.person)
+        contents = member_progress(request.person, list_members(request.person))
     except NotAllowed:
         return no_access(request)
     return render(

@@ -99,6 +99,12 @@ class MemberProgress:
     award_summary: str = ""
     wide_award_summary: str = ""
 
+    @property
+    def highest_award(self):
+        return next(
+            (award.name for award in reversed(self.awards) if award.achieved), "—"
+        )
+
 
 def _measure(done, needed):
     fill = min(100, 100 * done // needed) if needed else 0
