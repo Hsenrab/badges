@@ -14,13 +14,13 @@
           <span class="visually-hidden">{{ theme.progress.screen_reader_summary }}</span>
           <span class="progress-strip__measures" aria-hidden="true">
             <span class="progress-strip__meter{% if theme.progress.interest_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.interest_measure.fill }}" max="100"></progress>
+              <progress value="{{ theme.progress.interest_measure.fill }}" max="100" aria-hidden="true"></progress>
             </span>
             <span class="progress-strip__meter{% if theme.progress.skills_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.skills_measure.fill }}" max="100"></progress>
+              <progress value="{{ theme.progress.skills_measure.fill }}" max="100" aria-hidden="true"></progress>
             </span>
             <span class="progress-strip__meter{% if theme.progress.uma_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.uma_measure.fill }}" max="100"></progress>
+              <progress value="{{ theme.progress.uma_measure.fill }}" max="100" aria-hidden="true"></progress>
             </span>
           </span>
           <span class="progress-strip__details">
