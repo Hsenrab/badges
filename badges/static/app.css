@@ -119,6 +119,14 @@ main:has(.removed-page) {
   background: color-mix(in srgb, var(--card-colour) 22%, white);
 }
 
+.card .progress-strip__measures {
+  height: auto;
+}
+
+.card .progress-strip__meter {
+  aspect-ratio: 1;
+}
+
 .progress-strip__theme--complete .progress-strip__measures {
   gap: 0;
   background: var(--card-colour);
