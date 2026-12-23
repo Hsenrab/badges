@@ -18,6 +18,16 @@ def test_patterns_gallery_requires_person_and_is_linked_from_home(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     assert b'href="/dev/patterns/"' in client.get("/").content
     content = client.get("/dev/patterns/").content.decode()
+    simple = content.split('<section class="patterns-section" id="simple-confirm">', 1)[
+        1
+    ].split("</section>", 1)[0]
+    assert "<h3>Publish this note?</h3>" in simple
+    assert "<h3>Remove AV_21EE83B6?</h3>" in simple
+    assert ">Publish note</button>" in simple
+    assert ">Remove member</button>" in simple
+    assert simple.count(">Cancel</button>") == 2
+    assert simple.count("button--danger") == 1
+    assert "<table" not in simple
     font_examples = content.split(
         '<section class="patterns-section" id="heading-fonts">', 1
     )[1].split('<section class="patterns-section">', 1)[0]
@@ -186,7 +196,13 @@ def test_pick_list_form_and_clear(client):
         ]
     response = client.get(
         "/dev/patterns/",
-        {"q": "02", "theme": "Creative", "chosen": ["1", "2"], "clear": "1"},
+        {
+            "q": "02",
+            "theme": "Creative",
+            "chosen": ["1", "2"],
+            "clear": "1",
+            "picker": "picker",
+        },
         HTTP_HX_REQUEST="true",
     )
     assert b"<!doctype html>" not in response.content

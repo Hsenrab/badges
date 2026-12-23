@@ -36,6 +36,69 @@ main action.
 
 `back_text` defaults to "Back". Omit `back_url` or `action_url` to hide them.
 
+## Simple confirmation
+
+**Use this when:** confirming one action on one record. For an import of many
+rows, use the default `confirm_flow` summary instead.
+
+Store the inputs in the session and call `confirm_flow` as usual, with a
+question as the proposal title and a `back` URL for the page the person came
+from. Pass the following to show the simple page:
+
+```python
+simple = {
+    "button_text": "Remove member",
+    "lines": ["This removes the member from the group."],
+    "danger": True,
+}
+```
+
+`lines` is optional and should contain at most two short lines. Omit `danger`
+for a normal action; use it only for a destructive action and never alongside
+another red action on the same screen. Cancel drops the inputs and returns to
+`back`; a successful action also returns there with a message.
+
+Keep the access checks in both the proposal and apply actions. As with the
+import summary, `confirm_flow` rebuilds the proposal on submission before
+applying it in a transaction. Rebuilding alone does **not** prevent a stale
+confirmation: a single-record action must also check the version that was
+shown. For example, for a `Note` whose every edit calls `stamp`:
+
+```python
+class StaleConfirmation(Exception):
+    pass
+
+
+@action(kind="propose", level="owner")
+def propose_remove_note(person, inputs):
+    note = Note.objects.filter(pk=inputs["id"]).first()
+    if note is None or note.changed_at.isoformat() != inputs["version"]:
+        raise StaleConfirmation
+    return Proposal(f"Remove {note.text}?")
+
+
+@action(kind="change", level="owner")
+def remove_note(person, inputs):
+    note = Note.objects.select_for_update().filter(pk=inputs["id"]).first()
+    if note is None or note.changed_at.isoformat() != inputs["version"]:
+        raise StaleConfirmation
+    note.delete()
+    return {"removed": 1}
+```
+
+Before redirecting to the confirmation page, store the record's ID and
+`changed_at.isoformat()` as `id` and `version` in the session inputs. In the
+confirm view, pass those same inputs to `remove_note` from the apply callback
+and use that record's checked state for the heading and lines. Give each
+confirmation its own session key (for example, using a random UUID in the
+confirmation URL), so opening another tab cannot replace its inputs.
+Catch `StaleConfirmation` around `confirm_flow`, discard the inputs, show a
+warning and redirect back. This checks the version before showing the page
+and again under a row lock in `confirm_flow`'s apply transaction. Use a
+non-null version that changes on **every** relevant edit; include related
+state in the version and lock it too when the action depends on it. Do not
+replace the expected version with the current one on POST.
+
 ## Message box
 
 **Use this when:** reporting the result of an action. Use Django's

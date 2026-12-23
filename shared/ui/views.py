@@ -127,6 +127,7 @@ def show_patterns(request):
                 "favourite",
                 "available",
                 "new",
+                "picker",
             ):
                 params.pop(name, None)
             response["HX-Replace-Url"] = f"{picker['filter_url']}?{params.urlencode()}"
