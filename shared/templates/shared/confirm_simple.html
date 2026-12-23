@@ -1,0 +1,6 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ proposal.title }}{% endblock %}
+{% block content %}
+  {% include "shared/patterns/page_header.html" with title=proposal.title only %}
+  {% include "shared/patterns/confirm_simple.html" with lines=simple.lines button_text=simple.button_text danger=simple.danger %}
+{% endblock %}
