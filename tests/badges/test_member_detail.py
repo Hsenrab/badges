@@ -50,7 +50,7 @@ def test_member_list_links_to_progress_for_both_roles(client, samples, role):
     assert b'href="/members/CC_00000003/report/">Parent report</a>' in response.content
 
 
-def test_member_overview_cards_show_theme_statuses_and_highest_award(client, samples):
+def test_member_overview_cards_show_shared_progress_strips(client, samples):
     sign_in(client, "viewer@example.invalid")
     Event.objects.create(
         member_id="GG_00000007",
@@ -58,25 +58,43 @@ def test_member_overview_cards_show_theme_statuses_and_highest_award(client, sam
         type_id="COMPLETED",
         date="2026-12-08",
     )
-    content = client.get("/members/").content.decode()
+    response = client.get("/members/")
+    assert "badges/progress_strip.html" in [t.name for t in response.templates]
+    content = response.content.decode()
     cards = content.split('<article class="card">')[1:]
     assert len(cards) == 10
+    assert (
+        content.count("Each theme: Interest Badge · Skills Builder · UMA minutes") == 1
+    )
     first = cards[0]
     assert [
-        first.index(f">{code}<br>") for code in ("KM", "HA", "BW", "EM", "SF", "TA")
+        first.index(f">{code}</span>") for code in ("KM", "HA", "BW", "EM", "SF", "TA")
     ] == sorted(
-        first.index(f">{code}<br>") for code in ("KM", "HA", "BW", "EM", "SF", "TA")
+        first.index(f">{code}</span>") for code in ("KM", "HA", "BW", "EM", "SF", "TA")
     )
-    assert 'aria-label="Know Myself: Not started"' in first
-    assert "Award: —" in first
-    assert 'aria-label="Know Myself: ✓ Complete"' in cards[1]
-    assert "member-themes__cell--complete" in cards[1]
-    assert 'aria-label="Know Myself: In progress"' in cards[2]
-    assert "member-themes__cell--progress" in cards[2]
-    assert "Award: Bronze" in cards[4]
-    assert "Award: Silver" in cards[5]
-    assert "Award: Gold" in cards[6]
+    assert first.count('<progress value="0"') == 18
+    assert "progress-strip__theme--complete" in cards[1]
+    assert all("Award:" not in card for card in cards)
+    assert all(card.count("<progress ") == 18 for card in cards)
     assert '<time datetime="2026-12-08">08 Dec 26</time>' in cards[6]
+
+    response = client.get("/members/CC_00000003/")
+    assert "badges/progress_strip.html" in [t.name for t in response.templates]
+    detail_strip = (
+        response.content.decode()
+        .split('<ul class="progress-strip"')[1]
+        .split("</ul>")[0]
+    )
+    card_strip = cards[2].split('<ul class="progress-strip"')[1].split("</ul>")[0]
+    summary = (
+        "Know Myself: 3 of 3 Interest Badge parts, "
+        "3 of 4 Skills Builder parts, 280 of 240 UMA minutes"
+    )
+    for strip in (card_strip, detail_strip):
+        assert f'title="{summary}"' in strip
+        assert f'<span class="visually-hidden">{summary}</span>' in strip
+        assert '<progress value="75" max="100"' in strip
+        assert strip.count('<progress value="100" max="100"') >= 2
 
 
 def test_member_overview_empty_and_query_count_is_fixed(client, samples):

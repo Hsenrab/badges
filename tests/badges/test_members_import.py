@@ -96,10 +96,6 @@ def test_members_page_shows_sample_progress_and_latest_dates(client, owner):
     assert "Latest completion: —" in response.content.decode()
     latest = members["BB_00000002"].member.latest_completion_date
     assert latest.strftime("%d %b %y").encode() in response.content
-    assert members["EE_00000005"].highest_award == "Bronze"
-    assert members["FF_00000006"].highest_award == "Silver"
-    assert members["GG_00000007"].highest_award == "Silver"
-
     left_member = Member.objects.get(pk="KK_00000010")
     left_member.left = True
     left_member.save()

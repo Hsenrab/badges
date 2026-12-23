@@ -53,30 +53,6 @@ main:has(.removed-page) {
   inline-size: calc(8ch + 2 * var(--space-3));
 }
 
-.member-themes {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-1);
-  list-style: none;
-  padding: 0;
-  margin-block: var(--space-4) 0;
-}
-
-.member-themes__cell {
-  border: var(--line) solid var(--border);
-  text-align: center;
-  font-size: var(--text-sm);
-}
-
-.member-themes__cell--progress {
-  background: color-mix(in srgb, var(--theme-colour) 22%, white);
-}
-
-.member-themes__cell--complete {
-  color: #000;
-  background: var(--theme-colour);
-}
-
 .record-member {
   display: flex;
   align-items: center;
@@ -121,6 +97,11 @@ main:has(.removed-page) {
 .progress-strip__theme {
   flex: 1;
   min-inline-size: 0;
+}
+
+.progress-strip__code {
+  display: block;
+  font-size: var(--text-sm);
 }
 
 .progress-strip__measures {

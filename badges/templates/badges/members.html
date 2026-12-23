@@ -18,21 +18,14 @@
   {% endif %}
   <p><a href="{% url 'badges_parent_reports' %}">Print all</a></p>
   {% if members %}
-    <p>✓ Complete · … In progress · — Not started</p>
+    <p>Each theme: Interest Badge · Skills Builder · UMA minutes</p>
     <div class="cards-container">
       <div class="cards">
         {% for progress in members %}
           <article class="card">
             <header class="card__heading"><h2><a href="{% url 'badges_member_detail' progress.member.id %}">{{ progress.member.id }}</a></h2></header>
-            <ul class="member-themes" aria-label="Progress by theme">
-              {% for theme in progress.themes %}
-                <li class="member-themes__cell{% if theme.complete %} member-themes__cell--complete{% elif theme.status == 'In progress' %} member-themes__cell--progress{% endif %}" style="--theme-colour: {{ theme.theme.colour }}" aria-label="{{ theme.theme.name }}: {{ theme.status }}" title="{{ theme.theme.name }}: {{ theme.status }}">
-                  <span aria-hidden="true">{{ theme.theme.code }}<br>{% if theme.complete %}✓{% elif theme.status == 'In progress' %}…{% else %}—{% endif %}</span>
-                </li>
-              {% endfor %}
-            </ul>
-            <p>Award: {{ progress.highest_award }}<br>
-              Latest completion: {% if progress.member.latest_completion_date %}<time datetime="{{ progress.member.latest_completion_date|date:'Y-m-d' }}">{{ progress.member.latest_completion_date|display_date }}</time>{% else %}—{% endif %}</p>
+            {% include "badges/progress_strip.html" with themes=progress.themes show_codes=True only %}
+            <p>Latest completion: {% if progress.member.latest_completion_date %}<time datetime="{{ progress.member.latest_completion_date|date:'Y-m-d' }}">{{ progress.member.latest_completion_date|display_date }}</time>{% else %}—{% endif %}</p>
             <a href="{% url 'badges_parent_report' progress.member.id %}">Parent report</a>
           </article>
         {% endfor %}
