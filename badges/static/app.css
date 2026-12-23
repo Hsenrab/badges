@@ -200,6 +200,20 @@ main:has(.removed-page) {
     gap: 8px;
   }
 
+  .card .progress-strip__measures {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card .progress-strip__meter {
+    flex: none;
+    inline-size: 10px;
+  }
+
+  .card .progress-strip__theme--complete .progress-strip__measures {
+    gap: 0;
+  }
+
   .progress-strip__measures {
     height: 26px;
   }
