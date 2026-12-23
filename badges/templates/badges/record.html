@@ -1,108 +1,43 @@
 {% extends "shared/base.html" %}
 {% block title %}Record{% endblock %}
 {% block content %}
-  <h1>Record activities</h1>
+  {% include "shared/patterns/page_header.html" with title="Record activities" only %}
   <p><a href="{% url 'badges_withdrawals' %}">Withdrawn completions</a></p>
-  {% if result %}
-    <div role="status">
-      <p>Recorded {{ result.count }} completion{{ result.count|pluralize }}.</p>
-      {% for note in result.notes %}<p>{{ note }}</p>{% endfor %}
-    </div>
-  {% endif %}
-  <form method="get" class="record-form">
-    {% for item in selected %}
-      {% if not change or item.pk not in visible_ids %}
-        <input type="hidden" name="item" value="{{ item.pk }}">
-      {% endif %}
-    {% endfor %}
-    {% if not selected or change %}
-    <div class="record-filters">
-      <label class="visually-hidden" for="search">Search</label>
-      <input id="search" type="search" name="search" value="{{ search }}" placeholder="Search activities">
-      <div class="record-selects">
-        <label class="visually-hidden" for="theme">Theme</label>
-        <select id="theme" name="theme">
-          <option value="">Theme: All</option>
-          {% for choice in themes %}
-            <option value="{{ choice.code }}"{% if choice.code == theme %} selected{% endif %}>Theme: {{ choice.name }}</option>
-          {% endfor %}
-        </select>
-        <label class="visually-hidden" for="minutes">Time</label>
-        <select id="minutes" name="minutes">
-          <option value="">Time: Any</option>
-          <option value="15"{% if minutes == "15" %} selected{% endif %}>Time: 15m</option>
-          <option value="30"{% if minutes == "30" %} selected{% endif %}>Time: 30m</option>
-          <option value="60"{% if minutes == "60" %} selected{% endif %}>Time: 60m</option>
-        </select>
-      </div>
-      <div class="record-filter-actions">
-        <div class="record-types" role="group" aria-label="Activity type">
-          {% for value, short, label in kind_choices %}
-            <label class="record-type" title="{{ label }}">
-              <input type="checkbox" name="kind" value="{{ value }}" aria-label="{{ label }}"{% if value in kinds %} checked{% endif %}>
-              <span>{{ short }}</span>
-            </label>
-          {% endfor %}
-        </div>
-        <button type="submit" name="change" value="1">Apply</button>
-      </div>
-    </div>
-    <p class="record-filter-summary">Showing {{ item_count }} of {{ total_item_count }}{% if applied_filters %} — {{ applied_filters|join:", " }}{% endif %} · <a href="?change=1{% for item in selected %}&amp;item={{ item.pk|urlencode }}{% endfor %}">Clear</a></p>
-    {% if minutes %}<p>Only activities with a time are shown</p>{% endif %}
-    <div class="record-list" role="group" aria-label="Activities and parts" tabindex="0">
-      {% for item in items %}
-        <label class="record-member">
-          <input type="checkbox" name="item" value="{{ item.pk }}"{% if item.pk in selected_ids %} checked{% endif %}>
-          <span>{% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}{% if item.theme_id %} — {{ item.theme_id }}{% elif item.parent.theme_id %} — {{ item.parent.theme_id }}{% endif %}{% if item.minutes != None %} — {{ item.minutes }} minutes{% endif %}</span>
-        </label>
-      {% empty %}
-        <p>No activities match.</p>
+  {% include "shared/patterns/error_summary.html" with form=form only %}
+  <details id="id_item" tabindex="-1"{% if form.item.errors %} aria-describedby="item-errors"{% endif %}{% if not selected or change or form.item.errors %} open{% endif %}>
+    <summary>Chosen: {{ chosen_labels|join:", "|default:"None" }} · <span class="change-link">Change</span></summary>
+    <div id="item-errors">{{ form.item.errors }}</div>
+    <p>Update chosen activities before saving.</p>
+    <form method="get" class="pick-list">
+      <input type="hidden" name="picker" value="{{ picker_id }}">
+      <button type="submit" name="change" value="1" hidden>Apply filters</button>
+      {% include "shared/patterns/filter_bar.html" %}
+      {% if minutes %}<p>Only activities with a time are shown</p>{% endif %}
+      {% include "shared/patterns/pick_results.html" %}
+      <button type="submit" name="change" value="1">Apply filters</button>
+      <button type="submit">Update chosen activities</button>
+      {% for item in selected %}
+        <button type="submit" name="remove" value="{{ item.pk }}">Remove {{ item }}</button>
       {% endfor %}
-    </div>
-    <button type="submit">Update chosen activities</button>
-    {% else %}
-      <input type="hidden" name="theme" value="{{ theme }}">
-      <input type="hidden" name="search" value="{{ search }}">
-      {% for kind in kinds %}<input type="hidden" name="kind" value="{{ kind }}">{% endfor %}
-      <input type="hidden" name="minutes" value="{{ minutes }}">
-      <button type="submit" name="change" value="1">Change activities</button>
-    {% endif %}
-    <h2>Chosen activities</h2>
-    {% for item in selected %}
-      <p>
-        {% if item.parent %}{{ item.parent.name }}{% if item.parent.stage %} — Stage {{ item.parent.stage }}{% endif %}: {% endif %}{{ item }}
-        <button type="submit" name="remove" value="{{ item.pk }}" aria-label="Remove {% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}">Remove</button>
-      </p>
-    {% empty %}
-      <p>No activities chosen.</p>
-    {% endfor %}
-  </form>
-  <form method="post" class="record-form">
+    </form>
+  </details>
+  <form method="post">
     {% csrf_token %}
     <input type="hidden" name="theme" value="{{ theme }}">
-    <input type="hidden" name="search" value="{{ search }}">
+    <input type="hidden" name="q" value="{{ search }}">
     {% for kind in kinds %}<input type="hidden" name="kind" value="{{ kind }}">{% endfor %}
     <input type="hidden" name="minutes" value="{{ minutes }}">
     {% for item in selected %}<input type="hidden" name="item" value="{{ item.pk }}">{% endfor %}
     {{ form.non_field_errors }}
-    {{ form.item.errors }}
-    {% if not selected %}{{ form.members.errors }}{{ form.date.errors }}{% endif %}
-    {% if selected and not change %}
+    {% if selected or form.errors %}
       <label for="{{ form.date.id_for_label }}">Date</label>
       {{ form.date }}
       {{ form.date.errors }}
-      <fieldset>
-        <legend>Members</legend>
-        {{ form.members.errors }}
-        {% for member in members %}
-          <label class="record-member">
-            <input type="checkbox" name="members" value="{{ member.pk }}"{% if member.pk in checked_members %} checked{% endif %}>
-            <span>{{ member.pk }}{% if member.completed_items %} — already completed: {% for item in member.completed_items %}{% if item.parent %}{{ item.parent.name }}: {% endif %}{{ item }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</span>
-          </label>
-        {% empty %}
-          <p>No current members.</p>
-        {% endfor %}
-      </fieldset>
+      <div id="id_members" tabindex="-1"{% if form.members.errors %} role="group" aria-describedby="member-errors"{% endif %}>
+        <div id="member-errors">{{ form.members.errors }}</div>
+        {% include "shared/patterns/tick_list.html" with legend="Members" name="members" choices=member_choices only %}
+        {% if selected and not members %}<p>No current members.</p>{% endif %}
+      </div>
       <button type="submit" name="action" value="save">Save completions</button>
     {% endif %}
   </form>
