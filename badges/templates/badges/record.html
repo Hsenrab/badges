@@ -10,6 +10,7 @@
     <p>Update chosen activities before saving.</p>
     <form method="get" class="pick-list">
       <input type="hidden" name="picker" value="{{ picker_id }}">
+      <button type="submit" name="change" value="1" hidden>Apply filters</button>
       {% include "shared/patterns/filter_bar.html" %}
       {% if minutes %}<p>Only activities with a time are shown</p>{% endif %}
       {% include "shared/patterns/pick_results.html" %}
@@ -35,7 +36,7 @@
       <div id="id_members" tabindex="-1"{% if form.members.errors %} role="group" aria-describedby="member-errors"{% endif %}>
         <div id="member-errors">{{ form.members.errors }}</div>
         {% include "shared/patterns/tick_list.html" with legend="Members" name="members" choices=member_choices only %}
-        {% if not members %}<p>No current members.</p>{% endif %}
+        {% if selected and not members %}<p>No current members.</p>{% endif %}
       </div>
       <button type="submit" name="action" value="save">Save completions</button>
     {% endif %}

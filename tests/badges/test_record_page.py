@@ -372,6 +372,9 @@ def test_shared_picker_filter_clear_and_error_summary(client, samples):
     assert response.context["selected_ids"] == {selected}
     assert b'class="filter-bar"' in response.content
     assert b'class="card pick-list__choices"' in response.content
+    assert response.content.index(
+        b'name="change" value="1" hidden'
+    ) < response.content.index(b'id="activities-clear"')
     assert f'name="chosen" value="{selected}"'.encode() in response.content
     assert b'aria-label="UMA"' in response.content
     response = client.get("/record/", {**params, "clear": "1"})
