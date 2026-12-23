@@ -6,46 +6,36 @@
   <h1>{{ report.member.id }} progress</h1>
   <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
-  <div class="cards-container progress-summary">
-    <div class="cards">
-      <article class="card">
-        <header class="card__heading"><h2>Summary</h2></header>
-        {% include "badges/report_grid.html" %}
-        <h3>Awards</h3>
-        <ul>
-          {% for award in report.awards %}
-            <li>{{ award.name }}{% if award.achieved %} ✓ achieved{% else %}:{% if award.themes_needed %} {{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% endif %}{% if award.challenge_needed %}{% if award.themes_needed %}; {% else %} {% endif %}Gold Award Challenge still to do{% endif %}{% endif %}</li>
-          {% endfor %}
-        </ul>
-      </article>
-    </div>
-  </div>
-  <div class="cards-container">
-    <div class="cards">
+  <section class="progress-summary" aria-label="Progress summary">
+    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes complete</p>
+    <ul class="progress-strip" aria-label="Progress by theme">
       {% for theme in report.themes %}
-        <article class="card" style="--card-colour: {{ theme.progress.theme.colour }}">
-          {% if theme.progress.complete %}
-            <details>
-              <summary class="card__heading">
-                <span>{{ theme.progress.theme.name }} {% include "shared/patterns/status.html" with status="complete" only %}</span>
-              </summary>
-              {% include "badges/member_theme_content.html" %}
-            </details>
-          {% else %}
-            <header class="card__heading">
-              <h2>{{ theme.progress.theme.name }}</h2>
-              {% if theme.progress.status == "In progress" %}
-                {% include "shared/patterns/status.html" with status="in_progress" only %}
-              {% else %}
-                {% include "shared/patterns/status.html" with status="not_started" only %}
-              {% endif %}
-            </header>
-            {% include "badges/member_theme_content.html" %}
-          {% endif %}
-        </article>
+        <li class="progress-strip__theme{% if theme.progress.complete %} progress-strip__theme--complete{% endif %}" style="--card-colour: {{ theme.progress.theme.colour }}">
+          <span class="visually-hidden">{{ theme.progress.screen_reader_summary }}</span>
+          <span class="progress-strip__measures" aria-hidden="true">
+            <span class="progress-strip__meter{% if theme.progress.interest_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.interest_measure.fill }}" max="100"></progress>
+            </span>
+            <span class="progress-strip__meter{% if theme.progress.skills_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.skills_measure.fill }}" max="100"></progress>
+            </span>
+            <span class="progress-strip__meter{% if theme.progress.uma_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.uma_measure.fill }}" max="100"></progress>
+            </span>
+          </span>
+          <span class="progress-strip__details">
+            <strong>{{ theme.progress.theme.name }}</strong>
+            <span>{{ theme.progress.wide_summary }}</span>
+          </span>
+        </li>
       {% endfor %}
-    </div>
-  </div>
+    </ul>
+    <p class="progress-award">
+      <span class="progress-award__mobile">{{ report.award_summary }}</span>
+      <span class="progress-award__wide">{{ report.wide_award_summary }}</span>
+    </p>
+  </section>
+  {% include "badges/report_grid.html" %}
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">

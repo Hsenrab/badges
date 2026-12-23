@@ -96,7 +96,112 @@ main:has(.removed-page) {
 }
 
 .progress-summary {
-  margin-block-end: var(--card-gap);
+  margin-block: var(--space-3);
+}
+
+.progress-headline {
+  margin-block: 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.progress-strip {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.progress-strip__theme {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.progress-strip__measures {
+  display: flex;
+  gap: 2px;
+}
+
+.progress-strip__meter {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-colour);
+  background: color-mix(in srgb, var(--card-colour) 25%, var(--surface));
+}
+
+.progress-strip__theme--complete .progress-strip__measures {
+  gap: 0;
+}
+
+.progress-strip__theme--complete .progress-strip__meter:not(:last-child) {
+  border-inline-end: 0;
+}
+
+.progress-strip__meter progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.75rem;
+  border: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.progress-strip__meter progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress-strip__meter progress::-webkit-progress-value {
+  background: var(--card-colour);
+}
+
+.progress-strip__meter progress::-moz-progress-bar {
+  background: var(--card-colour);
+}
+
+.progress-strip__meter--positive progress::-webkit-progress-value {
+  min-inline-size: 2px;
+}
+
+.progress-strip__meter--positive progress::-moz-progress-bar {
+  min-inline-size: 2px;
+}
+
+.progress-strip__details,
+.progress-award__wide {
+  display: none;
+}
+
+.progress-award {
+  margin-block: var(--space-2) 0;
+  font-weight: 600;
+}
+
+@media (min-width: 701px) {
+  .progress-strip {
+    gap: var(--space-3);
+  }
+
+  .progress-strip__details {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: var(--space-1);
+    text-align: center;
+  }
+
+  .progress-strip__details span {
+    font-size: var(--text-sm);
+  }
+
+  .progress-award__mobile {
+    display: none;
+  }
+
+  .progress-award__wide {
+    display: inline;
+  }
 }
 
 .report-grid {

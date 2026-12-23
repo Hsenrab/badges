@@ -159,7 +159,7 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 A list shows every current member, their number of counted completions and the date of their latest counted completion (for example 08 Dec 26). Members with no completions show "No completions yet". Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13); that page also links to the built parent report (HOW-24). After adding a member, the confirmation links to her progress page. Counting completions show their date and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw…, ticks one or more completions and confirms their withdrawal together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated, while event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
-The progress page begins with the parent report's progress grid and award summary, followed by a card for each theme in its colour. Each theme shows its status and what remains before its UMA and badge progress bars. Completed themes start folded and open when tapped.
+The progress page begins with a short summary of themes complete, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
 
 ### HOW-28 Withdrawn completions
 
