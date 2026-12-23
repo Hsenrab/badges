@@ -61,20 +61,19 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
         "TA",
     ]
     content = response.content.decode()
-    assert "280/240" in content
-    assert "3/4 (in progress)" in content
-    assert "3/3 (complete)" in content
-    assert "Theme not complete" in content
+    assert "280 / 240 +" in content
+    assert "3\u2009/\u20094" in content
+    assert "3\u2009/\u20093" in content
+    assert "In progress" in content
     assert "finish my Skills Builder" in content
     assert "1 more part, choose from: Tailor Made, Team Effort" in content
-    assert "Bronze:" in content and "2 more themes" in content
-    assert "Gold Award Challenge still to do" in content
+    assert "Next award: Bronze · 2 more themes" in content
 
     content = client.get("/members/KK_00000010/").content.decode()
-    assert "5/4 (complete)" in content
+    assert "5\u2009/\u20094" in content
     content = client.get("/members/EE_00000005/").content.decode()
-    assert "Theme Completed!" in content
-    assert "Award achieved!" in content
+    assert "✓ Complete" in content
+    assert "Bronze ✓ · Next: Silver · 2 more themes" in content
 
 
 def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
@@ -82,9 +81,64 @@ def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
     response = client.get("/members/FF_00000006/")
     assert response.status_code == 200
     content = response.content.decode()
-    assert "Silver: Award achieved!" in " ".join(content.split())
-    express_myself = content.split("<h2>Express Myself</h2>")[1].split("</section>")[0]
-    assert "445/240" in express_myself
+    assert "4 / 6 themes complete" in content
+    assert "Bronze ✓ · Silver ✓ · Next: Gold" in content
+    assert "445 / 240 +" in content
+
+
+def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, samples):
+    sign_in(client, "viewer@example.invalid")
+    response = client.get("/members/DD_00000004/")
+    content = response.content.decode()
+    assert "badges/report_grid.html" in [
+        template.name for template in response.templates
+    ]
+    assert "badges/member_theme_content.html" not in [
+        template.name for template in response.templates
+    ]
+    assert '<article class="card"' not in content
+    assert "<h2>Summary</h2>" not in content
+    assert "0 / 6 themes complete" in content
+    colours = ["#00b0f0", "#92d050", "#9966ff", "#ff66cc", "#ffb7ff", "#ff9933"]
+    strip = content.split('<ul class="progress-strip"')[1].split("</ul>")[0]
+    themes = strip.split('<li class="progress-strip__theme')[1:]
+    assert len(themes) == 6
+    for theme, colour in zip(themes, colours, strict=True):
+        assert f'style="--card-colour: {colour}"' in theme
+        assert theme.count("<progress ") == 3
+    adventures = content.split('<section class="report-theme">')[2].split("</section>")[
+        0
+    ]
+    assert "<details>" in adventures
+    assert "How do I complete this theme?" in adventures
+    assert "130 / 240" in adventures
+    assert "Backwoods Cooking" in adventures and "2 / 3" in adventures
+    assert 'class="report-segments"' in adventures
+    assert "Not started" in content
+    description = (
+        "Have Adventures: 2 of 3 Interest Badge parts, "
+        "4 of 4 Skills Builder parts, 130 of 240 UMA minutes"
+    )
+    assert f'title="{description}"' in themes[1]
+    assert f'<span class="visually-hidden">{description}</span>' in themes[1]
+    assert (
+        "Each theme: Interest Badge parts · Skills Builder parts · UMA minutes / 240"
+        in content
+    )
+    assert (
+        "Under each theme: Interest Badge parts · Skills Builder parts · UMA minutes (the grid below shows the details)"
+        in content
+    )
+
+    content = client.get("/members/GG_00000007/").content.decode()
+    strip = content.split('<ul class="progress-strip"')[1].split("</ul>")[0]
+    themes = strip.split('<li class="progress-strip__theme')[1:]
+    assert len(themes) == 6
+    assert all("progress-strip__theme--complete" in theme for theme in themes)
+    assert all(theme.count("<progress ") == 3 for theme in themes)
+    assert all("✓ Complete" in theme for theme in themes)
+    assert "status--complete" not in content
+    assert "Next award: Gold · Gold Award Challenge" in content
 
 
 def test_left_member_is_hidden_from_list_but_progress_remains_accessible(
@@ -201,10 +255,9 @@ def test_gold_award_challenge_and_fixed_query_count(
         client.get("/members/CC_00000003/")
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
-    awards = (
-        response.content.decode().split("<h2>Awards</h2>")[1].split("</section>")[0]
-    )
-    assert "0 more themes<br>Gold Award Challenge still to do" in awards
+    content = response.content.decode()
+    assert "Next award: Gold · Gold Award Challenge" in content
+    awards = content.split('<p class="progress-award">')[1].split("</p>")[0]
     assert ";" not in awards
     Event.objects.create(
         member=Member.objects.get(pk="GG_00000007"),
@@ -214,8 +267,8 @@ def test_gold_award_challenge_and_fixed_query_count(
     )
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
-    assert b"Gold Award Challenge still to do" not in response.content
-    assert response.content.count(b"Award achieved!") == 3
+    assert b"Next award: Gold" not in response.content
+    assert b"All awards achieved" in response.content
 
 
 def test_unknown_member_and_inactive_person(client, samples):

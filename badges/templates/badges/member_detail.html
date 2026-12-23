@@ -6,6 +6,40 @@
   <h1>{{ report.member.id }} progress</h1>
   <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
+  <section class="progress-summary" aria-label="Progress summary">
+    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes complete</p>
+    <ul class="progress-strip" aria-label="Progress by theme">
+      {% for theme in report.themes %}
+        <li class="progress-strip__theme{% if theme.progress.complete %} progress-strip__theme--complete{% endif %}" style="--card-colour: {{ theme.progress.theme.colour }}" title="{{ theme.progress.screen_reader_summary }}">
+          <span class="visually-hidden">{{ theme.progress.screen_reader_summary }}</span>
+          <span class="progress-strip__measures" aria-hidden="true">
+            <span class="progress-strip__meter{% if theme.progress.interest_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.interest_measure.fill }}" max="100" aria-hidden="true"></progress>
+            </span>
+            <span class="progress-strip__meter{% if theme.progress.skills_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.skills_measure.fill }}" max="100" aria-hidden="true"></progress>
+            </span>
+            <span class="progress-strip__meter{% if theme.progress.uma_measure.fill %} progress-strip__meter--positive{% endif %}">
+              <progress value="{{ theme.progress.uma_measure.fill }}" max="100" aria-hidden="true"></progress>
+            </span>
+          </span>
+          <span class="progress-strip__details" aria-hidden="true">
+            <span class="progress-strip__name">{{ theme.progress.theme.name }}</span>
+            <span class="progress-strip__status">{{ theme.progress.wide_summary }}</span>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="progress-award">
+      <span class="progress-award__mobile">{{ report.award_summary }}</span>
+      <span class="progress-award__wide">{{ report.wide_award_summary }}</span>
+    </p>
+    <p class="progress-footnote">
+      <span class="progress-footnote__mobile">Each theme: Interest Badge parts · Skills Builder parts · UMA minutes / 240</span>
+      <span class="progress-footnote__wide">Under each theme: Interest Badge parts · Skills Builder parts · UMA minutes (the grid below shows the details)</span>
+    </p>
+  </section>
+  {% include "badges/report_grid.html" %}
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">
@@ -54,42 +88,6 @@
       </form>
     {% endif %}
   </section>
-  <section>
-    <h2>Awards</h2>
-    <ul>
-      {% for award in report.awards %}
-        <li>{{ award.name }}:
-          {% if award.achieved %}Award achieved!
-          {% else %}{{ award.themes_needed }} more theme{{ award.themes_needed|pluralize }}{% if award.challenge_needed %}<br>Gold Award Challenge still to do{% endif %}
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% for theme in report.themes %}
-    <section>
-      <h2>{{ theme.progress.theme.name }}</h2>
-      <p>{% if theme.progress.complete %}Theme complete{% else %}Theme not complete{% endif %}</p>
-      <p>UMA minutes: {{ theme.progress.uma_minutes }}/{{ theme.progress.uma_needed }}</p>
-      <h3>Skills Builders</h3>
-      <ul>
-        {% for badge in theme.progress.skills_builders %}
-          <li>{{ badge.item.name }}{% if badge.item.stage %} — Stage {{ badge.item.stage }}{% endif %}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
-        {% empty %}<li>None started.</li>{% endfor %}
-      </ul>
-      <h3>Interest Badges</h3>
-      <ul>
-        {% for badge in theme.progress.interest_badges %}
-          <li>{{ badge.item.name }}: {{ badge.done }}/{{ badge.needed }} ({% if badge.complete %}complete{% else %}in progress{% endif %})</li>
-        {% empty %}<li>None started.</li>{% endfor %}
-      </ul>
-      <h3>Still to do</h3>
-      <ul>
-        {% for requirement in theme.requirements %}<li>{{ requirement }}</li>{% endfor %}
-        {% for badge in theme.badges %}<li>{{ badge.badge.item.name }}: {{ badge.message }}</li>{% endfor %}
-      </ul>
-    </section>
-  {% endfor %}
   {% if not report.member.left and person.level == "owner" %}
     <a class="remove-member" href="{% url 'badges_member_left' report.member.id %}">Remove member…</a>
   {% endif %}

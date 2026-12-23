@@ -95,6 +95,174 @@ main:has(.removed-page) {
   text-align: center;
 }
 
+.progress-summary {
+  display: grid;
+  grid-template-areas: "headline" "strip" "award" "footnote";
+  margin-block: var(--space-3);
+}
+
+.progress-headline {
+  grid-area: headline;
+  margin-block: 0 var(--space-2);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.progress-strip {
+  grid-area: strip;
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.progress-strip__theme {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.progress-strip__measures {
+  display: flex;
+  gap: 3px;
+  height: 18px;
+}
+
+.progress-strip__meter {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-colour);
+  background: color-mix(in srgb, var(--card-colour) 22%, white);
+}
+
+.progress-strip__theme--complete .progress-strip__measures {
+  gap: 0;
+  background: var(--card-colour);
+}
+
+.progress-strip__theme--complete .progress-strip__meter {
+  border: 0;
+  background: transparent;
+}
+
+.progress-strip__meter progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.progress-strip__meter progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress-strip__meter progress::-webkit-progress-value {
+  background: var(--card-colour);
+}
+
+.progress-strip__meter progress::-moz-progress-bar {
+  background: var(--card-colour);
+}
+
+.progress-strip__meter--positive progress::-webkit-progress-value {
+  min-inline-size: 2px;
+}
+
+.progress-strip__meter--positive progress::-moz-progress-bar {
+  min-inline-size: 2px;
+}
+
+.progress-strip__details,
+.progress-award__wide,
+.progress-footnote__wide {
+  display: none;
+}
+
+.progress-award {
+  grid-area: award;
+  margin-block: var(--space-2) 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.progress-footnote {
+  grid-area: footnote;
+  margin-block: var(--space-2) 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (min-width: 701px) {
+  .progress-summary {
+    grid-template-areas: "headline award" "strip strip" "footnote footnote";
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .progress-headline {
+    font-size: 17px;
+  }
+
+  .progress-strip {
+    gap: 8px;
+  }
+
+  .progress-strip__measures {
+    height: 26px;
+  }
+
+  .progress-strip__details {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: var(--space-1);
+  }
+
+  .progress-strip__name {
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .progress-strip__status {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .progress-award {
+    margin-block: 0 var(--space-2);
+    text-align: right;
+  }
+
+  .progress-footnote {
+    font-size: 13px;
+  }
+
+  .progress-award__mobile,
+  .progress-footnote__mobile {
+    display: none;
+  }
+
+  .progress-award__wide,
+  .progress-footnote__wide {
+    display: inline;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 960px) {
+  .progress-summary {
+    grid-template-areas: "headline" "award" "strip" "footnote";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progress-award {
+    text-align: start;
+  }
+}
+
 .report-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -268,7 +436,7 @@ main:has(.removed-page) {
 }
 
 @media print {
-  body:has(.report-grid) .site-header {
+  body:has(.parent-report) .site-header {
     display: none;
   }
 
@@ -276,7 +444,7 @@ main:has(.removed-page) {
     break-before: page;
   }
 
-  main:has(.report-grid) {
+  main:has(.parent-report) {
     width: 100%;
     max-width: none;
     margin: 0;

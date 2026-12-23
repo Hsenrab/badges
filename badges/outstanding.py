@@ -29,6 +29,10 @@ class MemberOutstanding:
     member: Member
     themes: list[ThemeOutstanding]
     awards: list
+    completed_themes: int
+    theme_count: int
+    award_summary: str
+    wide_award_summary: str
 
 
 def _requirements(theme):
@@ -72,5 +76,15 @@ def member_outstanding(person, members):
                     message = f"{needed} more {noun}, choose from: {message}"
                 badges.append(BadgeOutstanding(badge, remaining, message))
             themes.append(ThemeOutstanding(theme, _requirements(theme), badges))
-        results.append(MemberOutstanding(result.member, themes, result.awards))
+        results.append(
+            MemberOutstanding(
+                result.member,
+                themes,
+                result.awards,
+                result.completed_themes,
+                result.theme_count,
+                result.award_summary,
+                result.wide_award_summary,
+            )
+        )
     return results

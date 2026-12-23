@@ -117,6 +117,104 @@ def test_sample_awards_and_outstanding_requirements(samples):
         ]
 
 
+def test_summary_measures_and_closest_started_badge(samples):
+    member = Member.objects.get(pk="DD_00000004")
+    Event.objects.create(
+        member=member,
+        item_id="IBP_HA_DAY_TRIPPER_01",
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    progress = {
+        result.member.pk: result
+        for result in member_progress(
+            samples,
+            [
+                Member.objects.get(pk="AA_00000001"),
+                member,
+                Member.objects.get(pk="BB_00000002"),
+            ],
+        )
+    }
+
+    untouched = themes_for(progress, "AA_00000001")["KM"]
+    assert (untouched.interest_measure.done, untouched.interest_measure.needed) == (
+        0,
+        3,
+    )
+    assert (untouched.skills_measure.done, untouched.skills_measure.needed) == (0, 4)
+    assert (untouched.uma_measure.done, untouched.uma_measure.needed) == (0, 240)
+    assert (
+        untouched.interest_measure.fill,
+        untouched.skills_measure.fill,
+        untouched.uma_measure.fill,
+    ) == (0, 0, 0)
+
+    part_done = themes_for(progress, "DD_00000004")["HA"]
+    assert [badge.item.pk for badge in part_done.interest_badges] == [
+        "IB_HA_BACKWOODS_COOKING",
+        "IB_HA_DAY_TRIPPER",
+    ]
+    assert part_done.interest_measure.counts == "2\u2009/\u20093"
+    assert (
+        part_done.interest_measure.fill,
+        part_done.skills_measure.fill,
+        part_done.uma_measure.fill,
+    ) == (66, 100, 54)
+
+    complete = themes_for(progress, "BB_00000002")["KM"]
+    assert complete.complete
+    assert (
+        complete.interest_measure.fill,
+        complete.skills_measure.fill,
+        complete.uma_measure.fill,
+    ) == (100, 100, 100)
+    assert complete.screen_reader_summary == (
+        "Know Myself: 3 of 3 Interest Badge parts, "
+        "4 of 4 Skills Builder parts, 280 of 240 UMA minutes"
+    )
+
+
+def test_progress_award_summaries(samples):
+    Rule.objects.filter(pk="BRONZE_THEMES").update(value=1)
+    progress = {
+        result.member.pk: result
+        for result in member_progress(
+            samples,
+            [
+                Member.objects.get(pk="AA_00000001"),
+                Member.objects.get(pk="FF_00000006"),
+                Member.objects.get(pk="GG_00000007"),
+            ],
+        )
+    }
+    bronze = progress["AA_00000001"]
+    assert bronze.award_summary == "Next award: Bronze · 1 more theme"
+    assert ";" not in bronze.award_summary
+
+    gold = progress["FF_00000006"]
+    assert (
+        gold.award_summary
+        == "Next award: Gold · 2 more themes and Gold Award Challenge"
+    )
+    assert "Bronze ✓ · Silver ✓ · Next: Gold" in gold.wide_award_summary
+    assert ";" not in gold.award_summary
+
+    challenge = progress["GG_00000007"]
+    assert challenge.award_summary == "Next award: Gold · Gold Award Challenge"
+    assert ";" not in challenge.award_summary
+
+    Event.objects.create(
+        member=Member.objects.get(pk="GG_00000007"),
+        item_id="GAC",
+        type_id="COMPLETED",
+        date=date(2026, 12, 1),
+    )
+    achieved = member_progress(samples, [Member.objects.get(pk="GG_00000007")])[0]
+    assert achieved.award_summary == "All awards achieved"
+    assert ";" not in achieved.award_summary
+
+
 def test_gold_challenge_completion_and_withdrawal(samples):
     member = Member.objects.get(pk="GG_00000007")
     challenge = Item.objects.get(pk="GAC")

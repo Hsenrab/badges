@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 from django.contrib.humanize.templatetags.humanize import apnumber
 from django.db.models import F, Q
@@ -25,6 +26,17 @@ class BadgeProgress:
 
 
 @dataclass
+class ProgressMeasure:
+    done: int
+    needed: int
+    fill: int
+
+    @property
+    def counts(self):
+        return f"{self.done}\u2009/\u2009{self.needed}"
+
+
+@dataclass
 class ThemeProgress:
     theme: Theme
     uma_minutes: int
@@ -32,6 +44,17 @@ class ThemeProgress:
     skills_builders: list = field(default_factory=list)
     interest_badges: list = field(default_factory=list)
     complete: bool = False
+    interest_measure: ProgressMeasure = field(
+        default_factory=lambda: ProgressMeasure(0, 0, 0)
+    )
+    skills_measure: ProgressMeasure = field(
+        default_factory=lambda: ProgressMeasure(0, 0, 0)
+    )
+    uma_measure: ProgressMeasure = field(
+        default_factory=lambda: ProgressMeasure(0, 0, 0)
+    )
+    screen_reader_summary: str = ""
+    wide_summary: str = ""
 
     @property
     def uma_percent(self):
@@ -72,6 +95,56 @@ class MemberProgress:
     themes: list
     completed_themes: int = 0
     awards: list[AwardProgress] = field(default_factory=list)
+    theme_count: int = 0
+    award_summary: str = ""
+    wide_award_summary: str = ""
+
+
+def _measure(done, needed):
+    fill = min(100, 100 * done // needed) if needed else 0
+    return ProgressMeasure(done, needed, fill)
+
+
+def _badge_measure(badges, default_needed):
+    if not badges:
+        return _measure(0, default_needed or 0)
+    badge = max(
+        badges,
+        key=lambda progress: (
+            Fraction(progress.done, max(progress.needed, 1)),
+            progress.done,
+        ),
+    )
+    return _measure(badge.done, badge.needed)
+
+
+def _badge_summary(label, measure):
+    if measure.needed:
+        return f"{measure.done} of {measure.needed} {label} parts"
+    return f"{label} not started"
+
+
+def _award_requirement(award):
+    requirements = []
+    if award.themes_needed:
+        noun = "theme" if award.themes_needed == 1 else "themes"
+        requirements.append(f"{award.themes_needed} more {noun}")
+    if award.challenge_needed:
+        requirements.append("Gold Award Challenge")
+    return " and ".join(requirements)
+
+
+def _award_summaries(awards):
+    achieved = [f"{award.name} ✓" for award in awards if award.achieved]
+    next_award = next((award for award in awards if not award.achieved), None)
+    if next_award is None:
+        return "All awards achieved", " · ".join(achieved)
+    requirement = _award_requirement(next_award)
+    mobile = f"Next award: {next_award.name} · {requirement}"
+    wide = f"Next: {next_award.name} · {requirement}"
+    if achieved:
+        wide = " · ".join([*achieved, wide])
+    return mobile, wide
 
 
 @action(kind="read", level="view")
@@ -155,10 +228,17 @@ def member_progress(person, members):
             badge.complete = badge.done >= badge.needed
 
     parts = defaultdict(list)
-    for part in Item.objects.filter(kind_id__in=("IBP", "SBP")).order_by(
-        "sort_order", "id"
+    default_parts_needed = {}
+    for part in (
+        Item.objects.filter(kind_id__in=("IBP", "SBP"))
+        .select_related("parent", "parent__kind")
+        .order_by("sort_order", "id")
     ):
         parts[part.parent_id].append(part)
+        if part.parent and part.parent.kind.default_parts_needed is not None:
+            default_parts_needed.setdefault(
+                part.parent.kind_id, part.parent.kind.default_parts_needed
+            )
     for (member_id, badge_id), badge in badges.items():
         badge.parts = [
             PartProgress(part, (member_id, part.pk) in seen)
@@ -179,7 +259,30 @@ def member_progress(person, members):
                 and any(badge.complete for badge in theme.skills_builders)
                 and any(badge.complete for badge in theme.interest_badges)
             )
+            theme.interest_measure = _badge_measure(
+                theme.interest_badges, default_parts_needed.get("IB")
+            )
+            theme.skills_measure = _badge_measure(
+                theme.skills_builders, default_parts_needed.get("SB")
+            )
+            theme.uma_measure = _measure(theme.uma_minutes, theme.uma_needed)
+            theme.screen_reader_summary = (
+                f"{theme.theme.name}: "
+                f"{_badge_summary('Interest Badge', theme.interest_measure)}, "
+                f"{_badge_summary('Skills Builder', theme.skills_measure)}, "
+                f"{theme.uma_minutes} of {theme.uma_needed} UMA minutes"
+            )
+            if theme.complete:
+                theme.wide_summary = "✓ Complete"
+            elif theme.status == "Not started":
+                theme.wide_summary = "Not started"
+            else:
+                theme.wide_summary = (
+                    f"{theme.interest_measure.counts} · "
+                    f"{theme.skills_measure.counts} · {theme.uma_minutes} min"
+                )
         result.completed_themes = sum(theme.complete for theme in result.themes)
+        result.theme_count = len(result.themes)
         for award in ("Bronze", "Silver", "Gold"):
             themes_needed = max(
                 0, rules[f"{award.upper()}_THEMES"] - result.completed_themes
@@ -193,4 +296,7 @@ def member_progress(person, members):
                     challenge_needed=challenge_needed,
                 )
             )
+        result.award_summary, result.wide_award_summary = _award_summaries(
+            result.awards
+        )
     return [progress[member.pk] for member in members]
