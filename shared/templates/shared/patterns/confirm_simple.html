@@ -1,0 +1,6 @@
+{% for line in lines %}<p>{{ line }}</p>{% endfor %}
+<form method="post" class="confirm-simple">
+  {% if not example %}{% csrf_token %}{% endif %}
+  <button type="{% if example %}button{% else %}submit{% endif %}" name="save" value="1" class="button--primary{% if danger %} button--danger{% endif %}">{{ button_text }}</button>
+  <button type="{% if example %}button{% else %}submit{% endif %}" name="cancel" value="1">Cancel</button>
+</form>

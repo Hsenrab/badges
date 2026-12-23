@@ -55,7 +55,7 @@ def apply_all_or_nothing(fn, *args):
         return fn(*args)
 
 
-def confirm_flow(request, propose, apply, key, back="/"):
+def confirm_flow(request, propose, apply, key, back="/", *, simple=None):
     """Show the proposal for the inputs kept in the session under key; Save applies it, Cancel drops it; both go back to `back` afterwards.
 
     propose(inputs) returns a Proposal and changes nothing; apply(proposal) saves it and returns a dict of saved counts.
@@ -75,7 +75,15 @@ def confirm_flow(request, propose, apply, key, back="/"):
             request,
             "Saved: " + ", ".join(f"{count} {name}" for name, count in saved.items()),
         )
+        if simple is not None:
+            return redirect(back)
         return render(
             request, "shared/confirm.html", {"proposal": proposal, "saved": saved}
+        )
+    if simple is not None:
+        return render(
+            request,
+            "shared/confirm_simple.html",
+            {"proposal": proposal, "simple": simple},
         )
     return render(request, "shared/confirm.html", {"proposal": proposal})

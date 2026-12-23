@@ -55,9 +55,13 @@ One or two sentences: what a user can do now.
 
 ## Task note
 - What I did:
-- Tests: (which acceptance examples, which areas)
+- Tests: Name every test added or changed and identify the acceptance example and area; never write "—" or "Not listed".
 - Choices I made: (anything Hannah might want to decide differently)
 - Look closely at: (1-3 places, and why)
+
+### Review comments not fixed
+| Severity | File and line | Comment (one line) | Reason | Follow-up |
+|---|---|---|---|---|
 
 ## Check output
 (last lines)

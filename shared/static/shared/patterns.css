@@ -22,6 +22,21 @@
   text-decoration: none;
 }
 
+.button--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.confirm-simple {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.patterns-section .confirm-simple + h3 { margin-block-start: var(--space-5); }
+
 .message-box, .error-summary, .empty-state {
   padding: var(--space-4);
   margin-block-end: var(--space-5);
