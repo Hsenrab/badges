@@ -73,6 +73,7 @@ main:has(.removed-page) {
 }
 
 .member-themes__cell--complete {
+  color: #000;
   background: var(--theme-colour);
 }
 
