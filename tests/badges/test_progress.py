@@ -169,7 +169,10 @@ def test_summary_measures_and_closest_started_badge(samples):
         complete.skills_measure.fill,
         complete.uma_measure.fill,
     ) == (100, 100, 100)
-    assert complete.screen_reader_summary == "Know Myself: complete"
+    assert complete.screen_reader_summary == (
+        "Know Myself: 3 of 3 Interest Badge parts, "
+        "4 of 4 Skills Builder parts, 280 of 240 UMA minutes"
+    )
 
 
 def test_progress_award_summaries(samples):

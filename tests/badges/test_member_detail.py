@@ -115,8 +115,20 @@ def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, sampl
     assert "Backwoods Cooking" in adventures and "2 / 3" in adventures
     assert 'class="report-segments"' in adventures
     assert "Not started" in content
-    assert "Have Adventures: Interest Badge 2 of 3 parts" in content
-    assert "Skills Builder 4 of 4 parts, 130 of 240 minutes" in content
+    description = (
+        "Have Adventures: 2 of 3 Interest Badge parts, "
+        "4 of 4 Skills Builder parts, 130 of 240 UMA minutes"
+    )
+    assert f'title="{description}"' in themes[1]
+    assert f'<span class="visually-hidden">{description}</span>' in themes[1]
+    assert (
+        "Each theme: Interest Badge parts · Skills Builder parts · UMA minutes / 240"
+        in content
+    )
+    assert (
+        "Under each theme: Interest Badge parts · Skills Builder parts · UMA minutes (the grid below shows the details)"
+        in content
+    )
 
     content = client.get("/members/GG_00000007/").content.decode()
     strip = content.split('<ul class="progress-strip"')[1].split("</ul>")[0]

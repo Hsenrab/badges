@@ -120,7 +120,7 @@ def _badge_measure(badges, default_needed):
 
 def _badge_summary(label, measure):
     if measure.needed:
-        return f"{label} {measure.done} of {measure.needed} parts"
+        return f"{measure.done} of {measure.needed} {label} parts"
     return f"{label} not started"
 
 
@@ -266,15 +266,12 @@ def member_progress(person, members):
                 theme.skills_builders, default_parts_needed.get("SB")
             )
             theme.uma_measure = _measure(theme.uma_minutes, theme.uma_needed)
-            if theme.complete:
-                theme.screen_reader_summary = f"{theme.theme.name}: complete"
-            else:
-                theme.screen_reader_summary = (
-                    f"{theme.theme.name}: "
-                    f"{_badge_summary('Interest Badge', theme.interest_measure)}, "
-                    f"{_badge_summary('Skills Builder', theme.skills_measure)}, "
-                    f"{theme.uma_minutes} of {theme.uma_needed} minutes"
-                )
+            theme.screen_reader_summary = (
+                f"{theme.theme.name}: "
+                f"{_badge_summary('Interest Badge', theme.interest_measure)}, "
+                f"{_badge_summary('Skills Builder', theme.skills_measure)}, "
+                f"{theme.uma_minutes} of {theme.uma_needed} UMA minutes"
+            )
             if theme.complete:
                 theme.wide_summary = "✓ Complete"
             elif theme.status == "Not started":
