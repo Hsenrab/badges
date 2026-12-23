@@ -16,27 +16,35 @@ def list_catalogue(person):
             to_attr="parts",
         )
 
-    themes = Theme.objects.order_by("sort_order", "code").prefetch_related(
-        Prefetch(
-            "item_set",
-            queryset=Item.objects.filter(kind_id="UMA").order_by("name", "id"),
-            to_attr="umas",
-        ),
-        Prefetch(
-            "item_set",
-            queryset=Item.objects.filter(kind_id="SB")
-            .order_by("stage", "name", "id")
-            .prefetch_related(ordered_parts("SBP")),
-            to_attr="skills_builders",
-        ),
-        Prefetch(
-            "item_set",
-            queryset=Item.objects.filter(kind_id="IB")
-            .order_by("name", "id")
-            .prefetch_related(ordered_parts("IBP")),
-            to_attr="interest_badges",
-        ),
+    themes = list(
+        Theme.objects.order_by("sort_order", "code").prefetch_related(
+            Prefetch(
+                "item_set",
+                queryset=Item.objects.filter(kind_id="UMA").order_by("name", "id"),
+                to_attr="umas",
+            ),
+            Prefetch(
+                "item_set",
+                queryset=Item.objects.filter(kind_id="SB")
+                .order_by("stage", "name", "id")
+                .prefetch_related(ordered_parts("SBP")),
+                to_attr="skills_builders",
+            ),
+            Prefetch(
+                "item_set",
+                queryset=Item.objects.filter(kind_id="IB")
+                .order_by("name", "id")
+                .prefetch_related(ordered_parts("IBP")),
+                to_attr="interest_badges",
+            ),
+        )
     )
+    for theme in themes:
+        theme.uma_count = len(theme.umas)
+        theme.skills_builder_count = len(theme.skills_builders)
+        theme.interest_badge_count = len(theme.interest_badges)
+        for item in theme.skills_builders + theme.interest_badges:
+            item.part_count = len(item.parts)
     return {
         "themes": themes,
         "gold_award_challenge": Item.objects.filter(kind_id="GAC")

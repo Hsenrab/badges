@@ -1,47 +1,57 @@
 {% extends "shared/base.html" %}
 {% block title %}Catalogue{% endblock %}
 {% block content %}
-  <h1>Catalogue</h1>
-  {% for theme in themes %}
-    <section>
-      <h2>{{ theme.name }}</h2>
-      <h3>Unit Meeting Activities</h3>
-      <ul>
-        {% for item in theme.umas %}
-          <li>{{ item.name }} — {{ item.minutes }} minutes</li>
-        {% empty %}
-          <li>No Unit Meeting Activities yet.</li>
-        {% endfor %}
-      </ul>
-      <h3>Skills Builders</h3>
-      <ul>
-        {% for item in theme.skills_builders %}
-          <li>{{ item.name }} — Stage {{ item.stage }}
-            <ol>
-              {% for part in item.parts %}<li>{{ part }}</li>{% endfor %}
-            </ol>
-          </li>
-        {% empty %}
-          <li>No Skills Builders yet.</li>
-        {% endfor %}
-      </ul>
-      <h3>Interest Badges</h3>
-      <ul>
-        {% for item in theme.interest_badges %}
-          <li>{{ item.name }}
-            <ol>
-              {% for part in item.parts %}<li>{{ part }}</li>{% endfor %}
-            </ol>
-          </li>
-        {% empty %}
-          <li>No Interest Badges yet.</li>
-        {% endfor %}
-      </ul>
-    </section>
-  {% endfor %}
-  {% if gold_award_challenge %}
-    <section>
-      <h2>{{ gold_award_challenge.name }}</h2>
-    </section>
-  {% endif %}
+  {% include "shared/patterns/page_header.html" with title="Catalogue" only %}
+  <nav aria-label="Catalogue themes">
+    {% for theme in themes %}<a href="#theme-{{ theme.code }}">{{ theme.name }}</a>{% if not forloop.last or gold_award_challenge %} · {% endif %}{% endfor %}
+    {% if gold_award_challenge %}<a href="#gold-award-challenge">{{ gold_award_challenge.name }}</a>{% endif %}
+  </nav>
+  <div class="cards-container">
+    <div class="cards">
+      {% for theme in themes %}
+        <article class="card" id="theme-{{ theme.code }}"{% if theme.colour %} style="--card-colour: {{ theme.colour }}"{% endif %}>
+          <details>
+            <summary class="card__heading">
+              <div><h2>{{ theme.name }}</h2>{{ theme.uma_count }} UMA{{ theme.uma_count|pluralize }} · {{ theme.skills_builder_count }} Skills Builder{{ theme.skills_builder_count|pluralize }} · {{ theme.interest_badge_count }} Interest Badge{{ theme.interest_badge_count|pluralize }}</div>
+            </summary>
+            <h3>Unit Meeting Activities</h3>
+            {% if theme.umas %}
+              <table>
+                <thead><tr><th scope="col">Name</th><th scope="col">Minutes</th></tr></thead>
+                <tbody>{% for item in theme.umas %}<tr><td>{{ item.name }}</td><td>{{ item.minutes }}</td></tr>{% endfor %}</tbody>
+              </table>
+            {% else %}
+              <p>No Unit Meeting Activities yet.</p>
+            {% endif %}
+            <h3>Skills Builders</h3>
+            {% for item in theme.skills_builders %}
+              <details>
+                <summary>{{ item.name }} — Stage {{ item.stage }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <ol>{% for part in item.parts %}<li>{{ part }}</li>{% endfor %}</ol>
+              </details>
+            {% empty %}
+              <p>No Skills Builders yet.</p>
+            {% endfor %}
+            <h3>Interest Badges</h3>
+            {% for item in theme.interest_badges %}
+              <details>
+                <summary>{{ item.name }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <ol>{% for part in item.parts %}<li>{{ part }}</li>{% endfor %}</ol>
+              </details>
+            {% empty %}
+              <p>No Interest Badges yet.</p>
+            {% endfor %}
+          </details>
+        </article>
+      {% endfor %}
+      {% if gold_award_challenge %}
+        <article class="card" id="gold-award-challenge">
+          <details>
+            <summary class="card__heading"><h2>{{ gold_award_challenge.name }}</h2></summary>
+            <p>Complete the Gold Award Challenge for the Gold Award.</p>
+          </details>
+        </article>
+      {% endif %}
+    </div>
+  </div>
 {% endblock %}

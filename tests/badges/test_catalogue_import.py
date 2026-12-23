@@ -2,8 +2,10 @@ from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 
+from badges.catalogue import list_catalogue
 from badges.catalogue_import import apply_catalogue_import, propose_catalogue_import
 from badges.models import Item, Theme
 from shared.access.models import Person
@@ -319,11 +321,21 @@ def test_view_only_cannot_open_catalogue_import(client):
     assert not Theme.objects.exists()
 
 
-def test_catalogue_page_lists_items_and_parts_in_order(client, owner, files):
+def test_catalogue_page_lists_items_and_parts_in_order(
+    client, owner, files, django_assert_num_queries
+):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     apply_catalogue_import(owner, files, "add")
 
-    content = client.get("/catalogue/").content.decode()
+    with django_assert_num_queries(7):
+        catalogue = list_catalogue(owner)
+    assert [
+        (theme.uma_count, theme.skills_builder_count, theme.interest_badge_count)
+        for theme in catalogue["themes"]
+    ] == [(31, 6, 8), (25, 6, 8), (28, 6, 8), (26, 6, 8), (32, 6, 8), (28, 6, 8)]
+
+    with CaptureQueriesContext(connection) as sample_queries:
+        content = client.get("/catalogue/").content.decode()
 
     themes = [
         "Know Myself",
@@ -336,8 +348,20 @@ def test_catalogue_page_lists_items_and_parts_in_order(client, owner, files):
     assert [content.index(theme) for theme in themes] == sorted(
         content.index(theme) for theme in themes
     )
-    assert "A game of no noise — 30 minutes" in content
-    assert "Feel Good — Stage 3" in content
+    for code, name, count in zip(
+        ("KM", "HA", "BW", "EM", "SF", "TA"), themes, (31, 25, 28, 26, 32, 28)
+    ):
+        assert f'<a href="#theme-{code}">{name}</a>' in content
+        assert f'id="theme-{code}" style="--card-colour: #' in content
+        assert (
+            f"<h2>{name}</h2>{count} UMAs · 6 Skills Builders · 8 Interest Badges"
+            in content
+        )
+    assert '<a href="#gold-award-challenge">Gold Award Challenge</a>' in content
+    assert content.count("<details>") == 6 + 36 + 48 + 1
+    assert "<details open" not in content
+    assert "<td>A game of no noise</td><td>30</td>" in content
+    assert "Feel Good — Stage 3 · 5 parts" in content
     camp_parts = [
         content.index(name)
         for name in (
@@ -348,9 +372,20 @@ def test_catalogue_page_lists_items_and_parts_in_order(client, owner, files):
         )
     ]
     assert camp_parts == sorted(camp_parts)
-    assert "Artist" in content
+    assert "Artist · 3 parts" in content
     assert content.index("Part 1") < content.index("Part 2") < content.index("Part 3")
     assert content.index("Take Action") < content.index("Gold Award Challenge")
+
+    extra_theme = Theme.objects.create(code="EX", name="Extra", sort_order=99)
+    Item.objects.create(id="extra", name="Extra", kind_id="UMA", theme=extra_theme)
+    with CaptureQueriesContext(connection) as more_queries:
+        extra_content = client.get("/catalogue/").content.decode()
+    assert len(sample_queries) == len(more_queries)
+    assert (
+        "<h2>Extra</h2>1 UMA · 0 Skills Builders · 0 Interest Badges" in extra_content
+    )
+    assert "No Skills Builders yet." in extra_content
+    assert "No Interest Badges yet." in extra_content
 
     client.post("/dev/people/", {"email": "viewer@example.invalid"})
     assert client.get("/catalogue/").status_code == 200
