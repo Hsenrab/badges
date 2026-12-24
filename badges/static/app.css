@@ -202,16 +202,13 @@ main:has(.removed-page) {
 
   .card .progress-strip__measures {
     flex-direction: column;
-    align-items: flex-start;
+    height: 36px;
   }
 
   .card .progress-strip__meter {
-    flex: none;
-    inline-size: 10px;
-  }
-
-  .card .progress-strip__theme--complete .progress-strip__measures {
-    gap: 0;
+    inline-size: 100%;
+    min-block-size: 0;
+    aspect-ratio: auto;
   }
 
   .progress-strip__measures {
