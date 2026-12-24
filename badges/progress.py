@@ -249,19 +249,18 @@ def member_progress(person, members):
             for part in parts[badge_id]
             if part.kind_id == f"{badge.item.kind_id}P"
         ]
-        if badge.item.kind_id == "IB" and len(badge.parts) == badge.needed:
-            badge.flags = [part.done for part in badge.parts]
-            badge.labels = [
-                {
-                    "title": str(part.item),
-                    "detail": (
-                        f"Done {format_date(seen[(member_id, part.item.pk)], 'd M y')}"
-                        if part.done
-                        else "Not done yet"
-                    ),
-                }
-                for part in badge.parts
-            ]
+        badge.flags = [part.done for part in badge.parts]
+        badge.labels = [
+            {
+                "title": str(part.item),
+                "detail": (
+                    f"Done {format_date(seen[(member_id, part.item.pk)], 'd M y')}"
+                    if part.done
+                    else "Not done yet"
+                ),
+            }
+            for part in badge.parts
+        ]
 
     for result in progress.values():
         for theme in result.themes:

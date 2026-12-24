@@ -132,10 +132,9 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "finish my Skills Builder" in content
     assert "1 more part, choose from: Tailor Made, Team Effort" in content
     assert "Next award: Bronze · 2 more themes" in content
-    builder = content.split(">Network · Stage 3</span>")[1].split("</div>")[0]
-    assert 'class="report-segments"' in builder
-    assert 'class="report-count">3 / 4</span>' in builder
-    assert "bar__label-pop" not in builder
+    assert 'aria-label="Network: 3 of 4 done"' in content
+    assert 'aria-label="Part 1, done: Picture Partners, Done 07 Oct 25"' in content
+    assert 'aria-label="Part 4, not done: Tailor Made, Not done yet"' in content
 
     content = client.get("/members/KK_00000010/").content.decode()
     assert "5\u2009/\u20094" in content
@@ -194,9 +193,33 @@ def test_interest_badge_segment_labels_use_counting_completions(
 
     Item.objects.filter(pk="IB_EM_ARTIST").update(parts_needed=2)
     content = client.get("/members/JJ_00000009/").content.decode()
-    artist = content.split(">Artist</span>")[1].split("</div>")[0]
-    assert 'class="report-count">1 / 2</span>' in artist
-    assert "bar__label-pop" not in artist
+    assert 'aria-label="Artist: 1 of 2 done"' in content
+    assert 'aria-label="Part 1, not done: Drawing, Not done yet"' in content
+
+
+def test_skills_builder_labels_exclude_withdrawals(
+    client, samples, django_assert_num_queries
+):
+    member = Member.objects.get(pk="CC_00000003")
+    completion = Event.objects.get(member=member, item_id="SBP_KM_NETWORK_3_01")
+    Event.objects.create(
+        member=member,
+        item=completion.item,
+        type_id="WITHDRAWN",
+        date="2026-01-01",
+        withdraws=completion,
+    )
+    sign_in(client, "viewer@example.invalid")
+    with django_assert_num_queries(8):
+        content = client.get("/members/CC_00000003/").content.decode()
+    assert 'aria-label="Network: 2 of 4 done"' in content
+    assert 'aria-label="Part 1, not done: Picture Partners, Not done yet"' in content
+    assert (
+        'aria-label="Part 2, done: Put Your Best Feelings Forward, Done 08 Apr 25"'
+        in content
+    )
+    parent = client.get("/members/CC_00000003/report/").content.decode()
+    assert "bar__label-pop" not in parent
 
 
 def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
@@ -236,7 +259,7 @@ def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, sampl
     assert "How do I complete this theme?" in adventures
     assert "130 / 240" in adventures
     assert "Backwoods Cooking" in adventures and "2 / 3" in adventures
-    assert 'class="report-segments"' in adventures
+    assert 'class="bar__segments"' in adventures
     assert "Not started" in content
     description = (
         "Have Adventures: 2 of 3 Interest Badge parts, "

@@ -2,7 +2,7 @@
 <div class="report-badge{% if show_part_labels and badge.labels %} report-badge--labelled{% endif %}">
   <span>{{ badge.item.name }}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
   {% if show_part_labels and badge.labels %}
-    {% include "shared/patterns/bar.html" with flags=badge.flags labels=badge.labels label=badge.item.name size="compact" bar_colour=theme.progress.theme.colour only %}
+    {% include "shared/patterns/bar.html" with flags=badge.flags needed=badge.needed labels=badge.labels label=badge.item.name size="compact" bar_colour=theme.progress.theme.colour only %}
   {% else %}
   <span class="report-segments">
     {% for part in badge.parts %}
