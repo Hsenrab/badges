@@ -2,6 +2,7 @@ from uuid import uuid4
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -328,60 +329,66 @@ def record(request):
             return no_access(request)
         else:
             items = {item.pk: item for item in form.cleaned_data["item"]}
-            request.session["recording_result"] = {
-                "count": len(result),
-                "notes": [
-                    f"{member}, "
-                    f"{f'{items[item].parent}: ' if items[item].parent_id else ''}"
-                    f"{items[item]}: {note}"
-                    for (member, item), note in result.items()
-                    if note
-                ],
-            }
+            count = len(result)
+            messages.success(
+                request, f"Recorded {count} completion{'s' if count != 1 else ''}."
+            )
+            for (member, item), note in result.items():
+                if note:
+                    messages.success(
+                        request,
+                        f"{member}, "
+                        f"{f'{items[item].parent}: ' if items[item].parent_id else ''}"
+                        f"{items[item]}: {note}",
+                    )
             return redirect("badges_record")
     params = request.POST if request.method == "POST" else request.GET
-    theme = params.get("theme", "")
-    search = params.get("search", "").strip()
+    clear = params.get("clear") == "1"
+    theme = "" if clear else params.get("theme", "")
+    search = "" if clear else params.get("q", params.get("search", "")).strip()
     kind_choices = (
         ("UMA", "UMA", "UMA"),
         ("SBP", "SB", "Skills Builder"),
         ("IBP", "IB", "Interest Badge"),
     )
-    kinds = [kind for kind, _, _ in kind_choices if kind in params.getlist("kind")]
-    minutes = params.get("minutes", "")
+    kinds = [
+        kind
+        for kind, _, _ in kind_choices
+        if not clear
+        and (kind in params.getlist("kind") or params.get(f"kind_{kind}") == "1")
+    ]
+    minutes = "" if clear else params.get("minutes", "")
     if minutes not in {"15", "30", "60"}:
         minutes = ""
     item_ids = [
-        item_id for item_id in params.getlist("item") if item_id != params.get("remove")
+        item_id
+        for item_id in params.getlist("chosen" if "picker" in params else "item")
+        if item_id != params.get("remove")
     ]
     try:
         contents = recording_page(
-            request.person, theme, search, item_ids, kinds, minutes
+            request.person,
+            theme,
+            search,
+            item_ids,
+            kinds,
+            minutes,
+            request.POST.getlist("members"),
         )
     except NotAllowed:
         return no_access(request)
-    themes = list(contents["themes"])
-    applied_filters = []
-    if search:
-        applied_filters.append(f"Search: {search}")
-    if theme:
-        applied_filters.append(next((t.name for t in themes if t.code == theme), theme))
-    applied_filters.extend(short for kind, short, _ in kind_choices if kind in kinds)
-    if minutes:
-        applied_filters.append(f"up to {minutes} minutes")
     contents.update(
         {
-            "themes": themes,
             "theme": theme,
             "search": search,
-            "kind_choices": kind_choices,
             "kinds": kinds,
             "minutes": minutes,
-            "applied_filters": applied_filters,
-            "change": bool(params.get("change")),
+            "change": bool(params.get("change")) or clear,
             "form": form,
-            "checked_members": request.POST.getlist("members"),
-            "result": request.session.pop("recording_result", None),
+            "picker_id": "activities",
+            "filters": {"q": search},
+            "total": contents["total_item_count"],
+            "choice_legend": "Activities and parts",
         }
     )
     return render(request, "badges/record.html", contents)

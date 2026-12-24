@@ -65,7 +65,7 @@ Every item has an ID, a name and a **kind**, and may have a theme, a parent item
 
 ### HOW-26 Browsing the catalogue
 
-Everyone can browse the catalogue from the menu. It lists themes in their imported order, with each theme's UMAs and their minutes, Skills Builders with their stage and ordered parts, and Interest Badges with their ordered parts. The Gold Award Challenge appears after the themes. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
+Everyone can browse the catalogue from the menu. Jump links lead to folded, coloured theme cards in imported order and to the Gold Award Challenge card at the end. Each theme shows its counts of UMAs, Skills Builders and Interest Badges. Opening a theme shows a table of UMA names and minutes, and folded Skills Builders and Interest Badges with their part counts; opening a badge shows its parts in order. Skills Builders also show their stage. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
 
 ### HOW-17 Badges outside the programme *(next)*
 
@@ -100,7 +100,7 @@ Activities done by several members at once are recorded in one go: choose the it
 
 ### HOW-27 Recording at a meeting
 
-Owners open **Record** from the menu, filter UMAs and parts by theme, type, maximum time and name, and update their chosen activities before saving. **Apply** shows the matching count, total and active filters; **Clear** resets the filters without removing chosen activities. Types can be combined; choosing none shows all types. A time limit shows only activities with a time, including parts where a time is recorded. Chosen activities remain selected when the filter changes and can be removed; **Change activities** reopens the picker with its filters intact. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, the page shows the number recorded and any earlier completion dates, ready for another meeting.
+Owners open **Record** from the menu, filter UMAs and parts by theme, type, maximum time and name, and update their chosen activities before saving. **Apply filters** shows the matching count, total and active filters; **Clear** resets the filters without removing chosen activities. Types can be combined; choosing none shows all types. A time limit shows only activities with a time, including parts where a time is recorded. Chosen activities remain selected when the filter changes and can be removed; **Change** opens the picker with its filters intact. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, a message above the title shows the number recorded and any earlier completion dates, ready for another meeting.
 
 ### HOW-18 Badges given out *(next)*
 

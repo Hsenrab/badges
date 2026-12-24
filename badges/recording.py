@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import F, Q
+from django.utils.dateformat import format as format_date
 
 from shared.actions import action
 from shared.records import stamp
@@ -7,8 +8,20 @@ from shared.records import stamp
 from .models import Event, Item, Member, Theme
 
 
+def item_label(item):
+    label = str(item)
+    if item.parent_id:
+        parent = item.parent.name
+        if item.parent.stage:
+            parent += f" — Stage {item.parent.stage}"
+        label = f"{parent}: {label}"
+    return label
+
+
 @action(kind="read", level="owner")
-def recording_page(person, theme="", search="", item_ids=(), kinds=(), minutes=""):
+def recording_page(
+    person, theme="", search="", item_ids=(), kinds=(), minutes="", checked_members=()
+):
     """Find recordable items and current members' counting completions."""
     recordable = Item.objects.filter(kind_id__in=("UMA", "SBP", "IBP")).select_related(
         "parent", "theme", "parent__theme"
@@ -26,6 +39,18 @@ def recording_page(person, theme="", search="", item_ids=(), kinds=(), minutes="
         items = items.filter(minutes__lte=int(minutes))
     items = list(items.order_by("name", "id"))
     selected = list(recordable.filter(pk__in=item_ids).order_by("name", "id"))
+    selected_ids = {item.pk for item in selected}
+    visible_ids = {item.pk for item in items}
+
+    def choice(item):
+        label = item_label(item)
+        theme_id = item.theme_id or (item.parent.theme_id if item.parent_id else None)
+        if theme_id:
+            label += f" — {theme_id}"
+        if item.minutes is not None:
+            label += f" — {item.minutes} minutes"
+        return {"value": item.pk, "label": label, "checked": item.pk in selected_ids}
+
     members = []
     if selected:
         withdrawn = Event.objects.filter(
@@ -44,15 +69,83 @@ def recording_page(person, theme="", search="", item_ids=(), kinds=(), minutes="
             member.completed_items = [
                 item for item in selected if (member.pk, item.pk) in completed
             ]
+    member_choices = [
+        {
+            "value": member.pk,
+            "label": member.pk,
+            "checked": member.pk in checked_members,
+            "note": (
+                "already completed: "
+                + ", ".join(item_label(item) for item in member.completed_items)
+                if member.completed_items
+                else ""
+            ),
+        }
+        for member in members
+    ]
+    themes = list(Theme.objects.order_by("sort_order", "code"))
+    kind_choices = (
+        ("UMA", "UMA", "UMA"),
+        ("SBP", "SB", "Skills Builder"),
+        ("IBP", "IB", "Interest Badge"),
+    )
+    active_filters = []
+    if search:
+        active_filters.append(f"Search: {search}")
+    if theme:
+        active_filters.append(next((t.name for t in themes if t.code == theme), theme))
+    active_filters.extend(short for kind, short, _ in kind_choices if kind in kinds)
+    if minutes:
+        active_filters.append(f"up to {minutes} minutes")
     return {
-        "themes": Theme.objects.order_by("sort_order", "code"),
+        "themes": themes,
         "items": items,
         "item_count": len(items),
         "total_item_count": recordable.count(),
         "selected": selected,
-        "selected_ids": {item.pk for item in selected},
-        "visible_ids": {item.pk for item in items},
+        "selected_ids": selected_ids,
+        "visible_ids": visible_ids,
         "members": members,
+        "choices": [choice(item) for item in items],
+        "hidden_choices": [
+            choice(item) for item in selected if item.pk not in visible_ids
+        ],
+        "chosen_labels": [item_label(item) for item in selected],
+        "member_choices": member_choices,
+        "selects": [
+            {
+                "name": "theme",
+                "label": "Theme",
+                "options": [
+                    {"value": code, "label": label, "selected": code == theme}
+                    for code, label in [("", "All")]
+                    + [(t.code, t.name) for t in themes]
+                ],
+            },
+            {
+                "name": "minutes",
+                "label": "Time",
+                "options": [
+                    {"value": value, "label": label, "selected": value == minutes}
+                    for value, label in (
+                        ("", "Any"),
+                        ("15", "15m"),
+                        ("30", "30m"),
+                        ("60", "60m"),
+                    )
+                ],
+            },
+        ],
+        "chips": [
+            {
+                "name": f"kind_{kind}",
+                "label": short,
+                "accessible_name": label,
+                "checked": kind in kinds,
+            }
+            for kind, short, label in kind_choices
+        ],
+        "active_filters": active_filters,
     }
 
 
@@ -120,7 +213,7 @@ def record_many(person, items, date, members):
         Event.objects.bulk_create(events)
         return {
             (member_id, item_id): (
-                f"already completed on {previous[(member_id, item_id)]}"
+                f"already completed on {format_date(previous[(member_id, item_id)], 'j M Y')}"
                 if (member_id, item_id) in previous
                 else None
             )
