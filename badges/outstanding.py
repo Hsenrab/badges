@@ -12,6 +12,10 @@ class BadgeOutstanding:
     parts: list[Item]
     message: str
 
+    @property
+    def needed_remaining(self):
+        return self.badge.needed - self.badge.done
+
 
 @dataclass
 class ThemeOutstanding:

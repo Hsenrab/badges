@@ -20,6 +20,7 @@ urlpatterns = [
         name="badges_withdraw",
     ),
     path("catalogue/", views.catalogue, name="badges_catalogue"),
+    path("guide/<str:item_id>/", views.guide, name="badges_guide"),
     path("record/", views.record, name="badges_record"),
     path("import/", views.import_catalogue, name="badges_import"),
     path(

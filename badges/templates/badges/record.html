@@ -1,4 +1,5 @@
 {% extends "shared/base.html" %}
+{% load badge_guides %}
 {% block title %}Record{% endblock %}
 {% block content %}
   {% include "shared/patterns/page_header.html" with title="Record activities" only %}
@@ -13,11 +14,12 @@
       <button type="submit" name="change" value="1" hidden>Apply filters</button>
       {% include "shared/patterns/filter_bar.html" %}
       {% if minutes %}<p>Only activities with a time are shown</p>{% endif %}
-      {% include "shared/patterns/pick_results.html" %}
+      {% include "badges/record_pick_results.html" %}
       <button type="submit" name="change" value="1">Apply filters</button>
       <button type="submit">Update chosen activities</button>
       {% for item in selected %}
         <button type="submit" name="remove" value="{{ item.pk }}">Remove {{ item }}</button>
+        {% guide_name item separate=True %}
       {% endfor %}
     </form>
   </details>

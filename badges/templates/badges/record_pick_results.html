@@ -1,0 +1,25 @@
+{% load badge_guides %}
+<div id="{{ picker_id }}-results" aria-live="polite">
+  <p>Showing {{ choices|length }} of {{ total }}{% if active_filters %} · {{ active_filters|join:", " }}{% endif %} · <button class="clear-link" id="{{ picker_id }}-clear" type="submit" name="clear" value="1">Clear</button></p>
+  {% include "shared/patterns/pick_hidden.html" %}
+  <div class="card pick-list__choices">
+    {% if choices %}
+      <fieldset class="tick-list">
+        <legend>{{ choice_legend }}</legend>
+        {% for choice in choices %}
+          <div class="record-choice">
+            <label class="tick-list__row">
+              <input id="{{ picker_id }}-choice-{{ choice.value }}" type="checkbox" name="chosen" value="{{ choice.value }}"{% if choice.checked %} checked{% endif %}>
+              <span>{{ choice.label }}</span>
+            </label>
+            {% guide_name choice.item separate=True %}
+          </div>
+        {% endfor %}
+      </fieldset>
+    {% else %}
+      <p>Nothing matches{% if active_filters %}: {{ active_filters|join:", " }}{% endif %}.</p>
+    {% endif %}
+  </div>
+  {% if update_chosen %}<span id="{{ picker_id }}-chosen" hx-swap-oob="true">{{ chosen_labels|join:", "|default:"None" }}</span>{% endif %}
+  {% if clear_oob %}{% include "shared/patterns/filter_bar.html" %}{% endif %}
+</div>

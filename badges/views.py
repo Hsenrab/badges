@@ -16,6 +16,7 @@ from shared.import_export import Proposal, Row, confirm_flow, read_csv_files
 
 from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
+from .guides import get_guide
 from .members import (
     add_member,
     counting_completions,
@@ -304,6 +305,30 @@ def catalogue(request):
     except NotAllowed:
         return no_access(request)
     return render(request, "badges/catalogue.html", contents)
+
+
+@require_person
+@require_GET
+def guide(request, item_id):
+    try:
+        result = get_guide(request.person, item_id)
+    except NotAllowed:
+        return no_access(request)
+    if not result:
+        raise Http404
+    item, url, is_drive = result
+    if not is_drive:
+        return redirect(url)
+    return render(
+        request,
+        "badges/guide.html",
+        {
+            "item": item,
+            "theme": item.theme or (item.parent.theme if item.parent else None),
+            "guide_url": url,
+            "preview_url": url.removesuffix("/view") + "/preview",
+        },
+    )
 
 
 @require_person

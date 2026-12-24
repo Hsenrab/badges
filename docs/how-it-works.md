@@ -67,6 +67,12 @@ Every item has an ID, a name and a **kind**, and may have a theme, a parent item
 
 Everyone can browse the catalogue from the menu. Jump links lead to folded, coloured theme cards in imported order and to the Gold Award Challenge card at the end. Each theme shows its counts of UMAs, Skills Builders and Interest Badges. Opening a theme shows a table of UMA names and minutes, and folded Skills Builders and Interest Badges with their part counts; opening a badge shows its parts in order. Skills Builders also show their stage. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
 
+### HOW-29 Guides
+
+UMAs, Skills Builder stages and Interest Badges can have a guide link imported with the catalogue. When a guide exists, its item and parts link to it: Owners see links for all three kinds, and View only sees Interest Badge links. Record keeps activity names in selection controls as plain text, with a separate Guide link. Printed reports show plain text.
+
+Google Drive guides open on a page in badges with Drive's viewer and a link to open the file in Drive. Girlguiding PDF links open directly in a new tab. Anyone who can use badges can open the guide page.
+
 ### HOW-17 Badges outside the programme *(next)*
 
 The catalogue can hold badges that aren't part of the programme, e.g. a special event badge, with or without parts and with no theme. They're recorded like any other item, and don't count towards themes or awards.
@@ -220,15 +226,16 @@ The import reads the CSV files my spreadsheet exports, one per kind of thing. ID
 | File | Columns | Becomes |
 |---|---|---|
 | `Export_Themes.csv` | `theme_id`, `theme_name` | Themes (e.g. `KM` Know Myself), in display order |
-| `Export_UMA_Catalog.csv` | `uma_id`, `name`, `theme_id`, `minutes` | UMAs (`UMA_…`) |
-| `Export_Skills_Builders.csv` | `skill_builder_id`, `name`, `theme_id`, `stage` | Skills Builders, one per stage (`SB_…_3`) |
+| `Export_UMA_Catalog.csv` | `uma_id`, `name`, `theme_id`, `minutes`, optional `guide_url` | UMAs (`UMA_…`) |
+| `Export_Skills_Builders.csv` | `skill_builder_id`, `name`, `theme_id`, `stage`, optional `guide_url` | Skills Builders, one per stage (`SB_…_3`) |
 | `Export_SkillsBuilder_Parts.csv` | `activity_id`, `parent_id`, `name`, `minutes` | Skills Builder parts (`SBP_…_01`), 5 per stage; sort order from the ID |
-| `Export_Interest_Badges.csv` | `interest_badge_id`, `name`, `theme_id` | Interest Badges (`IB_…`) |
+| `Export_Interest_Badges.csv` | `interest_badge_id`, `name`, `theme_id`, optional `guide_url` | Interest Badges (`IB_…`) |
 | `Export_InterestBadge_Parts.csv` | `activity_id`, `parent_id`, `name` (blank) | Interest Badge parts (`IBP_…_01`), 3 per badge |
 | `Export_Members.csv` | `member_id` | Members |
 | `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD) | Completion events |
 
 - Files can be imported together or one at a time; catalogue files are read before completions.
+- `guide_url` accepts HTTPS Google Drive file links or public PDF links on `www.girlguiding.org.uk` and `assets.foleon.com`. A blank removes the guide on Update; omitting the column leaves existing guides unchanged. Real guide links stay in `private/`, not the sample files or the repository.
 - A completion naming a member the app doesn't know adds that member (HOW-16); one naming an unknown item is shown in the preview as a row it can't use.
 - Minutes on Skills Builder parts are kept for information only; **only UMA minutes count towards the 240** (HOW-09).
 - The **Gold Award Challenge** isn't in the export yet; it's added as one extra catalogue row (HOW-12).

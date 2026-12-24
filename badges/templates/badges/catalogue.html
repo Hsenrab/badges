@@ -1,4 +1,5 @@
 {% extends "shared/base.html" %}
+{% load badge_guides %}
 {% block title %}Catalogue{% endblock %}
 {% block content %}
   {% include "shared/patterns/page_header.html" with title="Catalogue" only %}
@@ -18,7 +19,7 @@
             {% if theme.umas %}
               <table>
                 <thead><tr><th scope="col">Name</th><th scope="col">Minutes</th></tr></thead>
-                <tbody>{% for item in theme.umas %}<tr><td>{{ item.name }}</td><td>{{ item.minutes }}</td></tr>{% endfor %}</tbody>
+                <tbody>{% for item in theme.umas %}<tr><td>{% guide_name item %}</td><td>{{ item.minutes }}</td></tr>{% endfor %}</tbody>
               </table>
             {% else %}
               <p>No Unit Meeting Activities yet.</p>
@@ -26,8 +27,8 @@
             <h3>Skills Builders</h3>
             {% for item in theme.skills_builders %}
               <details>
-                <summary>{{ item.name }} — Stage {{ item.stage }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
-                <ol>{% for part in item.parts %}<li>{{ part }}</li>{% endfor %}</ol>
+                <summary>{% guide_name item %} — Stage {{ item.stage }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <ol>{% for part in item.parts %}<li>{% guide_name part %}</li>{% endfor %}</ol>
               </details>
             {% empty %}
               <p>No Skills Builders yet.</p>
@@ -35,8 +36,8 @@
             <h3>Interest Badges</h3>
             {% for item in theme.interest_badges %}
               <details>
-                <summary>{{ item.name }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
-                <ol>{% for part in item.parts %}<li>{{ part }}</li>{% endfor %}</ol>
+                <summary>{% guide_name item %} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <ol>{% for part in item.parts %}<li>{% guide_name part %}</li>{% endfor %}</ol>
               </details>
             {% empty %}
               <p>No Interest Badges yet.</p>

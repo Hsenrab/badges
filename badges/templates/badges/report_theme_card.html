@@ -33,7 +33,7 @@
       </details>
       <div class="report-print-outstanding">
         <strong>How do I complete this theme? ({{ theme.count }})</strong>
-        {% include "badges/report_outstanding.html" %}
+        {% include "badges/report_outstanding.html" with print_plain=True %}
       </div>
     </footer>
   {% endif %}
