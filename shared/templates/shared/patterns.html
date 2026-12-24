@@ -142,7 +142,7 @@
     <h3>Segment labels</h3>
     <p>Choose a segment to see what it represents.</p>
     {% for example in segment_examples %}
-      {% include "shared/patterns/bar.html" with flags=example.flags label=example.label labels=example.labels only %}
+      {% include "shared/patterns/bar.html" with flags=example.flags needed=example.needed label=example.label labels=example.labels only %}
     {% endfor %}
   </article>
   <article class="card">

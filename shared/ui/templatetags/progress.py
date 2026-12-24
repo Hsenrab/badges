@@ -9,11 +9,13 @@ register = template.Library()
 def progress_data(done, needed, flags, unit, size, show_percent, labels, label):
     if flags is not None and flags != "":
         flags = list(flags)
-        needed = len(flags)
+        parts_count = len(flags)
+        needed = parts_count if needed is None or needed == "" else max(0, int(needed))
         done = sum(bool(flag) for flag in flags)
     else:
         done = max(0, int(done or 0))
         needed = max(0, int(needed or 0))
+        parts_count = needed
         flags = [index < done for index in range(min(needed, 12))]
 
     parts = [str(index) for index, flag in enumerate(flags, 1) if flag]
@@ -21,14 +23,14 @@ def progress_data(done, needed, flags, unit, size, show_percent, labels, label):
     if unit:
         description += f" {unit}"
     description += " done"
-    if parts and needed <= 12 and not unit:
+    if parts and parts_count <= 12 and not unit:
         description += ": parts " + ", ".join(parts[:-1])
         if len(parts) > 1:
             description += " and "
         description += parts[-1]
 
     size = size if size in ("full", "compact", "mini") else "auto"
-    smooth = bool(unit) or needed > 12
+    smooth = bool(unit) or parts_count > 12
     labels = list(labels or []) if not smooth and size != "mini" else []
     labelled = any(item and item.get("title") for item in labels[: len(flags)])
     prefix = f"bar-{uuid4().hex}" if labelled else ""
