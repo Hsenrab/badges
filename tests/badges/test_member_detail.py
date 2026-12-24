@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from badges.members import mark_member_left, withdraw_completions
 from badges.members_import import apply_members_import
-from badges.models import Event, Member
+from badges.models import Event, Item, Member
 from shared.access.models import Person
 from shared.actions import NotAllowed
 from shared.import_export import read_csv_files
@@ -140,6 +140,55 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "Bronze ✓ · Next: Silver · 2 more themes" in content
 
 
+def test_interest_badge_segment_labels_use_counting_completions(
+    client, samples, django_assert_num_queries
+):
+    Item.objects.filter(pk="IBP_EM_ARTIST_01").update(name="Drawing")
+    Item.objects.filter(pk="IBP_EM_ARTIST_02").update(name="Printing")
+    member = Member.objects.get(pk="JJ_00000009")
+    original = Event.objects.get(member=member, item_id="IBP_EM_ARTIST_01")
+    duplicate = Event.objects.create(
+        member=member, item=original.item, type_id="COMPLETED", date="2025-02-01"
+    )
+    sign_in(client, "viewer@example.invalid")
+    with django_assert_num_queries(8):
+        response = client.get("/members/JJ_00000009/")
+    content = response.content.decode()
+    assert 'aria-label="Part 1, done: Drawing, Done 31 Dec 24"' in content
+    assert 'aria-label="Part 2, not done: Printing, Not done yet"' in content
+    assert 'aria-label="Artist: 1 of 3 done"' in content
+
+    Event.objects.create(
+        member=member,
+        item=original.item,
+        type_id="WITHDRAWN",
+        date="2025-03-01",
+        withdraws=original,
+    )
+    content = client.get("/members/JJ_00000009/").content.decode()
+    assert 'aria-label="Part 1, done: Drawing, Done 01 Feb 25"' in content
+
+    Event.objects.create(
+        member=member,
+        item=original.item,
+        type_id="WITHDRAWN",
+        date="2025-03-02",
+        withdraws=duplicate,
+    )
+    Event.objects.create(
+        member=member,
+        item_id="IBP_EM_ARTIST_03",
+        type_id="COMPLETED",
+        date="2025-03-03",
+    )
+    content = client.get("/members/JJ_00000009/").content.decode()
+    assert 'aria-label="Part 1, not done: Drawing, Not done yet"' in content
+    assert 'aria-label="Artist: 1 of 3 done"' in content
+    parent = client.get("/members/JJ_00000009/report/").content.decode()
+    assert 'aria-label="Part 1: complete"' in parent
+    assert "bar__label-pop" not in parent
+
+
 def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
     sign_in(client, "viewer@example.invalid")
     response = client.get("/members/FF_00000006/")
@@ -176,7 +225,7 @@ def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, sampl
     assert "<details>" in adventures
     assert "How do I complete this theme?" in adventures
     assert "130 / 240" in adventures
-    assert "Backwoods Cooking" in adventures and "2 / 3" in adventures
+    assert "Backwoods Cooking" in adventures and "2 / 3" in adventures
     assert 'class="report-segments"' in adventures
     assert "Not started" in content
     description = (

@@ -376,6 +376,19 @@ main:has(.removed-page) {
   margin-block: var(--space-1);
 }
 
+.report-badge--labelled {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.report-badge--labelled .bar__label {
+  display: none;
+}
+
+.report-badge--labelled .bar__visual {
+  flex: 1;
+  inline-size: 100%;
+}
+
 .report-segments {
   display: flex;
   gap: 2px;

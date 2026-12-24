@@ -161,6 +161,8 @@ A list shows every current member in a card with each theme's Interest Badge, Sk
 
 The progress page begins with a short summary of themes complete, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. Each theme has a tooltip describing its counts, and a footnote explains the strip. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
 
+On the progress page, choosing an Interest Badge segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. If the badge's required count differs from its number of parts, the original bar remains.
+
 ### HOW-28 Withdrawn completions
 
 Owners can open a read-only list of withdrawn completions from Record. Each block shows the withdrawal date, activity, member, completion date and who withdrew it, newest withdrawal first; dates use the format 08 Dec 26 and parts include their badge name. View only has no access to the list.

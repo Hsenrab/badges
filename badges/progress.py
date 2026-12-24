@@ -4,6 +4,7 @@ from fractions import Fraction
 
 from django.contrib.humanize.templatetags.humanize import apnumber
 from django.db.models import F, Q
+from django.utils.dateformat import format as format_date
 
 from shared.actions import action
 
@@ -23,6 +24,8 @@ class BadgeProgress:
     needed: int
     complete: bool
     parts: list[PartProgress] = field(default_factory=list)
+    flags: list[bool] = field(default_factory=list)
+    labels: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -187,14 +190,15 @@ def member_progress(person, members):
         )
         .exclude(pk__in=withdrawn)
         .select_related("item", "item__parent", "item__parent__kind")
+        .order_by("date", "pk")
     )
-    seen = set()
+    seen = {}
     badges = {}
     for event in completions:
         key = (event.member_id, event.item_id)
         if key in seen:
             continue
-        seen.add(key)
+        seen[key] = event.date
         item = event.item
         if item.pk == "GAC":
             continue
@@ -245,6 +249,19 @@ def member_progress(person, members):
             for part in parts[badge_id]
             if part.kind_id == f"{badge.item.kind_id}P"
         ]
+        if badge.item.kind_id == "IB" and len(badge.parts) == badge.needed:
+            badge.flags = [part.done for part in badge.parts]
+            badge.labels = [
+                {
+                    "title": str(part.item),
+                    "detail": (
+                        f"Done {format_date(seen[(member_id, part.item.pk)], 'd M y')}"
+                        if part.done
+                        else "Not done yet"
+                    ),
+                }
+                for part in badge.parts
+            ]
 
     for result in progress.values():
         for theme in result.themes:

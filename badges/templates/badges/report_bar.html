@@ -1,6 +1,9 @@
 {% if badge %}
-<div class="report-badge">
+<div class="report-badge{% if show_part_labels and badge.labels %} report-badge--labelled{% endif %}">
   <span>{{ badge.item.name }}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
+  {% if show_part_labels and badge.labels %}
+    {% include "shared/patterns/bar.html" with flags=badge.flags labels=badge.labels label=badge.item.name size="compact" bar_colour=theme.progress.theme.colour only %}
+  {% else %}
   <span class="report-segments">
     {% for part in badge.parts %}
       <span class="report-segment" role="img" aria-label="{{ part.item }}: {% if part.done %}complete{% else %}not complete{% endif %}">
@@ -9,6 +12,7 @@
     {% endfor %}
   </span>
   <span class="report-count">{{ badge.done }} / {{ badge.needed }}</span>
+  {% endif %}
 </div>
 {% else %}
 <div class="report-uma">
