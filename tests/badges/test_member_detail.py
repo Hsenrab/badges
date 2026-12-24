@@ -132,6 +132,10 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "finish my Skills Builder" in content
     assert "1 more part, choose from: Tailor Made, Team Effort" in content
     assert "Next award: Bronze · 2 more themes" in content
+    builder = content.split(">Network · Stage 3</span>")[1].split("</div>")[0]
+    assert 'class="report-segments"' in builder
+    assert 'class="report-count">3 / 4</span>' in builder
+    assert "bar__label-pop" not in builder
 
     content = client.get("/members/KK_00000010/").content.decode()
     assert "5\u2009/\u20094" in content
@@ -187,6 +191,12 @@ def test_interest_badge_segment_labels_use_counting_completions(
     parent = client.get("/members/JJ_00000009/report/").content.decode()
     assert 'aria-label="Part 1: complete"' in parent
     assert "bar__label-pop" not in parent
+
+    Item.objects.filter(pk="IB_EM_ARTIST").update(parts_needed=2)
+    content = client.get("/members/JJ_00000009/").content.decode()
+    artist = content.split(">Artist</span>")[1].split("</div>")[0]
+    assert 'class="report-count">1 / 2</span>' in artist
+    assert "bar__label-pop" not in artist
 
 
 def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
