@@ -1,4 +1,5 @@
 {% extends "shared/base.html" %}
+{% load shared_ui %}
 {% block title %}Members{% endblock %}
 {% block content %}
   <h1>Members</h1>
@@ -16,15 +17,21 @@
     </form>
   {% endif %}
   <p><a href="{% url 'badges_parent_reports' %}">Print all</a></p>
-  <ul class="member-list">
-    {% for member in members %}
-      <li>
-        <a href="{% url 'badges_member_detail' member.id %}"><strong>{{ member.id }}</strong></a>
-        <div class="member-summary">{% if member.completion_count %}{{ member.completion_count }} completion{{ member.completion_count|pluralize }} <span class="member-summary-separator" aria-hidden="true">·</span> latest {{ member.latest_completion_date|date:"d M y" }}{% else %}No completions yet{% endif %}</div>
-        <a href="{% url 'badges_parent_report' member.id %}">Parent report</a>
-      </li>
-    {% empty %}
-      <li>No members yet.</li>
-    {% endfor %}
-  </ul>
+  {% if members %}
+    <p>Each theme: Interest Badge · Skills Builder · UMA minutes</p>
+    <div class="cards-container">
+      <div class="cards">
+        {% for progress in members %}
+          <article class="card">
+            <header class="card__heading"><h2><a href="{% url 'badges_member_detail' progress.member.id %}">{{ progress.member.id }}</a></h2></header>
+            {% include "badges/progress_strip.html" with themes=progress.themes show_codes=True only %}
+            <p>Latest completion: {% if progress.member.latest_completion_date %}<time datetime="{{ progress.member.latest_completion_date|date:'Y-m-d' }}">{{ progress.member.latest_completion_date|display_date }}</time>{% else %}—{% endif %}</p>
+            <a href="{% url 'badges_parent_report' progress.member.id %}">Parent report</a>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    {% include "shared/patterns/empty.html" with text="No members yet." only %}
+  {% endif %}
 {% endblock %}

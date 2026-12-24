@@ -8,28 +8,7 @@
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section class="progress-summary" aria-label="Progress summary">
     <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes complete</p>
-    <ul class="progress-strip" aria-label="Progress by theme">
-      {% for theme in report.themes %}
-        <li class="progress-strip__theme{% if theme.progress.complete %} progress-strip__theme--complete{% endif %}" style="--card-colour: {{ theme.progress.theme.colour }}" title="{{ theme.progress.screen_reader_summary }}">
-          <span class="visually-hidden">{{ theme.progress.screen_reader_summary }}</span>
-          <span class="progress-strip__measures" aria-hidden="true">
-            <span class="progress-strip__meter{% if theme.progress.interest_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.interest_measure.fill }}" max="100" aria-hidden="true"></progress>
-            </span>
-            <span class="progress-strip__meter{% if theme.progress.skills_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.skills_measure.fill }}" max="100" aria-hidden="true"></progress>
-            </span>
-            <span class="progress-strip__meter{% if theme.progress.uma_measure.fill %} progress-strip__meter--positive{% endif %}">
-              <progress value="{{ theme.progress.uma_measure.fill }}" max="100" aria-hidden="true"></progress>
-            </span>
-          </span>
-          <span class="progress-strip__details" aria-hidden="true">
-            <span class="progress-strip__name">{{ theme.progress.theme.name }}</span>
-            <span class="progress-strip__status">{{ theme.progress.wide_summary }}</span>
-          </span>
-        </li>
-      {% endfor %}
-    </ul>
+    {% include "badges/progress_strip.html" with themes=report.themes only %}
     <p class="progress-award">
       <span class="progress-award__mobile">{{ report.award_summary }}</span>
       <span class="progress-award__wide">{{ report.wide_award_summary }}</span>

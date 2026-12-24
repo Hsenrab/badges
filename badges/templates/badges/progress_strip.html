@@ -1,0 +1,27 @@
+<ul class="progress-strip" aria-label="Progress by theme">
+  {% for entry in themes %}
+    {% with theme=entry.progress|default:entry %}
+      <li class="progress-strip__theme{% if theme.complete %} progress-strip__theme--complete{% endif %}" style="--card-colour: {{ theme.theme.colour }}" title="{{ theme.screen_reader_summary }}">
+        <span class="visually-hidden">{{ theme.screen_reader_summary }}</span>
+        {% if show_codes %}<span class="progress-strip__code" aria-hidden="true">{{ theme.theme.code }}</span>{% endif %}
+        <span class="progress-strip__measures" aria-hidden="true">
+          <span class="progress-strip__meter{% if theme.interest_measure.fill %} progress-strip__meter--positive{% endif %}">
+            <progress value="{{ theme.interest_measure.fill }}" max="100" aria-hidden="true"></progress>
+          </span>
+          <span class="progress-strip__meter{% if theme.skills_measure.fill %} progress-strip__meter--positive{% endif %}">
+            <progress value="{{ theme.skills_measure.fill }}" max="100" aria-hidden="true"></progress>
+          </span>
+          <span class="progress-strip__meter{% if theme.uma_measure.fill %} progress-strip__meter--positive{% endif %}">
+            <progress value="{{ theme.uma_measure.fill }}" max="100" aria-hidden="true"></progress>
+          </span>
+        </span>
+        {% if not show_codes %}
+          <span class="progress-strip__details" aria-hidden="true">
+            <span class="progress-strip__name">{{ theme.theme.name }}</span>
+            <span class="progress-strip__status">{{ theme.wide_summary }}</span>
+          </span>
+        {% endif %}
+      </li>
+    {% endwith %}
+  {% endfor %}
+</ul>
