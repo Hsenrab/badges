@@ -1,4 +1,5 @@
+{% load badge_guides %}
 <ul>
   {% for requirement in theme.requirements %}<li>{{ requirement }}</li>{% endfor %}
-  {% for badge in theme.badges %}<li>{{ badge.badge.item.name }}: {{ badge.message }}</li>{% endfor %}
+  {% for badge in theme.badges %}<li>{% if print_plain %}{{ badge.badge.item.name }}: {{ badge.message }}{% else %}{% guide_name badge.badge.item %}: {% if badge.parts|length > badge.needed_remaining %}{{ badge.needed_remaining }} more part{{ badge.needed_remaining|pluralize }}, choose from: {% endif %}{% for part in badge.parts %}{% guide_name part %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</li>{% endfor %}
 </ul>

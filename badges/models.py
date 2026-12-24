@@ -29,6 +29,7 @@ class Kind(models.Model):
 class Item(Recorded):
     id = models.CharField(max_length=255, primary_key=True)
     name = models.CharField(max_length=255, blank=True)
+    guide_url = models.URLField(max_length=2048, blank=True)
     kind = models.ForeignKey(Kind, on_delete=models.PROTECT)
     theme = models.ForeignKey(Theme, null=True, blank=True, on_delete=models.PROTECT)
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)

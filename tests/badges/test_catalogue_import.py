@@ -6,7 +6,11 @@ from django.db import IntegrityError, connection
 from django.test.utils import CaptureQueriesContext
 
 from badges.catalogue import list_catalogue
-from badges.catalogue_import import apply_catalogue_import, propose_catalogue_import
+from badges.catalogue_import import (
+    GUIDE_URL_PROBLEM,
+    apply_catalogue_import,
+    propose_catalogue_import,
+)
 from badges.models import Item, Theme
 from shared.access.models import Person
 from shared.actions import NotAllowed
@@ -82,6 +86,252 @@ def test_add_shows_difference_and_update_saves_it(owner, files):
     item.refresh_from_db()
     assert item.name == "A changed name"
     assert item.created_by == item.changed_by == owner
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            "https://drive.google.com/file/d/fake-file_id-123/edit?usp=sharing",
+            "https://drive.google.com/file/d/fake-file_id-123/view",
+        ),
+        (
+            "https://drive.google.com/open?id=fake-file_id-123",
+            "https://drive.google.com/file/d/fake-file_id-123/view",
+        ),
+        (
+            "https://drive.google.com/file/d/fake-id/view?usp=sharing&resourcekey=0-fake_key",
+            "https://drive.google.com/file/d/fake-id/view?resourcekey=0-fake_key",
+        ),
+        (
+            "https://drive.google.com/open?id=fake-id&resourcekey=0-fake_key",
+            "https://drive.google.com/file/d/fake-id/view?resourcekey=0-fake_key",
+        ),
+        (
+            "https://www.girlguiding.org.uk/fake-guide.pdf",
+            "https://www.girlguiding.org.uk/fake-guide.pdf",
+        ),
+        (
+            "https://assets.foleon.com/fake-guide.pdf",
+            "https://assets.foleon.com/fake-guide.pdf",
+        ),
+    ],
+)
+def test_guide_url_is_validated_and_normalized_for_new_rows(owner, source, expected):
+    Theme.objects.create(code="KM", name="Know Myself")
+    row = {
+        "uma_id": "UMA_GUIDE_TEST",
+        "name": "Guide test",
+        "theme_id": "KM",
+        "minutes": "30",
+        "guide_url": source,
+    }
+    files = {"Export_UMA_Catalog.csv": [row]}
+    proposal = propose_catalogue_import(owner, files, "add")
+    assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 0, "problems": 0}
+    assert proposal.new[0].values["guide_url"] == expected
+
+    apply_catalogue_import(owner, files, "add")
+    assert Item.objects.get(pk="UMA_GUIDE_TEST").guide_url == expected
+
+
+@pytest.mark.parametrize(("extra", "accepted"), [(0, True), (1, False)])
+def test_drive_canonical_url_length_is_checked(owner, extra, accepted):
+    Theme.objects.create(code="KM", name="Know Myself")
+    canonical_prefix = "https://drive.google.com/file/d/"
+    file_id = "x" * (2048 - len(canonical_prefix) - len("/view") + extra)
+    source = f"https://drive.google.com/open?id={file_id}"
+    assert len(source) < 2048
+    files = {
+        "Export_UMA_Catalog.csv": [
+            {
+                "uma_id": "UMA_GUIDE_TEST",
+                "name": "Guide test",
+                "theme_id": "KM",
+                "minutes": "30",
+                "guide_url": source,
+            }
+        ]
+    }
+    proposal = propose_catalogue_import(owner, files, "add")
+    if accepted:
+        assert proposal.counts()["new"] == 1
+        apply_catalogue_import(owner, files, "add")
+        assert Item.objects.get(pk="UMA_GUIDE_TEST").guide_url == (
+            f"{canonical_prefix}{file_id}/view"
+        )
+    else:
+        assert proposal.counts()["problems"] == 1
+        assert proposal.problems[0].reason == GUIDE_URL_PROBLEM
+        apply_catalogue_import(owner, files, "add")
+        assert not Item.objects.filter(pk="UMA_GUIDE_TEST").exists()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "http://drive.google.com/file/d/fake-id/view",
+        "https://drive.google.com.evil.invalid/file/d/fake-id/view",
+        "https://drive.google.com/open?id=",
+        "https://drive.google.com/open?id=first&id=second",
+        "https://drive.google.com/open?id=fake&resourcekey=",
+        "https://drive.google.com/open?id=fake&resourcekey=one&resourcekey=two",
+        "https://drive.google.com/open?id=fake&resourcekey=not%2Fvalid",
+        "https://www.girlguiding.org.uk/not-a-pdf",
+        "https://girlguiding.org.uk/fake-guide.pdf",
+        "https://assets.foleon.com.evil.invalid/fake-guide.pdf",
+        "https://unknown.example.invalid/fake-guide.pdf",
+        "https://www.girlguiding.org.uk/" + ("x" * 2049) + ".pdf",
+        "https://www.girlguiding.org.uk/fake\x00-guide.pdf",
+        "https://assets.foleon.com/fake\x7f-guide.pdf",
+        "https://drive.google.com/open?id=fake\n-id",
+    ],
+)
+def test_invalid_guide_urls_are_problems(owner, source):
+    proposal = propose_catalogue_import(
+        owner,
+        {
+            "Export_UMA_Catalog.csv": [
+                {
+                    "uma_id": "UMA_GUIDE_TEST",
+                    "name": "Guide test",
+                    "theme_id": "KM",
+                    "minutes": "30",
+                    "guide_url": source,
+                }
+            ]
+        },
+        "add",
+    )
+    assert proposal.counts() == {"new": 0, "changed": 0, "skipped": 0, "problems": 1}
+    assert proposal.problems[0].reason == GUIDE_URL_PROBLEM
+    assert not Item.objects.filter(pk="UMA_GUIDE_TEST").exists()
+
+
+def test_guide_url_missing_column_preserves_and_blank_update_removes(owner):
+    apply_catalogue_import(
+        owner,
+        {
+            "Export_Themes.csv": [{"theme_id": "KM", "theme_name": "Know Myself"}],
+            "Export_UMA_Catalog.csv": [
+                {
+                    "uma_id": "UMA_GUIDE_TEST",
+                    "name": "Guide test",
+                    "theme_id": "KM",
+                    "minutes": "30",
+                    "guide_url": "https://drive.google.com/open?id=fake-file_id-123",
+                }
+            ],
+        },
+        "add",
+    )
+    item = Item.objects.get(pk="UMA_GUIDE_TEST")
+    assert item.guide_url == "https://drive.google.com/file/d/fake-file_id-123/view"
+
+    without_column = {
+        "Export_UMA_Catalog.csv": [
+            {
+                "uma_id": "UMA_GUIDE_TEST",
+                "name": "Updated without link column",
+                "theme_id": "KM",
+                "minutes": "30",
+            }
+        ]
+    }
+    change = propose_catalogue_import(owner, without_column, "update").changed[0]
+    assert "guide_url" not in change.values
+    apply_catalogue_import(owner, without_column, "update")
+    item.refresh_from_db()
+    assert item.guide_url == "https://drive.google.com/file/d/fake-file_id-123/view"
+
+    without_column["Export_UMA_Catalog.csv"][0]["guide_url"] = ""
+    apply_catalogue_import(owner, without_column, "update")
+    item.refresh_from_db()
+    assert item.guide_url == ""
+
+
+@pytest.mark.parametrize(
+    ("filename", "id_column", "kind", "extra"),
+    [
+        ("Export_UMA_Catalog.csv", "uma_id", "UMA", {"minutes": "30"}),
+        ("Export_Skills_Builders.csv", "skill_builder_id", "SB", {"stage": "3"}),
+        ("Export_Interest_Badges.csv", "interest_badge_id", "IB", {}),
+    ],
+)
+@pytest.mark.parametrize("mode", ["add", "update"])
+@pytest.mark.parametrize(
+    "previous_url", ["", "https://assets.foleon.com/fake-old-guide.pdf"]
+)
+def test_guide_url_add_and_update_existing_catalogue_items(
+    owner, filename, id_column, kind, extra, mode, previous_url
+):
+    theme = Theme.objects.create(code="KM", name="Know Myself")
+    Item.objects.create(
+        id="EXISTING",
+        name="Existing",
+        kind_id=kind,
+        theme=theme,
+        guide_url=previous_url,
+        minutes=30 if kind == "UMA" else None,
+        stage=3 if kind == "SB" else None,
+    )
+    guide = "https://www.girlguiding.org.uk/fake-new-guide.pdf"
+    files = {
+        filename: [
+            {
+                id_column: "EXISTING",
+                "name": "Existing",
+                "theme_id": "KM",
+                "guide_url": guide,
+                **extra,
+            },
+            {
+                id_column: "NEW",
+                "name": "New",
+                "theme_id": "KM",
+                "guide_url": guide,
+                **extra,
+            },
+        ]
+    }
+
+    proposal = propose_catalogue_import(owner, files, mode)
+    assert proposal.counts() == {
+        "new": 1,
+        "changed": int(mode == "update"),
+        "skipped": int(mode == "add"),
+        "problems": 0,
+    }
+    difference = (
+        proposal.changed[0].detail if mode == "update" else proposal.skipped[0].reason
+    )
+    assert f"guide_url: {previous_url} → {guide}" in difference
+    apply_catalogue_import(owner, files, mode)
+    assert Item.objects.get(pk="NEW").guide_url == guide
+    assert Item.objects.get(pk="EXISTING").guide_url == (
+        guide if mode == "update" else previous_url
+    )
+
+
+def test_parts_do_not_import_guide_urls(owner):
+    Theme.objects.create(code="KM", name="Know Myself")
+    Item.objects.create(id="SB_KM_TEST_1", name="Builder", kind_id="SB")
+    files = {
+        "Export_SkillsBuilder_Parts.csv": [
+            {
+                "activity_id": "SBP_KM_TEST_1_01",
+                "parent_id": "SB_KM_TEST_1",
+                "name": "Part",
+                "minutes": "",
+                "guide_url": "https://www.girlguiding.org.uk/fake-guide.pdf",
+            }
+        ]
+    }
+    proposal = propose_catalogue_import(owner, files, "add")
+    assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 0, "problems": 0}
+    assert "guide_url" not in proposal.new[0].values
+    apply_catalogue_import(owner, files, "add")
+    assert Item.objects.get(pk="SBP_KM_TEST_1_01").guide_url == ""
 
 
 def test_theme_order_is_imported_and_updated(owner, files):
@@ -361,7 +611,10 @@ def test_catalogue_page_lists_items_and_parts_in_order(
     assert content.count("<details>") == 6 + 36 + 48 + 1
     assert "<details open" not in content
     assert "<td>A game of no noise</td><td>30</td>" in content
-    assert "Feel Good — Stage 3 · 5 parts" in content
+    assert "<p>Feel Good — Stage 3</p>" in content
+    assert (
+        '5 parts <span class="visually-hidden">for Feel Good, Stage 3</span>' in content
+    )
     camp_parts = [
         content.index(name)
         for name in (
@@ -372,7 +625,8 @@ def test_catalogue_page_lists_items_and_parts_in_order(
         )
     ]
     assert camp_parts == sorted(camp_parts)
-    assert "Artist · 3 parts" in content
+    assert "<p>Artist</p>" in content
+    assert '3 parts <span class="visually-hidden">for Artist</span>' in content
     assert content.index("Part 1") < content.index("Part 2") < content.index("Part 3")
     assert content.index("Take Action") < content.index("Gold Award Challenge")
 
