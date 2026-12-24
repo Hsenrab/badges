@@ -216,6 +216,10 @@ def test_progress_reports_and_withdrawals_show_guides(client, catalogue, role):
     assert (f'href="{link(sb)}"' in content) == (role == "owner")
     assert f'href="{link(sbp)}"' not in content
     assert '<span class="guide-print-name">Example Interest</span>' in content
+    assert 'aria-label="Example Interest: 1 of 2 done"' in content
+    assert 'aria-label="Part 1, done: Interest part, Done 01 Jan 26"' in content
+    assert 'aria-label="Example Skills: 1 of 2 done"' in content
+    assert 'aria-label="Part 1, done: Skills part, Done 01 Jan 26"' in content
     report = client.get(f"/members/{member.pk}/report/").content.decode()
     assert PDF not in report and link(sb) not in report
     assert "Example Interest" in report and "Interest part" in report

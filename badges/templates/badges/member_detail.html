@@ -19,7 +19,7 @@
       <span class="progress-footnote__wide">Under each theme: Interest Badge parts · Skills Builder parts · UMA minutes (the grid below shows the details)</span>
     </p>
   </section>
-  {% include "badges/report_grid.html" %}
+  {% include "badges/report_grid.html" with show_part_labels=True %}
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">
