@@ -291,6 +291,72 @@ def test_progress_bar_examples(context, description, segments, filled, extra, pe
         ]
 
 
+@pytest.mark.parametrize(
+    ("flags", "done", "parts", "percent", "extra"),
+    [
+        ([True, True, False, True, False], 3, "1, 2 and 4", "75%", ""),
+        ([True] * 5, 5, "1, 2, 3, 4 and 5", "125%", "+1"),
+    ],
+)
+def test_progress_flags_with_needed(flags, done, parts, percent, extra):
+    context = {"flags": flags, "needed": 4}
+    content = render_to_string("shared/patterns/bar.html", context)
+    assert f'role="img" aria-label="{done} of 4 done: parts {parts}"' in content
+    assert f"{done} / 4" in content
+    assert content.count('class="bar__segment') == 6
+    assert content.count("bar__segment--done") == done
+    assert f'class="bar__extra">{extra}</span>' in content
+    assert percent in content
+    assert f'value="{min(done, 4)}" max="4"' in content
+
+    content = render_to_string(
+        "shared/patterns/bar.html",
+        {**context, "label": "Parts", "labels": [{"title": "First"}] * 5},
+    )
+    assert f'role="group" aria-label="Parts: {done} of 4 done"' in content
+    assert content.count("popovertarget=") == 5
+    assert 'aria-label="Part 1, done: First"' in content
+    assert f'class="bar__extra" aria-hidden="true">{extra}</span>' in content
+
+
+def test_progress_flags_needed_keeps_part_based_smooth_threshold():
+    content = render_to_string(
+        "shared/patterns/bar.html", {"flags": [True, False], "needed": 13}
+    )
+    assert 'aria-label="1 of 13 done: parts 1"' in content
+    assert content.count('class="bar__segment') == 3
+    assert 'value="1" max="13"' in content
+    content = render_to_string(
+        "shared/patterns/bar.html", {"flags": [True] * 13, "needed": 4}
+    )
+    assert 'aria-label="13 of 4 done"' in content
+    assert 'class="bar__segments"' not in content
+    assert 'value="4" max="4"' in content
+    assert "325%" in content
+    assert 'class="bar__extra">+9</span>' in content
+
+
+def test_progress_flags_with_zero_needed():
+    content = render_to_string(
+        "shared/patterns/bar.html", {"flags": [True, False], "needed": 0}
+    )
+    assert 'aria-label="1 of 0 done: parts 1"' in content
+    assert "1 / 0" in content
+    assert 'value="0" max="1"' in content
+    assert "0%" in content
+    assert 'class="bar__extra">+1</span>' in content
+
+
+@pytest.mark.django_db
+def test_progress_gallery_shows_flagged_targets(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    content = client.get("/dev/patterns/").content.decode()
+    assert 'role="group" aria-label="Four needed: 3 of 4 done"' in content
+    assert 'role="group" aria-label="Four needed, all done: 5 of 4 done"' in content
+    assert "3 / 4" in content
+    assert "5 / 4" in content
+
+
 @pytest.mark.parametrize("size", ["auto", "full", "compact", "mini"])
 def test_progress_bar_size_and_optional_percent(size):
     content = render_to_string(

@@ -247,6 +247,7 @@ accent. Add `open` to `details` if the content should start expanded.
 
 Include `shared/patterns/bar.html` with either `done` and `needed` counts or
 `flags`, an ordered list of booleans. A flag shows exactly which part is done:
+Pass `needed` with `flags` to count against a target different from the number of parts.
 
 ```django
 {% include "shared/patterns/bar.html" with flags=parts_done label="Skills" only %}
