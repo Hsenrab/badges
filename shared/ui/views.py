@@ -174,6 +174,30 @@ def show_patterns(request):
                         {"title": "Water safety", "detail": "Not done yet"},
                     ],
                 },
+                {
+                    "label": "Four needed",
+                    "needed": 4,
+                    "flags": [True, True, False, True, False],
+                    "labels": [
+                        {"title": "Part one"},
+                        {"title": "Part two"},
+                        {"title": "Part three"},
+                        {"title": "Part four"},
+                        {"title": "Part five"},
+                    ],
+                },
+                {
+                    "label": "Four needed, all done",
+                    "needed": 4,
+                    "flags": [True, True, True, True, True],
+                    "labels": [
+                        {"title": "Part one"},
+                        {"title": "Part two"},
+                        {"title": "Part three"},
+                        {"title": "Part four"},
+                        {"title": "Part five"},
+                    ],
+                },
             ],
             "heading_fonts": [
                 ("device", "Device font"),
