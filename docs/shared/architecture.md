@@ -79,7 +79,7 @@ README.md                    A
   pull_request_template.md   S   includes the review pack
   workflows/                 S   check, deploy; daily summary and pick-up added when needed (DEC-71)
     copilot-setup-steps.yml  S   Copilot's ready-made environment
-  skills/modern-web-guidance/ S  Chrome's Modern Web Guidance skill, pinned version
+  skills/modern-web-guidance/ S  Chrome's Modern Web Guidance skill v1.0.4, copied from spike-look-and-feel
   skills/finish-a-task/      S   our own: what "done" means for a task
 .vscode/settings.json        S   saved issue and pull request lists
 docs/
