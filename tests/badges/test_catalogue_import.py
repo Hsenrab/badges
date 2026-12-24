@@ -100,6 +100,14 @@ def test_add_shows_difference_and_update_saves_it(owner, files):
             "https://drive.google.com/file/d/fake-file_id-123/view",
         ),
         (
+            "https://drive.google.com/file/d/fake-id/view?usp=sharing&resourcekey=0-fake_key",
+            "https://drive.google.com/file/d/fake-id/view?resourcekey=0-fake_key",
+        ),
+        (
+            "https://drive.google.com/open?id=fake-id&resourcekey=0-fake_key",
+            "https://drive.google.com/file/d/fake-id/view?resourcekey=0-fake_key",
+        ),
+        (
             "https://www.girlguiding.org.uk/fake-guide.pdf",
             "https://www.girlguiding.org.uk/fake-guide.pdf",
         ),
@@ -166,6 +174,9 @@ def test_drive_canonical_url_length_is_checked(owner, extra, accepted):
         "https://drive.google.com.evil.invalid/file/d/fake-id/view",
         "https://drive.google.com/open?id=",
         "https://drive.google.com/open?id=first&id=second",
+        "https://drive.google.com/open?id=fake&resourcekey=",
+        "https://drive.google.com/open?id=fake&resourcekey=one&resourcekey=two",
+        "https://drive.google.com/open?id=fake&resourcekey=not%2Fvalid",
         "https://www.girlguiding.org.uk/not-a-pdf",
         "https://girlguiding.org.uk/fake-guide.pdf",
         "https://assets.foleon.com.evil.invalid/fake-guide.pdf",
@@ -600,7 +611,10 @@ def test_catalogue_page_lists_items_and_parts_in_order(
     assert content.count("<details>") == 6 + 36 + 48 + 1
     assert "<details open" not in content
     assert "<td>A game of no noise</td><td>30</td>" in content
-    assert "Feel Good — Stage 3 · 5 parts" in content
+    assert "<p>Feel Good — Stage 3</p>" in content
+    assert (
+        '5 parts <span class="visually-hidden">for Feel Good, Stage 3</span>' in content
+    )
     camp_parts = [
         content.index(name)
         for name in (
@@ -611,7 +625,8 @@ def test_catalogue_page_lists_items_and_parts_in_order(
         )
     ]
     assert camp_parts == sorted(camp_parts)
-    assert "Artist · 3 parts" in content
+    assert "<p>Artist</p>" in content
+    assert '3 parts <span class="visually-hidden">for Artist</span>' in content
     assert content.index("Part 1") < content.index("Part 2") < content.index("Part 3")
     assert content.index("Take Action") < content.index("Gold Award Challenge")
 

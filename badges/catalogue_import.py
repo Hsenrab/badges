@@ -67,11 +67,17 @@ def normalize_guide_url(value):
     ):
         raise ValueError(GUIDE_URL_PROBLEM)
     if hostname == "drive.google.com":
+        query = parse_qs(parsed.query, keep_blank_values=True)
+        resource_keys = query.get("resourcekey", [])
+        if resource_keys and (
+            len(resource_keys) != 1 or not _DRIVE_FILE_ID.fullmatch(resource_keys[0])
+        ):
+            raise ValueError(GUIDE_URL_PROBLEM)
         match = _DRIVE_FILE_PATH.fullmatch(parsed.path)
         if match:
             file_id = match.group(1)
         elif parsed.path == "/open":
-            ids = parse_qs(parsed.query, keep_blank_values=True).get("id", [])
+            ids = query.get("id", [])
             file_id = ids[0] if len(ids) == 1 else ""
             if not _DRIVE_FILE_ID.fullmatch(file_id):
                 file_id = ""
@@ -79,6 +85,8 @@ def normalize_guide_url(value):
             file_id = ""
         if file_id:
             canonical = f"https://drive.google.com/file/d/{file_id}/view"
+            if resource_keys:
+                canonical += f"?resourcekey={resource_keys[0]}"
             if len(canonical) <= MAX_GUIDE_URL_LENGTH:
                 return canonical
     elif hostname in _GIRLGUIDING_PDF_HOSTS and parsed.path.lower().endswith(".pdf"):

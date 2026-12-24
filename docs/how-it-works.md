@@ -69,7 +69,7 @@ Everyone can browse the catalogue from the menu. Jump links lead to folded, colo
 
 ### HOW-29 Guides
 
-UMAs, Skills Builder stages and Interest Badges can have a guide link imported with the catalogue. When a guide exists, its item and parts link to it: Owners see links for all three kinds, and View only sees Interest Badge links. Record keeps activity names in selection controls as plain text, with a separate Guide link. Printed reports show plain text.
+UMAs, Skills Builder stages and Interest Badges can have a guide link imported with the catalogue. When a guide exists, its item and parts link to it: Owners see links for all three kinds, and View only sees Interest Badge links. Catalogue badge names and the controls for opening their parts are separate. Record keeps activity names in selection controls as plain text, with a separate Guide link. Printed reports show plain text.
 
 Google Drive guides open on a page in badges with Drive's viewer and a link to open the file in Drive. Girlguiding PDF links open directly in a new tab. Anyone who can use badges can open the guide page.
 
@@ -235,7 +235,7 @@ The import reads the CSV files my spreadsheet exports, one per kind of thing. ID
 | `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD) | Completion events |
 
 - Files can be imported together or one at a time; catalogue files are read before completions.
-- `guide_url` accepts HTTPS Google Drive file links or public PDF links on `www.girlguiding.org.uk` and `assets.foleon.com`. A blank removes the guide on Update; omitting the column leaves existing guides unchanged. Real guide links stay in `private/`, not the sample files or the repository.
+- `guide_url` accepts HTTPS Google Drive file links or public PDF links on `www.girlguiding.org.uk` and `assets.foleon.com`. Drive resource keys in sharing links are kept. A blank removes the guide on Update; omitting the column leaves existing guides unchanged. Real guide links stay in `private/`, not the sample files or the repository.
 - A completion naming a member the app doesn't know adds that member (HOW-16); one naming an unknown item is shown in the preview as a row it can't use.
 - Minutes on Skills Builder parts are kept for information only; **only UMA minutes count towards the 240** (HOW-09).
 - The **Gold Award Challenge** isn't in the export yet; it's added as one extra catalogue row (HOW-12).

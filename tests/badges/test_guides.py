@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from django.template.engine import Engine
 from django.urls import reverse
 
 from badges.guides import get_guide
@@ -100,6 +101,19 @@ def test_guide_routes_for_both_roles_and_unsafe_urls(client, catalogue):
         get_guide(inactive, uma.pk)
 
 
+def test_drive_resource_key_is_kept_in_view_and_preview(client, catalogue):
+    uma = catalogue[0]
+    uma.guide_url = "https://drive.google.com/file/d/view/view?resourcekey=0-fake_key"
+    uma.save()
+    sign_in(client, "viewer")
+    content = client.get(link(uma)).content.decode()
+    assert (
+        'src="https://drive.google.com/file/d/view/preview?resourcekey=0-fake_key"'
+        in content
+    )
+    assert f'href="{uma.guide_url}"' in content
+
+
 @pytest.mark.parametrize("role", ["owner", "viewer"])
 def test_catalogue_guide_visibility_and_new_tab_accessibility(client, catalogue, role):
     uma, sb, ib, sbp, ibp = catalogue
@@ -118,16 +132,55 @@ class LabelsAndLinks(HTMLParser):
         super().__init__()
         self.in_label = 0
         self.link_in_label = False
+        self.in_summary = 0
+        self.link_in_summary = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "label":
             self.in_label += 1
         if tag == "a" and self.in_label:
             self.link_in_label = True
+        if tag == "summary":
+            self.in_summary += 1
+        if tag == "a" and self.in_summary:
+            self.link_in_summary = True
 
     def handle_endtag(self, tag):
         if tag == "label":
             self.in_label -= 1
+        if tag == "summary":
+            self.in_summary -= 1
+
+
+def test_catalogue_and_record_part_links_identify_parent(client, catalogue):
+    _, _, _, sbp, ibp = catalogue
+    sbp.name = ibp.name = ""
+    sbp.save()
+    ibp.save()
+    sign_in(client, "owner")
+    content = client.get("/catalogue/").content.decode()
+    parser = LabelsAndLinks()
+    parser.feed(content)
+    assert not parser.link_in_summary
+    for url in ("/catalogue/", "/record/"):
+        content = client.get(url).content.decode()
+        assert " — Example Skills, Stage 1</span>" in content
+        assert " — Example Interest</span>" in content
+
+
+def test_catalogue_reuses_compiled_guide_template(client, catalogue, monkeypatch):
+    calls = []
+    original = Engine.get_template
+
+    def track(engine, name):
+        if name == "badges/guide_link.html":
+            calls.append(name)
+        return original(engine, name)
+
+    monkeypatch.setattr(Engine, "get_template", track)
+    sign_in(client, "owner")
+    assert client.get("/catalogue/").status_code == 200
+    assert len(calls) == 1
 
 
 def test_record_and_withdraw_controls_keep_links_outside_labels(client, catalogue):
@@ -183,4 +236,4 @@ def test_print_styles_show_plain_names_and_hide_links():
     css = Path("badges/static/app.css").read_text()
     print_styles = css.rsplit("@media print", 1)[1]
     assert ".guide-print-name" in print_styles and "display: inline" in print_styles
-    assert ".guide-screen-link" in print_styles and "display: none" in print_styles
+    assert "a.guide-screen-link" in print_styles and "display: none" in print_styles

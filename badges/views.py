@@ -319,6 +319,7 @@ def guide(request, item_id):
     item, url, is_drive = result
     if not is_drive:
         return redirect(url)
+    path, separator, query = url.partition("?")
     return render(
         request,
         "badges/guide.html",
@@ -326,7 +327,7 @@ def guide(request, item_id):
             "item": item,
             "theme": item.theme or (item.parent.theme if item.parent else None),
             "guide_url": url,
-            "preview_url": url.removesuffix("/view") + "/preview",
+            "preview_url": path.removesuffix("/view") + "/preview" + separator + query,
         },
     )
 

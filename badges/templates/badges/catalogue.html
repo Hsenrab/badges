@@ -26,8 +26,9 @@
             {% endif %}
             <h3>Skills Builders</h3>
             {% for item in theme.skills_builders %}
+              <p>{% guide_name item %} — Stage {{ item.stage }}</p>
               <details>
-                <summary>{% guide_name item %} — Stage {{ item.stage }} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <summary>{{ item.part_count }} part{{ item.part_count|pluralize }} <span class="visually-hidden">for {{ item }}, Stage {{ item.stage }}</span></summary>
                 <ol>{% for part in item.parts %}<li>{% guide_name part %}</li>{% endfor %}</ol>
               </details>
             {% empty %}
@@ -35,8 +36,9 @@
             {% endfor %}
             <h3>Interest Badges</h3>
             {% for item in theme.interest_badges %}
+              <p>{% guide_name item %}</p>
               <details>
-                <summary>{% guide_name item %} · {{ item.part_count }} part{{ item.part_count|pluralize }}</summary>
+                <summary>{{ item.part_count }} part{{ item.part_count|pluralize }} <span class="visually-hidden">for {{ item }}</span></summary>
                 <ol>{% for part in item.parts %}<li>{% guide_name part %}</li>{% endfor %}</ol>
               </details>
             {% empty %}
