@@ -1,4 +1,5 @@
 {% extends "shared/base.html" %}
+{% load badge_guides %}
 {% block title %}{{ report.member.id }} progress{% endblock %}
 {% block content %}
   <div class="{% if report.member.left %}removed-page{% endif %}">
@@ -47,10 +48,11 @@
               <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
               <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
             </label>
+            {% guide_name completion.item separate=True %}
           {% else %}
             <div class="completion-row">
               <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
-              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+              <span>{% if completion.item.parent %}{% guide_name completion.item.parent %}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{% guide_name completion.item %}</span>
             </div>
           {% endif %}
         </li>

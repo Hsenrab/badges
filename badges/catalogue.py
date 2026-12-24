@@ -12,7 +12,9 @@ def list_catalogue(person):
     def ordered_parts(kind):
         return Prefetch(
             "item_set",
-            queryset=Item.objects.filter(kind_id=kind).order_by("sort_order", "id"),
+            queryset=Item.objects.filter(kind_id=kind)
+            .select_related("parent")
+            .order_by("sort_order", "id"),
             to_attr="parts",
         )
 

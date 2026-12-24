@@ -2,6 +2,8 @@
 
 Catalogue files are the real programme catalogue from my spreadsheet. **Members and completions are dummy data**, made up to cover the cases the reports must handle. Real member and completion exports are never committed.
 
+Keep real files, including catalogue guide links, in `private/` instead.
+
 | Member | Case |
 |---|---|
 | `AA_00000001` | New member: nothing recorded (0 completions) |

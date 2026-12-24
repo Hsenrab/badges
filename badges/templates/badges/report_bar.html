@@ -1,6 +1,7 @@
+{% load badge_guides %}
 {% if badge %}
 <div class="report-badge">
-  <span>{{ badge.item.name }}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
+  <span>{% if print_plain %}{{ badge.item }}{% else %}{% guide_name badge.item %}{% endif %}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
   <span class="report-segments">
     {% for part in badge.parts %}
       <span class="report-segment" role="img" aria-label="{{ part.item }}: {% if part.done %}complete{% else %}not complete{% endif %}">

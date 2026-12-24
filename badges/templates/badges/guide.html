@@ -1,0 +1,8 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ item }} guide{% endblock %}
+{% block content %}
+  {% with title=item|stringformat:"s"|add:" guide" %}{% include "shared/patterns/page_header.html" with title=title only %}{% endwith %}
+  {% if theme %}<p>{{ theme.name }}{% if item.kind_id == "UMA" and item.minutes != None %} · {{ item.minutes }} minutes{% endif %}</p>{% endif %}
+  <iframe class="guide-preview" src="{{ preview_url }}" title="{{ item }} guide"></iframe>
+  <p><a href="{{ guide_url }}" target="_blank" rel="noopener">Open in Google Drive <span class="visually-hidden">(opens in a new tab)</span></a></p>
+{% endblock %}

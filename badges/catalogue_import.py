@@ -1,4 +1,7 @@
+import re
+import unicodedata
 from dataclasses import dataclass, field
+from urllib.parse import parse_qs, urlsplit
 
 from shared.actions import action
 from shared.import_export import Proposal, Row, apply_all_or_nothing
@@ -24,11 +27,71 @@ THEME_COLOURS = {
     "TA": "#ff9933",
 }
 
+GUIDE_URL_PROBLEM = "Not a Google Drive or Girlguiding PDF link"
+MAX_GUIDE_URL_LENGTH = 2048
+_DRIVE_FILE_PATH = re.compile(r"/file/d/([A-Za-z0-9_-]+)(?:/.*)?\Z")
+_DRIVE_FILE_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
+_GIRLGUIDING_PDF_HOSTS = {"www.girlguiding.org.uk", "assets.foleon.com"}
+
 
 @dataclass
 class CatalogueRow(Row):
     values: dict = field(default_factory=dict)
     is_theme: bool = False
+
+
+def normalize_guide_url(value):
+    """Validate a supported guide link and canonicalize Google Drive URLs."""
+    if not isinstance(value, str):
+        raise TypeError(GUIDE_URL_PROBLEM)
+    if any(unicodedata.category(character) == "Cc" for character in value):
+        raise ValueError(GUIDE_URL_PROBLEM)
+    value = value.strip()
+    if not value:
+        return ""
+    if len(value) > MAX_GUIDE_URL_LENGTH or any(
+        character.isspace() for character in value
+    ):
+        raise ValueError(GUIDE_URL_PROBLEM)
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(GUIDE_URL_PROBLEM) from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or parsed.username is not None
+        or parsed.password is not None
+        or port is not None
+    ):
+        raise ValueError(GUIDE_URL_PROBLEM)
+    if hostname == "drive.google.com":
+        query = parse_qs(parsed.query, keep_blank_values=True)
+        resource_keys = query.get("resourcekey", [])
+        if resource_keys and (
+            len(resource_keys) != 1 or not _DRIVE_FILE_ID.fullmatch(resource_keys[0])
+        ):
+            raise ValueError(GUIDE_URL_PROBLEM)
+        match = _DRIVE_FILE_PATH.fullmatch(parsed.path)
+        if match:
+            file_id = match.group(1)
+        elif parsed.path == "/open":
+            ids = query.get("id", [])
+            file_id = ids[0] if len(ids) == 1 else ""
+            if not _DRIVE_FILE_ID.fullmatch(file_id):
+                file_id = ""
+        else:
+            file_id = ""
+        if file_id:
+            canonical = f"https://drive.google.com/file/d/{file_id}/view"
+            if resource_keys:
+                canonical += f"?resourcekey={resource_keys[0]}"
+            if len(canonical) <= MAX_GUIDE_URL_LENGTH:
+                return canonical
+    elif hostname in _GIRLGUIDING_PDF_HOSTS and parsed.path.lower().endswith(".pdf"):
+        return value
+    raise ValueError(GUIDE_URL_PROBLEM)
 
 
 def _number(value, name, required=True):
@@ -96,6 +159,8 @@ def propose_catalogue_import(person, files, mode):
                     if kind not in kinds:
                         raise ValueError(f"Unknown kind {kind}")
                     values["kind_id"] = kind
+                    if kind in {"UMA", "SB", "IB"} and "guide_url" in row:
+                        values["guide_url"] = normalize_guide_url(row["guide_url"])
                     if kind in {"UMA", "SB", "IB"}:
                         theme_id = row["theme_id"].strip()
                         if theme_id not in themes:

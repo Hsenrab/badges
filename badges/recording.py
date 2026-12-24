@@ -49,7 +49,12 @@ def recording_page(
             label += f" — {theme_id}"
         if item.minutes is not None:
             label += f" — {item.minutes} minutes"
-        return {"value": item.pk, "label": label, "checked": item.pk in selected_ids}
+        return {
+            "value": item.pk,
+            "label": label,
+            "checked": item.pk in selected_ids,
+            "item": item,
+        }
 
     members = []
     if selected:

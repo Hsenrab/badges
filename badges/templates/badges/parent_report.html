@@ -5,7 +5,7 @@
   {% for report in reports %}
   <article class="parent-report">
   <h1 class="report-title">Programme Record {{ report.member.id }} {{ today|date:"M-y" }}</h1>
-  {% include "badges/report_grid.html" %}
+  {% include "badges/report_grid.html" with print_plain=True %}
   <div class="report-grid report-extra">
     <section class="report-theme report-extra-card">
       <header class="report-band report-extra-heading"><h2>Our programme</h2></header>
