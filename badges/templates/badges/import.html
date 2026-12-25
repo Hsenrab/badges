@@ -3,11 +3,12 @@
 {% block content %}
   <h1>Import members and completions</h1>
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-  <p>Add or Update only affects catalogue items. New members and completions are added either way.</p>
+  <p>Add or Update affects catalogue items. Update also saves an Interest Badge resources QR picture and address when supplied together. New members and completions are added either way.</p>
+  <p>For Interest Badge resources, choose <code>interest-badges-qr.png</code> or <code>interest-badges-qr.svg</code> and <code>interest-badges-url.txt</code> together.</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <label for="import-files">Catalogue, members and completions CSV files</label>
-    <input id="import-files" type="file" name="files" accept=".csv" multiple required>
+    <label for="import-files">Catalogue, members and completions CSV files, and optional Interest Badge resources files</label>
+    <input id="import-files" type="file" name="files" accept=".csv,.png,.svg,.txt" multiple required>
     <label for="import-mode">Import mode</label>
     <select id="import-mode" name="mode" required>
       <option value="add">Add</option>

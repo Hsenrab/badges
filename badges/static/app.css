@@ -294,6 +294,8 @@ main:has(.removed-page) {
 .report-qr-codes figure {
   margin: var(--space-2) 0 0;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .report-qr-codes img {
@@ -531,7 +533,7 @@ main:has(.removed-page) {
   }
 
   .report-qr-codes img {
-    width: 2.625rem;
+    width: 4rem;
   }
 
   .report-theme {
