@@ -65,7 +65,7 @@ def test_print_all_reports_in_id_order_and_omits_left_members(
 ):
     sign_in(client, "viewer")
 
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(8):
         response = client.get("/members/print/")
 
     assert response.status_code == 200
@@ -201,16 +201,18 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     assert content.index("<h2>Take Action</h2>") < content.index(
         "<h2>Our programme</h2>"
     )
-    for filename in ("programme.svg", "find-out-more-qr.svg", "interest-badges-qr.svg"):
+    for filename in ("programme.svg", "find-out-more-qr.svg"):
         assert f"/static/{filename}" in content
     for text in (
         "Find out more",
-        "Resources for Interest Badges",
+        "Ask your leader for the Interest Badge resources link",
         "What next?",
         "Awards",
     ):
         assert text in content
-    assert "Information about Interest Badges, Skills Builders and UMAs" in content
+    assert "Choose an Interest Badge" in content
+    assert "https://example.invalid" in content
+    assert "placeholder" not in content.lower()
     assert "What do I need to do to complete each theme?" not in content
 
 
@@ -218,9 +220,9 @@ def test_parent_report_fixed_query_count_and_inactive_access(
     client, samples, django_assert_num_queries
 ):
     sign_in(client, "viewer")
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(8):
         assert client.get("/members/AA_00000001/report/").status_code == 200
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(8):
         assert client.get("/members/GG_00000007/report/").status_code == 200
     Person.objects.filter(email="viewer@example.invalid").update(active=False)
     assert client.get("/members/GG_00000007/report/").status_code == 403

@@ -175,7 +175,7 @@ Owners can open a read-only list of withdrawn completions from Record. Each bloc
 
 ### HOW-23 Printing reports
 
-Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
+Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. The programme picture, both available QR codes and their addresses print with the report. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
 
 ### HOW-24 The parent report
 
@@ -191,7 +191,8 @@ A one-page report for parents, with:
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
-- The graphic, QR codes and "What next?" text are the **same on every report**. Placeholders are in `badges/static/programme.svg`, `badges/static/find-out-more-qr.svg`, `badges/static/interest-badges-qr.svg` and `badges/templates/badges/what_next.html`; replace those files with the real content when it is ready.
+- The content is the **same on every report**. The programme picture and Find out more QR picture live in `badges/static/programme.svg` and `badges/static/find-out-more-qr.svg`; the latter's address is in `badges/templates/badges/parent_report.html`. "What next?" is plain HTML in `badges/templates/badges/what_next.html`. These contain generic starter content.
+- The Interest Badge resources QR picture and its short HTTPS address live in the database, not the repository. An Owner uploads `interest-badges-qr.png` or `interest-badges-qr.svg` (up to 256 KB), together with `interest-badges-url.txt` containing its address, using **Update** and confirms the preview. Keep real files in `private/`. When none has been imported, the report asks parents to request the link from their leader.
 - Badges outside the programme (HOW-17, *next*) won't be on the parent report.
 
 ### HOW-15 Unit reports *(next)*
@@ -206,7 +207,7 @@ Unit-wide reports show theme completion, UMA, Skills Builder and Interest Badge 
 
 The catalogue and completions can be imported from a spreadsheet, as often as needed. The import shows a preview first (what's new, what's skipped as a duplicate, and any rows it can't use), then saves everything or nothing. In the MVP, catalogue items are added and changed only through the import. Members named in the completions that the app doesn't know yet are added.
 
-Owners open Import from the menu. They choose Add or Update, upload one or more catalogue, member or completion files and preview the changes before saving or cancelling. Add or Update only affects catalogue items; new members and completions are added either way. Files the app doesn't recognise are listed as not used.
+Owners open Import from the menu. They choose Add or Update, upload one or more catalogue, member or completion files and preview the changes before saving or cancelling. Update also imports the optional Interest Badge resources picture and address together (HOW-24); new members and completions are added either way. Files the app doesn't recognise are listed as not used.
 
 The preview title shows Add or Update, with separate sections for new catalogue items, members and completions. After saving, the message counts new and changed catalogue rows, members and completions separately. A new upload replaces the pending preview; an older preview cannot save or cancel the newer upload and returns to the upload page.
 

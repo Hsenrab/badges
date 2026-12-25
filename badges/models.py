@@ -7,6 +7,12 @@ from django.db import models, router
 from shared.records import Recorded
 
 
+class ReportContent(Recorded):
+    image = models.BinaryField()
+    image_type = models.CharField(max_length=20)
+    address = models.URLField(max_length=200)
+
+
 class Theme(Recorded):
     code = models.CharField(max_length=2, primary_key=True)
     name = models.CharField(max_length=100)

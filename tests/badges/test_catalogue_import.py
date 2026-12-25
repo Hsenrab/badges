@@ -662,4 +662,5 @@ def test_catalogue_menu_is_public_and_import_is_owner_only(
 def test_import_page_explains_add_and_update_scope(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     page = client.get("/import/")
-    assert b"Add or Update only affects catalogue items" in page.content
+    assert b"Add or Update affects catalogue items" in page.content
+    assert b"Update also saves an Interest Badge resources QR picture" in page.content

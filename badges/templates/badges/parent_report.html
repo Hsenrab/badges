@@ -10,15 +10,19 @@
     <section class="report-theme report-extra-card">
       <header class="report-band report-extra-heading"><h2>Our programme</h2></header>
       <div class="report-content">
-        <img class="report-programme-image" src="{% static 'programme.svg' %}" alt="Programme graphic placeholder">
+        <img class="report-programme-image" src="{% static 'programme.svg' %}" alt="Programme themes: Know Myself, Have Adventures, Be Well, Express Myself, Skills for My Future and Take Action">
         <div class="report-qr-codes">
           <figure>
-            <img src="{% static 'find-out-more-qr.svg' %}" alt="Find out more QR code placeholder">
-            <figcaption>Find out more</figcaption>
+            <img src="{% static 'find-out-more-qr.svg' %}" alt="QR code for more programme information">
+            <figcaption>Find out more<br>https://example.invalid</figcaption>
           </figure>
           <figure>
-            <img src="{% static 'interest-badges-qr.svg' %}" alt="Resources for Interest Badges QR code placeholder">
-            <figcaption>Resources for Interest Badges</figcaption>
+            {% if resources %}
+              <img src="{{ resources.image }}" alt="QR code for Interest Badge resources">
+              <figcaption>Resources for Interest Badges<br>{{ resources.address }}</figcaption>
+            {% else %}
+              <figcaption>Ask your leader for the Interest Badge resources link.</figcaption>
+            {% endif %}
           </figure>
         </div>
       </div>

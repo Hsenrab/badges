@@ -4,6 +4,12 @@ Catalogue files are the real programme catalogue from my spreadsheet. **Members 
 
 Keep real files, including catalogue guide links, in `private/` instead.
 
+For the example Interest Badge resources QR, sign in as an Owner, open Import,
+select **Update**, and upload `interest-badges-qr.svg` and
+`interest-badges-url.txt` together (with or without the CSV files). Preview and
+save. The example code points to `https://example.invalid`; it is not a real
+resources link. Keep the real QR picture and address files in `private/`.
+
 | Member | Case |
 |---|---|
 | `AA_00000001` | New member: nothing recorded (0 completions) |

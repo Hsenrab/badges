@@ -1,3 +1,4 @@
+import base64
 from uuid import uuid4
 
 from django import forms
@@ -30,6 +31,14 @@ from .models import Event, Item, Member
 from .outstanding import member_outstanding
 from .progress import member_progress
 from .recording import record_many, recording_page
+from .report_content import (
+    ADDRESS_NAME,
+    IMAGE_NAMES,
+    MAX_IMAGE_SIZE,
+    get_report_content,
+    propose_report_content,
+    save_report_content,
+)
 
 
 class RecordingForm(forms.Form):
@@ -277,7 +286,11 @@ def parent_report(request, member_id):
     return render(
         request,
         "badges/parent_report.html",
-        {"reports": results, "today": timezone.localdate()},
+        {
+            "reports": results,
+            "today": timezone.localdate(),
+            "resources": get_report_content(request.person),
+        },
     )
 
 
@@ -293,7 +306,11 @@ def parent_reports(request):
     return render(
         request,
         "badges/parent_report.html",
-        {"reports": results, "today": timezone.localdate()},
+        {
+            "reports": results,
+            "today": timezone.localdate(),
+            "resources": get_report_content(request.person),
+        },
     )
 
 
@@ -436,13 +453,30 @@ def import_catalogue(request):
                 status=400,
             )
         problems = []
-        files = read_csv_files(uploaded, problems)
+        resource_uploads = [
+            f for f in uploaded if f.name in {*IMAGE_NAMES, ADDRESS_NAME}
+        ]
+        files = read_csv_files(
+            [f for f in uploaded if f not in resource_uploads], problems
+        )
+        resources = {}
+        resource_error = ""
+        for item in resource_uploads:
+            if item.name in resources:
+                resource_error = f"Duplicate file: {item.name}"
+                resources = {}
+                break
+            resources[item.name] = base64.b64encode(
+                item.read(MAX_IMAGE_SIZE + 1)
+            ).decode("ascii")
         token = uuid4().hex
         request.session["badges_catalogue_import"] = {
             "token": token,
             "files": files,
             "problems": [row.label for row in problems],
             "mode": mode,
+            "resources": resources,
+            "resource_error": resource_error,
         }
         return redirect(f"{reverse('badges_import_confirm')}?token={token}")
     return render(request, "badges/import.html")
@@ -469,7 +503,30 @@ def confirm_catalogue_import(request):
             Row(name, reason="Not used (not a CSV file)")
             for name in import_inputs["problems"]
         ]
+        if import_inputs.get("resource_error"):
+            proposal.problems.append(
+                Row("Interest Badge resources", reason=import_inputs["resource_error"])
+            )
+        content, problem = propose_report_content(
+            person, import_inputs.get("resources", {}), import_inputs["mode"]
+        )
+        if problem:
+            proposal.problems.append(problem)
+        elif content:
+            proposal.changed.append(
+                Row("Interest Badge resources", detail=content["address"])
+            )
         return proposal
+
+    def apply(proposal):
+        saved = apply_members_import(person, inputs["files"], inputs["mode"])
+        content, _ = propose_report_content(
+            person, inputs.get("resources", {}), inputs["mode"]
+        )
+        if content:
+            save_report_content(person, inputs["resources"], inputs["mode"])
+            saved["report content"] = 1
+        return saved
 
     try:
         if request.method == "GET":
@@ -505,9 +562,7 @@ def confirm_catalogue_import(request):
         return confirm_flow(
             request,
             propose,
-            lambda proposal: apply_members_import(
-                person, inputs["files"], inputs["mode"]
-            ),
+            apply,
             "badges_catalogue_import",
             back=reverse("badges_import"),
         )
