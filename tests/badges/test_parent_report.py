@@ -211,6 +211,9 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     ):
         assert text in content
     assert "Choose an Interest Badge" in content
+    assert "three challenges" in content
+    assert "through the stages" in content
+    assert "ready-to-go activities" in content
     assert "https://example.invalid" in content
     assert "placeholder" not in content.lower()
     assert "What do I need to do to complete each theme?" not in content
