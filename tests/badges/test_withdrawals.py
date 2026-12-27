@@ -69,6 +69,21 @@ def test_withdrawals_show_member_part_dates_and_actor_newest_first(client):
     )
 
 
+def test_withdrawal_and_completion_dates_use_shared_format(client):
+    sign_in(client, "owner")
+    owner = Person.objects.get(email="owner@example.invalid")
+    member = Member.objects.create(id="AV_00000001")
+    item = Item.objects.create(id="UMA_TEST", name="Activity", kind_id="UMA")
+    add_withdrawal(owner, member, item, "2026-12-08", "2026-12-08")
+
+    content = client.get("/withdrawals/").content.decode()
+    assert (
+        '<time datetime="2026-12-08"><span class="visually-hidden">'
+        "Withdrawn </span>08 Dec 26</time>" in content
+    )
+    assert 'Completed <time datetime="2026-12-08">08 Dec 26</time>' in content
+
+
 def test_withdrawals_of_recorded_and_imported_completions(client, monkeypatch):
     sign_in(client, "owner")
     owner = Person.objects.get(email="owner@example.invalid")
