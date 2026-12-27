@@ -5,9 +5,27 @@ from django.db.models import Count, F, Max
 from django.utils import timezone
 
 from shared.actions import action
+from shared.import_export import Proposal
 from shared.records import stamp
 
 from .models import Event, Member
+
+
+class StaleConfirmation(Exception):
+    pass
+
+
+@action(kind="propose", level="owner")
+def propose_member_left(person, inputs):
+    member = Member.objects.filter(pk=inputs["member"]).first()
+    if (
+        member is None
+        or member.left
+        or member.changed_at is None
+        or member.changed_at.isoformat() != inputs["version"]
+    ):
+        raise StaleConfirmation
+    return Proposal(title=f"Remove {member.pk}?")
 
 
 @action(kind="change", level="owner")
@@ -40,13 +58,16 @@ def add_member(person, initials):
 def mark_member_left(person, member_id, expected_changed_at=None):
     """Mark a member as left without changing their events."""
     with transaction.atomic():
-        member = Member.objects.select_for_update().get(pk=member_id)
-        if (
-            expected_changed_at is not None
-            and (member.changed_at.isoformat() if member.changed_at else "")
-            != expected_changed_at
+        member = Member.objects.select_for_update().filter(pk=member_id).first()
+        if expected_changed_at is not None and (
+            member is None
+            or member.left
+            or member.changed_at is None
+            or member.changed_at.isoformat() != expected_changed_at
         ):
-            raise ValueError("Member changed since confirmation.")
+            raise StaleConfirmation
+        if member is None:
+            raise Member.DoesNotExist
         if not member.left:
             member.left = True
             stamp(member, person)
