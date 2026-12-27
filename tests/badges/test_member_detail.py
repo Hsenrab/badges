@@ -1,11 +1,12 @@
 from html import escape
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 
 from badges.members import mark_member_left, withdraw_completions
@@ -316,9 +317,9 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
     active_page = client.get(page).content.decode()
     assert "removed-page" not in active_page
     assert active_page.rindex("</section>") < active_page.index("Remove member…")
-    assert client.post(url, {"save": "1"}).url == page
-    response = client.get(url)
-    assert "badges/remove_member_confirm.html" in [
+    confirmation = client.get(url).url
+    response = client.get(confirmation)
+    assert "shared/confirm_simple.html" in [
         template.name for template in response.templates
     ]
     html = response.content.decode()
@@ -330,21 +331,22 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
     assert "Her badges and records are kept, and this page still opens." in html
     assert ">Remove member</button>" in html
     assert ">Cancel</button>" in html
+    assert 'class="button--primary button--danger"' in html
     main = html.split("<main>")[1].split("</main>")[0]
     assert all(text not in main for text in ("new", "changed", "skipped", ">Save<"))
     member.refresh_from_db()
     assert not member.left
-    assert client.post(url, {"cancel": "1"}).url == page
+    assert client.post(confirmation, {"cancel": "1"}).url == page
     member.refresh_from_db()
     assert not member.left
-    assert client.post(url, {"save": "1"}).url == page
+    assert client.post(confirmation, {"save": "1"}).url == page
     member.refresh_from_db()
     assert not member.left
-    client.get(url)
+    confirmation = client.get(url).url
     other_url = reverse("badges_member_left", args=["DD_00000004"])
-    assert client.post(other_url, {"save": "1"}).status_code == 302
+    other_confirmation = client.get(other_url).url
     assert not Member.objects.get(pk="DD_00000004").left
-    assert client.post(url, {"save": "1"}).url == page
+    assert client.post(confirmation, {"save": "1"}).url == page
     member.refresh_from_db()
     assert member.left
     assert member.changed_by.email == "owner@example.invalid"
@@ -352,6 +354,7 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
         list(Event.objects.filter(member=member).values_list("pk", flat=True)) == events
     )
     response = client.get(page)
+    assert b"Saved: 1 members" in response.content
     assert b'class="removed-page"' in response.content
     assert b'class="removed-banner">Removed</p>' in response.content
     assert "Remove member…" not in response.content.decode()
@@ -360,6 +363,8 @@ def test_owner_confirms_member_has_left_and_keeps_history(client, samples):
     response = client.get(reverse("badges_record"), {"item": "UMA_HA_ANIMAL_ATHLETES"})
     assert b"CC_00000003" not in response.content
     assert b"DD_00000004" in response.content
+    assert b"CC_00000003" not in client.get(reverse("badges_parent_reports")).content
+    assert client.post(other_confirmation, {"cancel": "1"}).status_code == 302
     assert client.get(url).url == page
 
 
@@ -377,18 +382,70 @@ def test_mark_left_requires_active_owner(client, samples):
     url = reverse("badges_member_left", args=[member.pk])
     assert "Remove member…" not in client.get(page).content.decode()
     assert client.get(url).status_code == 403
-    assert client.post(url, {"save": "1"}).status_code == 403
+    sign_in(client, "owner@example.invalid")
+    owner.active = True
+    owner.save()
+    confirmation = client.get(url).url
+    sign_in(client, viewer.email)
+    assert client.get(confirmation).status_code == 403
+    assert client.post(confirmation, {"save": "1"}).status_code == 403
     member.refresh_from_db()
     assert not member.left
 
 
-def test_removal_rejects_member_changed_after_confirmation(client, samples):
+@pytest.mark.parametrize("method", ["get", "post", "apply"])
+def test_removal_rejects_member_changed_after_confirmation(client, samples, method):
     member = Member.objects.get(pk="CC_00000003")
     sign_in(client, "owner@example.invalid")
     url = reverse("badges_member_left", args=[member.pk])
-    client.get(url)
-    Member.objects.filter(pk=member.pk).update(changed_at=timezone.now())
-    assert client.post(url, {"save": "1"}).status_code == 302
+    confirmation = client.get(url).url
+    assert client.get(confirmation).status_code == 200
+    if method == "apply":
+
+        def changed_before_apply(*args):
+            Member.objects.filter(pk=member.pk).update(changed_at=timezone.now())
+            return mark_member_left(*args)
+
+        with patch("badges.views.mark_member_left", side_effect=changed_before_apply):
+            response = client.post(confirmation, {"save": "1"})
+    else:
+        Member.objects.filter(pk=member.pk).update(changed_at=timezone.now())
+        response = (
+            client.get(confirmation)
+            if method == "get"
+            else client.post(confirmation, {"save": "1"})
+        )
+    assert response.url == reverse("badges_member_detail", args=[member.pk])
+    member.refresh_from_db()
+    assert not member.left
+    assert b"Member changed since confirmation" in client.get(response.url).content
+    assert client.post(confirmation, {"save": "1"}).url == response.url
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_removal_rejects_member_without_recorded_version(client, samples, method):
+    member = Member.objects.get(pk="CC_00000003")
+    Member.objects.filter(pk=member.pk).update(changed_at=None)
+    sign_in(client, "owner@example.invalid")
+    confirmation = client.get(reverse("badges_member_left", args=[member.pk])).url
+    key = f"badges_member_left_{resolve(confirmation).kwargs['token']}"
+    assert client.session[key]["version"] is None
+
+    response = (
+        client.get(confirmation, follow=True)
+        if method == "get"
+        else client.post(confirmation, {"save": "1"}, follow=True)
+    )
+    assert response.redirect_chain[-1][0] == reverse(
+        "badges_member_detail", args=[member.pk]
+    )
+    messages = list(response.context["messages"])
+    assert len(messages) == 1
+    assert messages[0].tags == "warning"
+    assert str(messages[0]) == (
+        "Removal cannot be confirmed because this member has no recorded version."
+    )
+    assert key not in client.session
     member.refresh_from_db()
     assert not member.left
 

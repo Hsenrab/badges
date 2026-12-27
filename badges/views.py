@@ -19,11 +19,13 @@ from .catalogue import list_catalogue
 from .catalogue_import import CatalogueRow
 from .guides import get_guide
 from .members import (
+    StaleConfirmation,
     add_member,
     counting_completions,
     list_members,
     list_withdrawals,
     mark_member_left,
+    propose_member_left,
     withdraw_completions,
 )
 from .members_import import ImportRow, apply_members_import, propose_members_import
@@ -140,49 +142,70 @@ def member_detail(request, member_id):
 
 
 @require_person
-@require_http_methods(["GET", "POST"])
+@require_GET
 def member_left(request, member_id):
     if request.person.level != Person.Level.OWNER:
         return no_access(request)
     member = get_object_or_404(Member, pk=member_id)
     back = reverse("badges_member_detail", args=[member_id])
-    key = "badges_member_left"
     if member.left:
         return redirect(back)
-    if request.method == "GET":
-        request.session[key] = {
-            "member": member_id,
-            "changed_at": member.changed_at.isoformat() if member.changed_at else "",
-        }
+    token = uuid4()
+    key = f"badges_member_left_{token}"
+    request.session[key] = {
+        "member": member_id,
+        "version": member.changed_at.isoformat() if member.changed_at else None,
+    }
+    return redirect("badges_member_left_confirm", member_id=member_id, token=token)
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def member_left_confirm(request, member_id, token):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    back = reverse("badges_member_detail", args=[member_id])
+    key = f"badges_member_left_{token}"
     inputs = request.session.get(key)
     if not isinstance(inputs, dict) or inputs.get("member") != member_id:
         return redirect(back)
 
-    proposal = None
-
     def propose(inputs):
-        nonlocal proposal
-        proposal = Proposal(title=f"Remove {inputs['member']}?")
-        return proposal
+        return propose_member_left(request.person, inputs)
 
     def apply(proposal):
-        mark_member_left(request.person, member_id, inputs["changed_at"])
+        mark_member_left(request.person, inputs["member"], inputs["version"])
         return {"members": 1}
 
     try:
-        response = confirm_flow(request, propose, apply, key, back=back)
+        return confirm_flow(
+            request,
+            propose,
+            apply,
+            key,
+            back=back,
+            simple={
+                "button_text": "Remove member",
+                "lines": [
+                    "She'll be hidden from the members list, Record and Print all.",
+                    "Her badges and records are kept, and this page still opens.",
+                ],
+                "danger": True,
+            },
+        )
     except NotAllowed:
         return no_access(request)
-    except ValueError:
+    except StaleConfirmation:
         request.session.pop(key, None)
-        return redirect(back)
-    if request.method == "GET":
-        return render(
-            request, "badges/remove_member_confirm.html", {"proposal": proposal}
+        messages.warning(
+            request,
+            (
+                "Removal cannot be confirmed because this member has no recorded version."
+                if inputs["version"] is None
+                else "Member changed since confirmation. Please try again."
+            ),
         )
-    if request.method == "POST" and "save" in request.POST:
         return redirect(back)
-    return response
 
 
 @require_person

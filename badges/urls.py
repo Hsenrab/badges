@@ -15,6 +15,11 @@ urlpatterns = [
     path("members/<str:member_id>/", views.member_detail, name="badges_member_detail"),
     path("members/<str:member_id>/left/", views.member_left, name="badges_member_left"),
     path(
+        "members/<str:member_id>/left/<uuid:token>/",
+        views.member_left_confirm,
+        name="badges_member_left_confirm",
+    ),
+    path(
         "members/<str:member_id>/withdraw/",
         views.withdraw,
         name="badges_withdraw",

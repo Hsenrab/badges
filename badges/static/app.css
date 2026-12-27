@@ -9,17 +9,6 @@
   text-decoration: none;
 }
 
-.remove-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.remove-confirm-primary {
-  color: var(--surface);
-  background: var(--accent);
-}
-
 body:has(.removed-page) {
   background: #edeae4;
 }
