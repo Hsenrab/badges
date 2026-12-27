@@ -6,6 +6,12 @@ Describes what the app does. Each entry has an ID and title; numbers are never r
 
 ---
 
+### HOW-30 Heading font
+
+Headings use locally hosted Poppins, including on printed reports. Body text and characters outside the font's Latin subset use the device font.
+
+---
+
 ## Words used
 
 | Word | Means |
