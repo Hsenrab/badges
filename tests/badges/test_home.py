@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from django.contrib.staticfiles import finders
@@ -47,3 +48,16 @@ def test_stylesheets_are_discoverable():
         "app.css",
     ):
         assert finders.find(path)
+
+
+def test_heading_font_is_local():
+    css = Path(finders.find("app.css")).read_text(encoding="utf-8")
+    font = finders.find("fonts/poppins-latin-600.woff2")
+
+    assert '--font-heading: "Poppins", var(--font);' in css
+    assert 'src: url("fonts/poppins-latin-600.woff2") format("woff2");' in css
+    assert "font-weight: 600;" in css
+    assert "font-display: swap;" in css
+    assert font
+    with open(font, "rb") as font_file:
+        assert font_file.read(4) == b"wOF2"

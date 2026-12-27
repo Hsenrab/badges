@@ -1,5 +1,13 @@
+@font-face {
+  font-family: "Poppins";
+  src: url("fonts/poppins-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
 :root {
   --accent: #1f3c74;
+  --font-heading: "Poppins", var(--font);
 }
 
 .remove-member {
