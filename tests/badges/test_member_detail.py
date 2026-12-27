@@ -6,7 +6,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 
 from badges.members import mark_member_left, withdraw_completions
@@ -420,6 +420,34 @@ def test_removal_rejects_member_changed_after_confirmation(client, samples, meth
     assert not member.left
     assert b"Member changed since confirmation" in client.get(response.url).content
     assert client.post(confirmation, {"save": "1"}).url == response.url
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_removal_rejects_member_without_recorded_version(client, samples, method):
+    member = Member.objects.get(pk="CC_00000003")
+    Member.objects.filter(pk=member.pk).update(changed_at=None)
+    sign_in(client, "owner@example.invalid")
+    confirmation = client.get(reverse("badges_member_left", args=[member.pk])).url
+    key = f"badges_member_left_{resolve(confirmation).kwargs['token']}"
+    assert client.session[key]["version"] is None
+
+    response = (
+        client.get(confirmation, follow=True)
+        if method == "get"
+        else client.post(confirmation, {"save": "1"}, follow=True)
+    )
+    assert response.redirect_chain[-1][0] == reverse(
+        "badges_member_detail", args=[member.pk]
+    )
+    messages = list(response.context["messages"])
+    assert len(messages) == 1
+    assert messages[0].tags == "warning"
+    assert str(messages[0]) == (
+        "Removal cannot be confirmed because this member has no recorded version."
+    )
+    assert key not in client.session
+    member.refresh_from_db()
+    assert not member.left
 
 
 def test_gold_award_challenge_and_fixed_query_count(

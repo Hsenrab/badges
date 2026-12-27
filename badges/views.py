@@ -198,7 +198,12 @@ def member_left_confirm(request, member_id, token):
     except StaleConfirmation:
         request.session.pop(key, None)
         messages.warning(
-            request, "Member changed since confirmation. Please try again."
+            request,
+            (
+                "Removal cannot be confirmed because this member has no recorded version."
+                if inputs["version"] is None
+                else "Member changed since confirmation. Please try again."
+            ),
         )
         return redirect(back)
 
