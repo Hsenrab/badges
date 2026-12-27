@@ -1,5 +1,5 @@
 {% extends "shared/base.html" %}
-{% load badge_guides %}
+{% load badge_guides shared_ui %}
 {% block title %}{{ report.member.id }} progress{% endblock %}
 {% block content %}
   <div class="{% if report.member.left %}removed-page{% endif %}">
@@ -44,14 +44,14 @@
         <li>
           {% if person.level == "owner" and withdraw_mode %}
             <label>
-              <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|date:'j M Y' }}">
-              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|display_date }}">
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|display_date }}</time>
               <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
             </label>
             {% guide_name completion.item separate=True %}
           {% else %}
             <div class="completion-row">
-              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|date:"j M Y" }}</time>
+              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|display_date }}</time>
               <span>{% if completion.item.parent %}{% guide_name completion.item.parent %}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{% guide_name completion.item %}</span>
             </div>
           {% endif %}

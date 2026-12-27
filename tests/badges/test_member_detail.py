@@ -484,6 +484,22 @@ def test_unknown_member_and_inactive_person(client, samples):
     assert client.get("/members/ZZ_00000000/").status_code == 403
 
 
+def test_completion_date_matches_withdraw_checkbox_label(client, samples):
+    Event.objects.create(
+        member_id="GG_00000007",
+        item_id="GAC",
+        type_id="COMPLETED",
+        date="2026-12-08",
+    )
+    sign_in(client, "owner@example.invalid")
+    page = "/members/GG_00000007/"
+    for query in ("", "?withdraw=1"):
+        content = client.get(page + query).content.decode()
+        assert '<time datetime="2026-12-08">08 Dec 26</time>' in content
+        if query:
+            assert 'aria-label="Gold Award Challenge, 08 Dec 26"' in content
+
+
 def test_completions_list_and_confirmed_withdrawal(client, samples):
     member = Member.objects.get(pk="DD_00000004")
     completion = member.counting_completions().get(item_id="UMA_HA_ANIMAL_ATHLETES")
@@ -503,7 +519,7 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert 'href="?all=1">Show all (11)</a>' in content
     assert "Black hole breakout" not in content
     assert content.count('datetime="2026-09-08"') == 2
-    assert ">8 Sep 2026</time>" in content
+    assert ">08 Sep 26</time>" in content
     assert '<h3 class="completion-date">' not in content
     assert "Camp — Stage 3: All Pitch In" in content
     assert ">Done</a>" not in content
