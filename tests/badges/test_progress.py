@@ -327,6 +327,32 @@ def test_duplicate_and_withdrawn_events_match_counting_completions(samples):
     assert themes_for(progress, "CC_00000003")["KM"].skills_builders[0].done == 2
 
 
+def test_achieved_dates_use_earliest_counting_parts_and_required_threshold(samples):
+    member = Member.objects.get(pk="AA_00000001")
+    interest_parts = Item.objects.filter(parent_id="IB_EM_ARTIST").order_by("id")
+    skills_parts = Item.objects.filter(parent_id="SB_KM_NETWORK_3").order_by("id")
+    for parts in (interest_parts, skills_parts):
+        for day, part in enumerate(parts, start=1):
+            Event.objects.create(
+                member=member, item=part, type_id="COMPLETED", date=date(2026, 10, day)
+            )
+    first = Event.objects.get(member=member, item=interest_parts[0])
+    Event.objects.create(
+        member=member, item=first.item, type_id="COMPLETED", date=date(2026, 10, 4)
+    )
+    Event.objects.create(
+        member=member,
+        item=first.item,
+        type_id="WITHDRAWN",
+        date=date(2026, 10, 5),
+        withdraws=first,
+    )
+
+    progress = themes_for(calculate_progress(samples), member.pk)
+    assert progress["EM"].interest_badges[0].achieved_date == date(2026, 10, 4)
+    assert progress["KM"].skills_builders[0].achieved_date == date(2026, 10, 4)
+
+
 def test_invalid_withdrawals_do_not_hide_completions(samples):
     original = Event.objects.get(
         member_id="DD_00000004", item_id="UMA_HA_BLACK_HOLE_BREAKOUT"

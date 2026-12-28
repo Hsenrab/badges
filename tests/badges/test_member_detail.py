@@ -144,6 +144,36 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "Bronze ✓ · Next: Silver · 2 more themes" in content
 
 
+@pytest.mark.parametrize("role", ["owner", "viewer"])
+def test_progress_page_shows_achieved_and_counting_presentation(client, samples, role):
+    member = Member.objects.get(pk="CC_00000003")
+    badge = Item.objects.get(pk="IB_KM_ASPIRATIONS")
+    presentation = Event.objects.create(
+        member=member, item=badge, type_id="PRESENTED", date="2026-12-08"
+    )
+    sign_in(client, f"{role}@example.invalid")
+    content = client.get(f"/members/{member.pk}/").content.decode()
+    assert 'Presented <time datetime="2026-12-08">08 Dec 26</time>' in content
+    assert 'Achieved <time datetime="2026-03-10">10 Mar 26</time>' in content
+    assert (
+        "Achieved <time datetime="
+        not in client.get(f"/members/{member.pk}/report/").content.decode()
+    )
+
+    Event.objects.create(
+        member=member,
+        item=badge,
+        type_id="WITHDRAWN",
+        date="2026-12-09",
+        withdraws=presentation,
+    )
+    content = client.get(f"/members/{member.pk}/").content.decode()
+    assert " · Owed" in content
+    assert 'Presented <time datetime="2026-12-08">' not in content
+    if role == "viewer":
+        assert client.get(reverse("badges_owed")).status_code == 403
+
+
 def test_interest_badge_segment_labels_use_counting_completions(
     client, samples, django_assert_num_queries
 ):
@@ -518,13 +548,13 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert 'href="?withdraw=1">Withdraw…</a>' in content
     assert 'href="?all=1">Show all (11)</a>' in content
     assert "Black hole breakout" not in content
-    assert content.count('datetime="2026-09-08"') == 2
     assert ">08 Sep 26</time>" in content
     assert '<h3 class="completion-date">' not in content
     assert "Camp — Stage 3: All Pitch In" in content
     assert ">Done</a>" not in content
     assert 'name="completion"' not in content
     rows = content.split('<ul class="completions">')[1].split("</ul>")[0]
+    assert rows.count('datetime="2026-09-08"') == 2
     rows = [row.split("</li>")[0] for row in rows.split("<li>")[1:]]
     assert len(rows) == len(completions)
     for row, event in zip(rows, completions, strict=True):
