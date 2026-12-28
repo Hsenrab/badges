@@ -2,5 +2,6 @@
 <a href="{% url 'badges_catalogue' %}">Catalogue</a>
 {% if person.level == "owner" %}
   <a href="{% url 'badges_record' %}">Record</a>
+  <a href="{% url 'badges_owed' %}"{% if request.resolver_match.url_name == "badges_owed" or request.resolver_match.url_name == "badges_presented_confirm" %} aria-current="page"{% endif %}>Badges owed</a>
   <a href="{% url 'badges_import' %}">Import</a>
 {% endif %}

@@ -100,7 +100,7 @@ An event says that something happened between a member and a catalogue item on a
 | Date | 2026-04-10 |
 | Withdraws | Only on a withdrawn event: the event it cancels, e.g. `REC_000001` |
 
-Today the event types are **completed** and **withdrawn**. The list of event types is data, so new ones (e.g. "given out") are added without changing the database design. Events are the only source of truth; nothing about a member's progress is stored.
+Today the event types are **completed**, **withdrawn** and **presented**. The list of event types is data, so new ones are added without changing the database design. Events are the only source of truth; nothing about a member's progress is stored.
 
 ### HOW-08 Events never change
 
@@ -114,9 +114,11 @@ Activities done by several members at once are recorded in one go: choose the it
 
 Owners open **Record** from the menu, filter UMAs and parts by theme, type, maximum time and name, and update their chosen activities before saving. **Apply filters** shows the matching count, total and active filters; **Clear** resets the filters without removing chosen activities. Types can be combined; choosing none shows all types. A time limit shows only activities with a time, including parts where a time is recorded. Chosen activities remain selected when the filter changes and can be removed; **Change** opens the picker with its filters intact. The date starts at today; current members are listed by ID, with the chosen activities they have already completed. After saving the ticked members, a message above the title shows the number recorded and any earlier completion dates, ready for another meeting.
 
-### HOW-18 Badges given out *(next)*
+### HOW-18 Badges presented
 
-When a badge is handed to a member, a **given out** event is recorded. The app can then show badges earned but not yet given out.
+A Skills Builder stage or Interest Badge is **achieved** when enough of its parts are completed (HOW-10). It is **presented** when a leader hands it to the member; an achieved badge without a counting Presented event is **owed**.
+
+Owners can open **Badges owed** from the menu to see owed badges for current members, grouped by badge in catalogue order with the number owed and member IDs. They can select individual member and badge pairs or select all, choose a date (today by default), and confirm **Mark as presented**. The app checks that the selection is still current and saves one Presented event per pair, all together or not at all. A message shows how many were marked presented. View-only users cannot open the page.
 
 ---
 

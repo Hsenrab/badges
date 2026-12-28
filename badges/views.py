@@ -1,4 +1,6 @@
 import base64
+import json
+from datetime import date
 from uuid import uuid4
 
 from django import forms
@@ -7,7 +9,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import dateformat, timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from shared.access.models import Person
@@ -31,6 +33,7 @@ from .members import (
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
 from .outstanding import member_outstanding
+from .presented import mark_presented, owed_badges, propose_presented
 from .progress import member_progress
 from .recording import record_many, recording_page
 from .report_content import (
@@ -107,6 +110,111 @@ def withdrawals(request):
     except NotAllowed:
         return no_access(request)
     return render(request, "badges/withdrawals.html", {"withdrawals": contents})
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def badges_owed(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    if request.method == "POST":
+        try:
+            pairs = [json.loads(value) for value in request.POST.getlist("pair")]
+            if any(
+                not isinstance(pair, dict)
+                or set(pair) != {"badge", "member", "snapshot"}
+                or any(not isinstance(value, str) for value in pair.values())
+                for pair in pairs
+            ):
+                raise ValueError
+            inputs = {"pairs": pairs, "date": request.POST.get("date", "")}
+            propose_presented(request.person, inputs)
+        except NotAllowed:
+            return no_access(request)
+        except StaleConfirmation:
+            messages.warning(request, "The selection has changed. Please try again.")
+            return redirect("badges_owed")
+        except (ValueError, TypeError):
+            messages.warning(
+                request, "Choose at least one owed badge and a valid date."
+            )
+            return redirect("badges_owed")
+        token = uuid4()
+        request.session[f"badges_presented_{token}"] = inputs
+        return redirect("badges_presented_confirm", token=token)
+
+    try:
+        groups = owed_badges(request.person)
+    except NotAllowed:
+        return no_access(request)
+    groups = [
+        {
+            "badge": group.badge,
+            "choices": [
+                {
+                    "member": member,
+                    "value": json.dumps(
+                        {
+                            "badge": group.badge.pk,
+                            "member": member.pk,
+                            "snapshot": member.presentation_snapshot,
+                        }
+                    ),
+                }
+                for member in group.members
+            ],
+        }
+        for group in groups
+    ]
+    return render(
+        request,
+        "badges/owed.html",
+        {"groups": groups, "today": timezone.localdate()},
+    )
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def presented_confirm(request, token):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    back = reverse("badges_owed")
+    key = f"badges_presented_{token}"
+    inputs = request.session.get(key)
+    if inputs is None:
+        return redirect(back)
+
+    def propose(inputs):
+        return propose_presented(request.person, inputs)
+
+    def apply(proposal):
+        saved = mark_presented(request.person, inputs)
+        return {"badges marked presented": len(saved)}
+
+    try:
+        count = len(inputs["pairs"])
+        presented_on = dateformat.format(
+            date.fromisoformat(inputs["date"]), settings.DATE_FORMAT
+        )
+        return confirm_flow(
+            request,
+            propose,
+            apply,
+            key,
+            back=back,
+            simple={
+                "button_text": "Mark as presented",
+                "lines": [
+                    f"{count} {'badge' if count == 1 else 'badges'} on {presented_on}.",
+                ],
+            },
+        )
+    except NotAllowed:
+        return no_access(request)
+    except (StaleConfirmation, ValueError):
+        request.session.pop(key, None)
+        messages.warning(request, "The selection has changed. Please try again.")
+        return redirect(back)
 
 
 @require_person

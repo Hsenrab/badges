@@ -90,6 +90,7 @@ def test_add_member_rejects_view_only_and_inactive_people():
 def test_event_references_and_append_only():
     assert set(EventType.objects.values_list("code", flat=True)) == {
         "COMPLETED",
+        "PRESENTED",
         "WITHDRAWN",
     }
     member = Member.objects.create(id="AV_21EE83B6")
