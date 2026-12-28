@@ -1,0 +1,28 @@
+{% extends "shared/base.html" %}
+{% load static %}
+{% block title %}Badges owed{% endblock %}
+{% block content %}
+  <h1>Badges owed</h1>
+  {% if groups %}
+    <form method="post" action="{% url 'badges_owed' %}" id="owed-form">
+      {% csrf_token %}
+      <label id="select-all-label" hidden><input type="checkbox" id="select-all"> Select all</label>
+      {% for group in groups %}
+        <fieldset class="choice-group">
+          <legend>{{ group.badge }}{% if group.badge.stage %} — Stage {{ group.badge.stage }}{% endif %} ({{ group.choices|length }} owed)</legend>
+          <div class="choice-options choice-options--list">
+            {% for choice in group.choices %}
+              <label><input type="checkbox" name="pair" value="{{ choice.value }}"> {{ choice.member.id }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+      <label for="presented-date">Date presented</label>
+      <input type="date" name="date" id="presented-date" value="{{ today|date:'Y-m-d' }}" required>
+      <button type="submit" class="button--primary">Mark as presented</button>
+    </form>
+    <script src="{% static 'owed.js' %}" defer></script>
+  {% else %}
+    {% include "shared/patterns/empty.html" with text="No badges owed." only %}
+  {% endif %}
+{% endblock %}

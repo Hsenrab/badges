@@ -111,6 +111,7 @@ class EventQuerySet(models.QuerySet):
         objs = list(objs)
         self._for_write = True
         self.model.validate_withdrawals(objs, self.db)
+        self.model.validate_presentations(objs, self.db)
         return super().bulk_create(
             objs,
             batch_size=batch_size,
@@ -169,29 +170,46 @@ class Event(Recorded):
             target = targets.get(event.withdraws_id)
             if (
                 target is None
-                or target.type_id != "COMPLETED"
+                or target.type_id not in {"COMPLETED", "PRESENTED"}
                 or target.member_id != event.member_id
                 or target.item_id != event.item_id
             ):
                 raise ValidationError(
                     {
-                        "withdraws": "Must reference a completion for the same member and item."
+                        "withdraws": "Must reference a completion or presentation for the same member and item."
+                    }
+                )
+
+    @classmethod
+    def validate_presentations(cls, events, using):
+        presentations = [event for event in events if event.type_id == "PRESENTED"]
+        if not presentations:
+            return
+        kinds = dict(
+            Item.objects.using(using)
+            .filter(pk__in={event.item_id for event in presentations})
+            .values_list("pk", "kind_id")
+        )
+        for event in presentations:
+            if kinds.get(event.item_id) not in {"IB", "SB"}:
+                raise ValidationError(
+                    {
+                        "item": "A presentation must target an Interest Badge or Skills Builder."
                     }
                 )
 
     def clean(self):
         super().clean()
-        self.validate_withdrawals(
-            [self], self._state.db or router.db_for_write(type(self), instance=self)
-        )
+        using = self._state.db or router.db_for_write(type(self), instance=self)
+        self.validate_withdrawals([self], using)
+        self.validate_presentations([self], using)
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValueError("Events cannot be edited")
-        self.validate_withdrawals(
-            [self],
-            kwargs.get("using") or router.db_for_write(type(self), instance=self),
-        )
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        self.validate_withdrawals([self], using)
+        self.validate_presentations([self], using)
         kwargs["force_insert"] = True
         return super().save(*args, **kwargs)
 

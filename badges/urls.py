@@ -6,6 +6,12 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("members/", views.members, name="badges_members"),
     path("withdrawals/", views.withdrawals, name="badges_withdrawals"),
+    path("owed/", views.badges_owed, name="badges_owed"),
+    path(
+        "owed/confirm/<uuid:token>/",
+        views.presented_confirm,
+        name="badges_presented_confirm",
+    ),
     path("members/print/", views.parent_reports, name="badges_parent_reports"),
     path(
         "members/<str:member_id>/report/",
