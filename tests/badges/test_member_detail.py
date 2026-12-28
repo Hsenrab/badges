@@ -153,8 +153,20 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
     )
     sign_in(client, f"{role}@example.invalid")
     content = client.get(f"/members/{member.pk}/").content.decode()
-    assert 'Presented <time datetime="2026-12-08">08 Dec 26</time>' in content
-    assert 'Achieved <time datetime="2026-03-10">10 Mar 26</time>' in content
+    popovers = [
+        popover.split("</div>")[0]
+        for popover in content.split('<div class="bar__label-pop"')[1:]
+    ]
+    status = (
+        'Achieved <time datetime="2026-03-10">10 Mar 26</time> · '
+        'Presented <time datetime="2026-12-08">08 Dec 26</time>'
+    )
+    aspirations = [pop for pop in popovers if status in pop]
+    assert len(aspirations) == 3
+    assert all("<strong>Part " in pop and "<span>Done " in pop for pop in aspirations)
+    assert content.count(status) == len(aspirations)
+    network = next(pop for pop in popovers if "Picture Partners" in pop)
+    assert "Achieved " not in network
     assert (
         "Achieved <time datetime="
         not in client.get(f"/members/{member.pk}/report/").content.decode()
@@ -168,8 +180,31 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         withdraws=presentation,
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    assert " · Owed" in content
+    owed = 'Achieved <time datetime="2026-03-10">10 Mar 26</time> · Owed'
+    popovers = [
+        popover.split("</div>")[0]
+        for popover in content.split('<div class="bar__label-pop"')[1:]
+    ]
+    assert sum(owed in pop for pop in popovers) == 3
+    assert content.count(owed) == 3
     assert 'Presented <time datetime="2026-12-08">' not in content
+
+    Event.objects.create(
+        member=member,
+        item_id="SBP_KM_NETWORK_3_04",
+        type_id="COMPLETED",
+        date="2026-12-10",
+    )
+    content = client.get(f"/members/{member.pk}/").content.decode()
+    popovers = [
+        popover.split("</div>")[0]
+        for popover in content.split('<div class="bar__label-pop"')[1:]
+    ]
+    network_status = 'Achieved <time datetime="2026-12-10">10 Dec 26</time> · Owed'
+    network = [pop for pop in popovers if network_status in pop]
+    assert len(network) == 5
+    assert any("Team Effort" in pop and "Not done yet" in pop for pop in network)
+    assert content.count(network_status) == 5
     if role == "viewer":
         assert client.get(reverse("badges_owed")).status_code == 403
 
