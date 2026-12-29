@@ -1,4 +1,4 @@
-{% load badge_guides %}
+{% load badge_guides shared_ui %}
 {% if badge %}
 <div class="report-badge{% if show_part_labels and badge.labels %} report-badge--labelled{% endif %}">
   <span>{% if print_plain %}{{ badge.item }}{% else %}{% guide_name badge.item %}{% endif %}{% if badge.item.stage %} · Stage {{ badge.item.stage }}{% endif %}</span>
@@ -15,6 +15,9 @@
   <span class="report-count">{{ badge.done }} / {{ badge.needed }}</span>
   {% endif %}
 </div>
+{% if show_part_labels and badge.complete and badge.achieved_date %}
+  <p class="report-badge-status"><small>Achieved <time datetime="{{ badge.achieved_date|date:'Y-m-d' }}">{{ badge.achieved_date|display_date }}</time> · {% if badge.presented_date %}Presented <time datetime="{{ badge.presented_date|date:'Y-m-d' }}">{{ badge.presented_date|display_date }}</time>{% else %}Awaiting presentation{% endif %}</small></p>
+{% endif %}
 {% else %}
 <div class="report-uma">
   <h3>UMA minutes</h3>

@@ -175,7 +175,7 @@ A list shows every current member in a card with each theme's Interest Badge, Sk
 
 The progress page begins with a short summary of themes complete, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. Each theme has a tooltip describing its counts, and a footnote explains the strip. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
 
-On the progress page, choosing an Interest Badge or Skills Builder segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. The count shows how many parts are needed, even when there are more parts to choose from.
+On the progress page, choosing an Interest Badge or Skills Builder segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. The count shows how many parts are needed, even when there are more parts to choose from. Below each completed badge, a line shows the date it was achieved and its Presented date, or "Awaiting presentation" if it has no counting Presented event. Owners and View only can see these dates.
 
 ### HOW-28 Withdrawn completions
 

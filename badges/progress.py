@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import date
 from fractions import Fraction
 
 from django.contrib.humanize.templatetags.humanize import apnumber
@@ -23,6 +24,8 @@ class BadgeProgress:
     done: int
     needed: int
     complete: bool
+    achieved_date: date | None = None
+    presented_date: date | None = None
     parts: list[PartProgress] = field(default_factory=list)
     flags: list[bool] = field(default_factory=list)
     labels: list[dict] = field(default_factory=list)
@@ -178,14 +181,17 @@ def member_progress(person, members):
     }
     withdrawn = Event.objects.filter(
         type_id="WITHDRAWN",
-        withdraws__type_id="COMPLETED",
+        withdraws__type_id__in=("COMPLETED", "PRESENTED"),
         withdraws__member_id=F("member_id"),
         withdraws__item_id=F("item_id"),
     ).values("withdraws_id")
-    completions = (
+    events = (
         Event.objects.filter(
-            Q(item__kind_id__in=("UMA", "SBP", "IBP")) | Q(item_id="GAC"),
-            type_id="COMPLETED",
+            (
+                Q(type_id="COMPLETED")
+                & (Q(item__kind_id__in=("UMA", "SBP", "IBP")) | Q(item_id="GAC"))
+            )
+            | Q(type_id="PRESENTED", item__kind_id__in=("IB", "SB")),
             member_id__in=progress,
         )
         .exclude(pk__in=withdrawn)
@@ -194,8 +200,12 @@ def member_progress(person, members):
     )
     seen = {}
     badges = {}
-    for event in completions:
+    presented = {}
+    for event in events:
         key = (event.member_id, event.item_id)
+        if event.type_id == "PRESENTED":
+            presented.setdefault(key, event.date)
+            continue
         if key in seen:
             continue
         seen[key] = event.date
@@ -230,6 +240,8 @@ def member_progress(person, members):
             badge = badges[badge_key]
             badge.done += 1
             badge.complete = badge.done >= badge.needed
+            if badge.done == badge.needed:
+                badge.achieved_date = event.date
 
     parts = defaultdict(list)
     default_parts_needed = {}
@@ -244,6 +256,7 @@ def member_progress(person, members):
                 part.parent.kind_id, part.parent.kind.default_parts_needed
             )
     for (member_id, badge_id), badge in badges.items():
+        badge.presented_date = presented.get((member_id, badge_id))
         badge.parts = [
             PartProgress(part, (member_id, part.pk) in seen)
             for part in parts[badge_id]

@@ -388,6 +388,14 @@ main:has(.removed-page) {
   inline-size: 100%;
 }
 
+.report-badge-status {
+  margin: 0;
+}
+
+.report-badge-status time {
+  white-space: nowrap;
+}
+
 .report-segments {
   display: flex;
   gap: 2px;
