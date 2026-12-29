@@ -243,11 +243,13 @@ The import reads the CSV files my spreadsheet exports, one per kind of thing. ID
 | `Export_Interest_Badges.csv` | `interest_badge_id`, `name`, `theme_id`, optional `guide_url` | Interest Badges (`IB_…`) |
 | `Export_InterestBadge_Parts.csv` | `activity_id`, `parent_id`, `name` (blank) | Interest Badge parts (`IBP_…_01`), 3 per badge |
 | `Export_Members.csv` | `member_id` | Members |
-| `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD) | Completion events |
+| `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD), optional `presented_date` (YYYY-MM-DD) | Completion and Presented events |
 
 - Files can be imported together or one at a time; catalogue files are read before completions.
 - `guide_url` accepts HTTPS Google Drive file links or public PDF links on `www.girlguiding.org.uk` and `assets.foleon.com`. Drive resource keys in sharing links are kept. A blank removes the guide on Update; omitting the column leaves existing guides unchanged. Real guide links stay in `private/`, not the sample files or the repository.
 - A completion naming a member the app doesn't know adds that member (HOW-16); one naming an unknown item is shown in the preview as a row it can't use.
+- A row for an Interest Badge (`IB_…`) or Skills Builder stage (`SB_…_N`) records its Presented date; its `completion_date` is ignored and may be blank. Achieved dates come from part completions. A badge row without a Presented date, or a part or UMA row with one, is shown as a row the import can't use.
+- The preview lists Presented events separately and warns "not achieved yet" when the badge isn't achieved in the app. It can still be saved; both Add and Update add events. The saved message counts presented badges separately.
 - Minutes on Skills Builder parts are kept for information only; **only UMA minutes count towards the 240** (HOW-09).
 - The **Gold Award Challenge** isn't in the export yet; it's added as one extra catalogue row (HOW-12).
 - **The catalogue is still growing:** not every UMA, Skills Builder or Interest Badge is in it yet. More are added over time with the **Add** or **Update** import (HOW-22); until then some themes can't be completed, and that's expected.
@@ -260,6 +262,7 @@ Uploading the same spreadsheet again, or a newer one that repeats earlier rows, 
 
 - **A completion** is a duplicate if the member already has a completion of that item, whatever the date. It's skipped.
 - **A completion that was withdrawn** is skipped if it has the **same date** as the withdrawn one, so a corrected mistake doesn't come back with the next upload. With a different date it counts as a genuine new completion and is added.
+- **A Presented event** is skipped if there is already a counting Presented event for that member and badge, whatever its date, or if a withdrawn Presented event has the same date.
 - **A catalogue item** whose ID already exists depends on the choice made when importing (HOW-22): with **Add**, it's skipped and the preview shows any difference (e.g. a new name); with **Update**, its details are updated to match the spreadsheet.
 
 The preview shows how many rows were skipped as duplicates; nothing else is needed from me.

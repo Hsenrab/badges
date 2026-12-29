@@ -48,9 +48,9 @@ def completion(member="AA_00000001", item="GAC", when="2026-01-01"):
 
 def test_sample_import_and_repeat(owner):
     files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
-    assert len(files[COMPLETIONS]) == 238
+    assert len(files[COMPLETIONS]) == 241
     proposal = propose_members_import(owner, files, "add")
-    assert proposal.counts() == {"new": 832, "changed": 0, "skipped": 0, "problems": 0}
+    assert proposal.counts() == {"new": 835, "changed": 0, "skipped": 0, "problems": 0}
     assert not Member.objects.exists()
     assert not Theme.objects.exists()
     assert apply_members_import(owner, files, "add") == {
@@ -58,12 +58,13 @@ def test_sample_import_and_repeat(owner):
         "changed": 0,
         "members": 10,
         "completions": 238,
-        "presented": 0,
+        "presented": 3,
     }
     assert Theme.objects.count() == 6
     assert Item.objects.count() == 579
     assert Member.objects.count() == 10
     assert Event.objects.filter(type_id="COMPLETED").count() == 238
+    assert Event.objects.filter(type_id="PRESENTED").count() == 3
     member = Member.objects.get(pk="AA_00000001")
     event = Event.objects.first()
     assert member.created_by == member.changed_by == owner
@@ -71,7 +72,7 @@ def test_sample_import_and_repeat(owner):
     assert propose_members_import(owner, files, "update").counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 832,
+        "skipped": 835,
         "problems": 0,
     }
     assert apply_members_import(owner, files, "update") == {
@@ -188,7 +189,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
     preview = upload()
     assert preview.context["proposal"].title == "Import members and completions — Add"
     assert preview.context["proposal"].counts() == {
-        "new": 832,
+        "new": 835,
         "changed": 0,
         "skipped": 0,
         "problems": 0,
@@ -197,7 +198,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         ("New catalogue items", 584),
         ("New members", 10),
         ("New completions", 238),
-        ("Presented", 0),
+        ("Presented", 3),
         ("Changed", 0),
     ]
     html = preview.content.decode()
@@ -216,16 +217,19 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
     assert not Event.objects.exists()
 
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
-    assert b"Saved: 584 new, 0 changed, 10 members, 238 completions" in saved.content
+    assert (
+        b"Saved: 584 new, 0 changed, 10 members, 238 completions, 3 presented"
+        in saved.content
+    )
     counts = (Theme.objects.count(), Item.objects.count(), Member.objects.count())
     assert counts == (6, 579, 10)
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
     repeated = upload()
     assert repeated.context["proposal"].counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 832,
+        "skipped": 835,
         "problems": 0,
     }
     saved = client.post(repeated.redirect_chain[-1][0], {"save": "1"})
@@ -235,7 +239,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         Item.objects.count(),
         Member.objects.count(),
     ) == counts
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
 
 def test_completions_only_imports_when_catalogue_exists(client, owner):
@@ -255,7 +259,7 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
         follow=True,
     )
     assert preview.context["proposal"].counts() == {
-        "new": 238 + len({row["member_id"] for row in completion_rows}),
+        "new": 241 + len({row["member_id"] for row in completion_rows}),
         "changed": 0,
         "skipped": 0,
         "problems": 0,
@@ -271,7 +275,7 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
     )
     assert Item.objects.count() == items_before
     assert Member.objects.count() == len({row["member_id"] for row in completion_rows})
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
 
 @pytest.mark.parametrize("mode", ["add", "update"])

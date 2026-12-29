@@ -4,6 +4,10 @@ Catalogue files are the real programme catalogue from my spreadsheet. **Members 
 
 Keep real files, including catalogue guide links, in `private/` instead.
 
+`Export_Completions.csv` includes dummy Presented dates for BB's Aspirations
+and Network stage 3 badges and KK's Influence stage 3 badge. Other achieved
+badges have no Presented date and remain owed.
+
 For the example Interest Badge resources QR, sign in as an Owner, open Import,
 select **Update**, and upload `interest-badges-qr.svg` and
 `interest-badges-url.txt` together (with or without the CSV files). Preview and
