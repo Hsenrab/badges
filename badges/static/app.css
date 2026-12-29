@@ -580,22 +580,19 @@ main:has(.removed-page) {
 }
 
 .completion-row,
-.completions label {
+.completions label:has(input[type="checkbox"]) {
   display: grid;
   grid-template-columns: 6.1rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
 }
 
-.completions label {
+.completions label:has(input[type="checkbox"]) {
   grid-template-columns: 1.1rem 6.1rem minmax(0, 1fr);
   min-block-size: var(--tap);
+  padding-block: var(--space-1);
   font-weight: normal;
   cursor: pointer;
-}
-
-.completions .presented-event {
-  grid-column: 2 / -1;
 }
 
 .completions time {
@@ -662,6 +659,14 @@ main:has(.removed-page) {
 }
 
 @media (max-width: 600px) {
+  #withdraw-form .completions {
+    padding-block-end: var(--space-2);
+  }
+
+  #withdraw-form input {
+    scroll-margin-block-end: calc(var(--tap) + 2 * var(--space-2) + 1.5em);
+  }
+
   .withdraw-actions {
     position: sticky;
     bottom: 0;

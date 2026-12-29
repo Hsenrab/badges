@@ -576,7 +576,7 @@ def test_completion_date_matches_withdraw_checkbox_label(client, samples):
         content = client.get(page + query).content.decode()
         assert '<time datetime="2026-12-08">08 Dec 26</time>' in content
         if query:
-            assert 'aria-label="Gold Award Challenge, 08 Dec 26"' in content
+            assert 'aria-label="08 Dec 26 Gold Award Challenge"' in content
 
 
 def test_completions_list_and_confirmed_withdrawal(client, samples):
@@ -628,11 +628,12 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert len(rows) == len(response.context["displayed_events"])
     for row, event in zip(rows, response.context["displayed_events"], strict=True):
         assert f'name="event" value="{event.pk}"' in row
+        assert row.index("<input ") < row.index("<time ") < row.index("<span>")
+        assert f'<time datetime="{event.date.isoformat()}">' in row
         if event.type_id == "PRESENTED":
-            assert f"Presented: {escape(str(event.item))} ·" in row
+            assert f"<span>Presented: {escape(str(event.item))}</span>" in row
             assert event.date.strftime("%d %b %y") in row
         else:
-            assert f'<time datetime="{event.date.isoformat()}">' in row
             assert escape(str(event.item)) in row
     response = client.get(page, {"withdraw": "1", "all": "1"})
     assert len(response.context["completions"]) == 11
@@ -711,10 +712,8 @@ def test_owner_can_withdraw_presentation_and_badge_is_owed(client, samples):
     url = reverse("badges_withdraw", args=[member.pk])
     response = client.get(page, {"withdraw": "1"})
 
-    assert (
-        b"Presented: Aspirations \xc2\xb7 "
-        b'<time datetime="2026-12-08">08 Dec 26</time>' in response.content
-    )
+    assert b'<time datetime="2026-12-08">08 Dec 26</time>' in response.content
+    assert b"<span>Presented: Aspirations</span>" in response.content
     assert f'name="event" value="{presentation.pk}"'.encode() in response.content
 
     confirmation = client.post(url, {"start": "1", "event": str(presentation.pk)}).url
@@ -750,8 +749,8 @@ def test_withdraw_presented_skills_builder_stages_are_distinguishable(client, sa
     content = client.get(page, {"withdraw": "1", "all": "1"}).content.decode()
     for event in events:
         label = f"Presented: Network — Stage {event.item.stage}"
-        assert f'aria-label="{label} · 08 Dec 26"' in content
-        assert f'<span class="presented-event">{label} · ' in content
+        assert f'aria-label="08 Dec 26 {label}"' in content
+        assert f"<span>{label}</span>" in content
 
     url = reverse("badges_withdraw", args=[member.pk])
     confirmation = client.post(
