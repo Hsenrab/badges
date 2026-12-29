@@ -48,9 +48,9 @@ def completion(member="AA_00000001", item="GAC", when="2026-01-01"):
 
 def test_sample_import_and_repeat(owner):
     files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
-    assert len(files[COMPLETIONS]) == 238
+    assert len(files[COMPLETIONS]) == 241
     proposal = propose_members_import(owner, files, "add")
-    assert proposal.counts() == {"new": 832, "changed": 0, "skipped": 0, "problems": 0}
+    assert proposal.counts() == {"new": 835, "changed": 0, "skipped": 0, "problems": 0}
     assert not Member.objects.exists()
     assert not Theme.objects.exists()
     assert apply_members_import(owner, files, "add") == {
@@ -58,11 +58,13 @@ def test_sample_import_and_repeat(owner):
         "changed": 0,
         "members": 10,
         "completions": 238,
+        "presented": 3,
     }
     assert Theme.objects.count() == 6
     assert Item.objects.count() == 579
     assert Member.objects.count() == 10
     assert Event.objects.filter(type_id="COMPLETED").count() == 238
+    assert Event.objects.filter(type_id="PRESENTED").count() == 3
     member = Member.objects.get(pk="AA_00000001")
     event = Event.objects.first()
     assert member.created_by == member.changed_by == owner
@@ -70,7 +72,7 @@ def test_sample_import_and_repeat(owner):
     assert propose_members_import(owner, files, "update").counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 832,
+        "skipped": 835,
         "problems": 0,
     }
     assert apply_members_import(owner, files, "update") == {
@@ -78,6 +80,7 @@ def test_sample_import_and_repeat(owner):
         "changed": 0,
         "members": 0,
         "completions": 0,
+        "presented": 0,
     }
 
 
@@ -186,7 +189,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
     preview = upload()
     assert preview.context["proposal"].title == "Import members and completions — Add"
     assert preview.context["proposal"].counts() == {
-        "new": 832,
+        "new": 835,
         "changed": 0,
         "skipped": 0,
         "problems": 0,
@@ -195,6 +198,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         ("New catalogue items", 584),
         ("New members", 10),
         ("New completions", 238),
+        ("Presented", 3),
         ("Changed", 0),
     ]
     html = preview.content.decode()
@@ -213,16 +217,19 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
     assert not Event.objects.exists()
 
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
-    assert b"Saved: 584 new, 0 changed, 10 members, 238 completions" in saved.content
+    assert (
+        b"Saved: 584 new, 0 changed, 10 members, 238 completions, 3 presented"
+        in saved.content
+    )
     counts = (Theme.objects.count(), Item.objects.count(), Member.objects.count())
     assert counts == (6, 579, 10)
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
     repeated = upload()
     assert repeated.context["proposal"].counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 832,
+        "skipped": 835,
         "problems": 0,
     }
     saved = client.post(repeated.redirect_chain[-1][0], {"save": "1"})
@@ -232,7 +239,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         Item.objects.count(),
         Member.objects.count(),
     ) == counts
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
 
 def test_completions_only_imports_when_catalogue_exists(client, owner):
@@ -252,7 +259,7 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
         follow=True,
     )
     assert preview.context["proposal"].counts() == {
-        "new": 238 + len({row["member_id"] for row in completion_rows}),
+        "new": 241 + len({row["member_id"] for row in completion_rows}),
         "changed": 0,
         "skipped": 0,
         "problems": 0,
@@ -268,7 +275,7 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
     )
     assert Item.objects.count() == items_before
     assert Member.objects.count() == len({row["member_id"] for row in completion_rows})
-    assert Event.objects.count() == 238
+    assert Event.objects.count() == 241
 
 
 @pytest.mark.parametrize("mode", ["add", "update"])
@@ -347,6 +354,7 @@ def test_catalogue_updates_are_saved_with_completions(owner):
         "changed": 1,
         "members": 1,
         "completions": 1,
+        "presented": 0,
     }
     assert Theme.objects.get(pk="KM").name == "Updated"
     assert Event.objects.count() == 1
@@ -388,3 +396,116 @@ def test_save_is_atomic_if_database_rejects_event(owner, monkeypatch):
     assert not Member.objects.exists()
     assert list(Theme.objects.values_list("pk", "name")) == [("KM", "Original")]
     assert not Item.objects.filter(pk="UMA_1").exists()
+
+
+@pytest.mark.parametrize("mode", ["add", "update"])
+def test_presented_import_and_preview(owner, client, mode):
+    apply_catalogue_import(owner, sample_files(CATALOGUE_FILES), "add")
+    member = Member.objects.create(id="BB_00000002")
+    for number in range(1, 4):
+        Event.objects.create(
+            member=member,
+            item_id=f"IBP_KM_ASPIRATIONS_0{number}",
+            type_id="COMPLETED",
+            date=date(2026, 1, number),
+        )
+    rows = (
+        "member_id,activity_id,completion_date,presented_date\n"
+        "BB_00000002,IB_KM_ASPIRATIONS,ignored,2026-02-01\n"
+        "BB_00000002,SB_KM_NETWORK_3,,2026-02-02\n"
+    )
+    client.post("/dev/people/", {"email": owner.email})
+    preview = client.post(
+        "/import/",
+        {"files": SimpleUploadedFile(COMPLETIONS, rows.encode()), "mode": mode},
+        follow=True,
+    )
+    presented = dict(preview.context["sections"])["Presented"]
+    assert len(presented) == 2
+    assert "not achieved yet" not in presented[0].detail
+    assert "not achieved yet" in presented[1].detail
+    assert b"<h2>Presented</h2>" in preview.content
+    assert Event.objects.filter(type_id="PRESENTED").count() == 0
+    saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
+    assert b"0 completions, 2 presented" in saved.content
+    assert set(
+        Event.objects.filter(type_id="PRESENTED").values_list("item_id", "date")
+    ) == {
+        ("IB_KM_ASPIRATIONS", date(2026, 2, 1)),
+        ("SB_KM_NETWORK_3", date(2026, 2, 2)),
+    }
+
+
+def test_presented_duplicates_and_withdrawals(owner):
+    apply_catalogue_import(owner, sample_files(CATALOGUE_FILES), "add")
+    badge = "IB_KM_ASPIRATIONS"
+    row = {**completion(item=badge, when=""), "presented_date": "2026-01-01"}
+    files = {COMPLETIONS: [row, {**row, "presented_date": "2026-01-02"}]}
+    proposal = propose_members_import(owner, files, "add")
+    assert proposal.counts() == {"new": 2, "changed": 0, "skipped": 1, "problems": 0}
+    apply_members_import(owner, files, "add")
+    original = Event.objects.get(type_id="PRESENTED")
+    Event.objects.create(
+        member=original.member,
+        item=original.item,
+        type_id="WITHDRAWN",
+        date=date(2026, 1, 3),
+        withdraws=original,
+    )
+    proposal = propose_members_import(owner, files, "update")
+    assert proposal.counts() == {"new": 1, "changed": 0, "skipped": 1, "problems": 0}
+    apply_members_import(owner, files, "update")
+    assert Event.objects.filter(type_id="PRESENTED").count() == 2
+    assert propose_members_import(owner, files, "add").counts()["skipped"] == 2
+
+
+def test_invalid_presented_rows_are_not_used(owner):
+    apply_catalogue_import(owner, sample_files(CATALOGUE_FILES), "add")
+    files = {
+        COMPLETIONS: [
+            {**completion(item="IB_KM_ASPIRATIONS", when=""), "presented_date": ""},
+            {
+                **completion(item="IB_KM_ASPIRATIONS", when=""),
+                "presented_date": "2026-02-30",
+            },
+            {
+                **completion(item="IBP_KM_ASPIRATIONS_01"),
+                "presented_date": "2026-01-01",
+            },
+            {
+                **completion(item="UMA_KM_BALLOON_FRENZY"),
+                "presented_date": "2026-01-01",
+            },
+            completion(item="IB_KM_ASPIRATIONS", when=""),
+        ]
+    }
+    proposal = propose_members_import(owner, files, "add")
+    assert proposal.counts() == {"new": 0, "changed": 0, "skipped": 0, "problems": 5}
+    apply_members_import(owner, files, "add")
+    assert not Member.objects.exists()
+    assert not Event.objects.exists()
+
+
+def test_presented_save_is_atomic(owner, monkeypatch):
+    apply_catalogue_import(owner, sample_files(CATALOGUE_FILES), "add")
+    original_save = Event.save
+
+    def reject_presentation(self, *args, **kwargs):
+        if self.type_id == "PRESENTED":
+            raise IntegrityError("Rejected presentation")
+        return original_save(self, *args, **kwargs)
+
+    monkeypatch.setattr(Event, "save", reject_presentation)
+    files = {
+        COMPLETIONS: [
+            completion(item="IBP_KM_ASPIRATIONS_01"),
+            {
+                **completion(item="IB_KM_ASPIRATIONS", when=""),
+                "presented_date": "2026-01-01",
+            },
+        ]
+    }
+    with pytest.raises(IntegrityError):
+        apply_members_import(owner, files, "add")
+    assert not Member.objects.exists()
+    assert not Event.objects.exists()

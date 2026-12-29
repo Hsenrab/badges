@@ -680,7 +680,17 @@ def confirm_catalogue_import(request):
                     [
                         row
                         for row in proposal.new
-                        if isinstance(row, ImportRow) and not row.is_member
+                        if isinstance(row, ImportRow)
+                        and row.values.get("type_id") == "COMPLETED"
+                    ],
+                ),
+                (
+                    "Presented",
+                    [
+                        row
+                        for row in proposal.new
+                        if isinstance(row, ImportRow)
+                        and row.values.get("type_id") == "PRESENTED"
                     ],
                 ),
                 ("Changed", proposal.changed),
