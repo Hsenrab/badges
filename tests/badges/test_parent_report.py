@@ -214,7 +214,10 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     assert "three challenges" in content
     assert "through the stages" in content
     assert "ready-to-go activities" in content
-    assert '<a href="https://example.invalid">Find out more</a>' in content
+    assert (
+        '<a href="https://www.girlguiding.org.uk/what-we-do/our-badges-and-activities/'
+        'programme-for-every-girl/programme-overview/">Find out more</a>' in content
+    )
     assert (
         "<figcaption>Ask your leader for the Interest Badge resources link.</figcaption>"
         in content

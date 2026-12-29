@@ -1,14 +1,8 @@
 # Badge Tracker: How It Works
 
-**Draft 0.6 · 8 December 2026 · Becomes `docs/how-it-works.md` in the `badges` repo**
+**Updated 29 December 2026**
 
 Describes what the app does. Each entry has an ID and title; numbers are never reused.
-
----
-
-### HOW-30 Heading font
-
-Headings use locally hosted Poppins, including on printed reports. Body text and characters outside the font's Latin subset use the device font.
 
 ---
 
@@ -23,6 +17,9 @@ Headings use locally hosted Poppins, including on printed reports. Body text and
 | **Part** | One requirement within a Skills Builder or Interest Badge |
 | **Event** | A dated fact about a member and an item, e.g. "completed" |
 | **Derived** | Calculated from events, never stored |
+| **Achieved** | Enough parts completed (HOW-10) |
+| **Presented** | A leader has handed the badge over |
+| **Owed** | Achieved but not presented |
 
 ---
 
@@ -199,7 +196,7 @@ A one-page report for parents, with:
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
-- The content is the **same on every report**. The programme picture and Find out more QR picture live in `badges/static/programme.svg` and `badges/static/find-out-more-qr.svg`; the latter's address is in `badges/templates/badges/parent_report.html`. "What next?" is plain HTML in `badges/templates/badges/what_next.html`. These contain generic starter content.
+- The content is the **same on every report**. The programme picture in `badges/static/programme.svg` is still generic. The Find out more link in `badges/templates/badges/parent_report.html` goes to Girlguiding's programme overview; its QR picture is currently `badges/static/find-out-more-qr.svg`, to be replaced by `badges/static/find-out-more-qr.png` when supplied. "What next?" has the real wording in `badges/templates/badges/what_next.html`.
 - The Interest Badge resources QR picture and its short HTTPS address live in the database, not the repository. An Owner uploads `interest-badges-qr.png` or `interest-badges-qr.svg` (up to 256 KB), together with `interest-badges-url.txt` containing its address, using **Update** and confirms the preview. Keep real files in `private/`. When none has been imported, the report asks parents to request the link from their leader.
 - Badges outside the programme (HOW-17, *next*) won't be on the parent report.
 
@@ -266,3 +263,11 @@ Uploading the same spreadsheet again, or a newer one that repeats earlier rows, 
 - **A catalogue item** whose ID already exists depends on the choice made when importing (HOW-22): with **Add**, it's skipped and the preview shows any difference (e.g. a new name); with **Update**, its details are updated to match the spreadsheet.
 
 The preview shows how many rows were skipped as duplicates; nothing else is needed from me.
+
+---
+
+## Look
+
+### HOW-30 Heading font
+
+Headings use locally hosted Poppins, including on printed reports. Body text and characters outside the font's Latin subset use the device font.
