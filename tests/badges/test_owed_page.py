@@ -25,6 +25,7 @@ def samples():
         ]
     )
     apply_members_import(owner, files, "add")
+    return set(Event.objects.filter(type_id="PRESENTED").values_list("pk", flat=True))
 
 
 def sign_in(client, role="owner"):
@@ -66,19 +67,25 @@ def test_selection_confirmation_cancel_and_success(client, samples):
     response = client.post(url, {"pair": selected, "date": "2026-12-08"})
     assert response.status_code == 302
     confirm_url = response.url
-    assert Event.objects.filter(type_id="PRESENTED").count() == 0
+    assert (
+        set(Event.objects.filter(type_id="PRESENTED").values_list("pk", flat=True))
+        == samples
+    )
     confirmation = client.get(confirm_url)
     assert b"Mark badges as presented?" in confirmation.content
     assert b"2 badges on 08 Dec 26." in confirmation.content
     assert client.post(confirm_url, {"cancel": "1"}).url == url
-    assert Event.objects.filter(type_id="PRESENTED").count() == 0
+    assert (
+        set(Event.objects.filter(type_id="PRESENTED").values_list("pk", flat=True))
+        == samples
+    )
     assert client.get(confirm_url).url == url
 
     confirm_url = client.post(url, {"pair": selected, "date": "2026-12-08"}).url
     response = client.post(confirm_url, {"save": "1"}, follow=True)
     content = response.content.decode()
     assert content.index("2 badges marked presented") < content.index("<h1>")
-    events = Event.objects.filter(type_id="PRESENTED")
+    events = Event.objects.filter(type_id="PRESENTED").exclude(pk__in=samples)
     assert events.count() == 2
     assert set(events.values_list("member_id", "item_id")) == {
         (pair["member"], pair["badge"]) for pair in map(json.loads, selected)
@@ -104,7 +111,12 @@ def test_same_member_can_select_two_distinct_badges(client, samples):
     assert len({json.loads(value)["badge"] for value in selected}) == 2
     confirm_url = client.post(url, {"pair": selected, "date": "2026-12-08"}).url
     assert client.post(confirm_url, {"save": "1"}).url == url
-    assert Event.objects.filter(member_id=same_member, type_id="PRESENTED").count() == 2
+    assert (
+        Event.objects.filter(member_id=same_member, type_id="PRESENTED")
+        .exclude(pk__in=samples)
+        .count()
+        == 2
+    )
 
 
 def test_stale_selection_and_independent_confirmation_tabs(client, samples):
@@ -117,7 +129,9 @@ def test_stale_selection_and_independent_confirmation_tabs(client, samples):
     assert client.post(first, {"save": "1"}).url == url
     response = client.post(second, {"save": "1"}, follow=True)
     assert b"The selection has changed" in response.content
-    assert Event.objects.filter(type_id="PRESENTED").count() == 1
+    assert (
+        Event.objects.filter(type_id="PRESENTED").exclude(pk__in=samples).count() == 1
+    )
     assert client.get(second).url == url
     response = client.post(
         url, {"pair": [selected[0]], "date": "2026-12-08"}, follow=True
@@ -144,4 +158,7 @@ def test_invalid_selection_and_view_only_access(client, samples):
     assert client.get(confirm_url).status_code == 403
     assert client.post(confirm_url, {"save": "1"}).status_code == 403
     assert b"Badges owed</a>" not in client.get(reverse("badges_members")).content
-    assert not Event.objects.filter(type_id="PRESENTED").exists()
+    assert (
+        set(Event.objects.filter(type_id="PRESENTED").values_list("pk", flat=True))
+        == samples
+    )
