@@ -64,8 +64,11 @@ def test_owner_imports_resources_and_both_reports_show_picture(client):
             '<a href="https://example.invalid">Resources for Interest Badges</a>'
             in html
         )
-        assert '<a href="https://example.invalid">Find out more</a>' in html
-        assert html.count("https://example.invalid") == 2
+        assert (
+            '<a href="https://www.girlguiding.org.uk/what-we-do/our-badges-and-activities/'
+            'programme-for-every-girl/programme-overview/">Find out more</a>' in html
+        )
+        assert html.count("https://example.invalid") == 1
         assert ">https://example.invalid<" not in html
         assert "Ask your leader" not in html
 
