@@ -594,6 +594,10 @@ main:has(.removed-page) {
   cursor: pointer;
 }
 
+.completions .presented-event {
+  grid-column: 2 / -1;
+}
+
 .completions time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;

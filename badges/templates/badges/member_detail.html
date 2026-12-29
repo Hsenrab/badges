@@ -44,9 +44,9 @@
         <li>
           {% if person.level == "owner" and withdraw_mode %}
             <label>
-              <input type="checkbox" name="event" value="{{ event.pk }}" aria-label="{% if event.type_id == 'PRESENTED' %}Presented: {{ event.item }} · {{ event.date|display_date }}{% else %}{% if event.item.parent %}{{ event.item.parent }}{% if event.item.parent.stage %} — Stage {{ event.item.parent.stage }}{% endif %}: {% endif %}{{ event.item }}, {{ event.date|display_date }}{% endif %}">
+              <input type="checkbox" name="event" value="{{ event.pk }}" aria-label="{% if event.type_id == 'PRESENTED' %}Presented: {{ event.item }}{% if event.item.stage %} — Stage {{ event.item.stage }}{% endif %} · {{ event.date|display_date }}{% else %}{% if event.item.parent %}{{ event.item.parent }}{% if event.item.parent.stage %} — Stage {{ event.item.parent.stage }}{% endif %}: {% endif %}{{ event.item }}, {{ event.date|display_date }}{% endif %}">
               {% if event.type_id == "PRESENTED" %}
-                <span>Presented: {{ event.item }} · <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time></span>
+                <span class="presented-event">Presented: {{ event.item }}{% if event.item.stage %} — Stage {{ event.item.stage }}{% endif %} · <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time></span>
               {% else %}
                 <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time>
                 <span>{% if event.item.parent %}{% if event.item.parent.stage %}{{ event.item.parent }} — Stage {{ event.item.parent.stage }}{% else %}{{ event.item.parent }}{% endif %}: {% endif %}{{ event.item }}</span>

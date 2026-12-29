@@ -398,7 +398,8 @@ def withdraw(request, member_id):
                     f"{member}: "
                     f"{'Presented: ' if event.type_id == 'PRESENTED' else ''}"
                     f"{f'{event.item.parent}: ' if event.item.parent_id else ''}"
-                    f"{event.item}",
+                    f"{event.item}"
+                    f"{f' — Stage {event.item.stage}' if event.type_id == 'PRESENTED' and event.item.stage else ''}",
                     detail=(
                         f"{'Presented' if event.type_id == 'PRESENTED' else 'Completed'} "
                         f"{event.date.isoformat()}"

@@ -734,6 +734,34 @@ def test_owner_can_withdraw_presentation_and_badge_is_owed(client, samples):
     )
 
 
+def test_withdraw_presented_skills_builder_stages_are_distinguishable(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    events = [
+        Event.objects.create(
+            member=member,
+            item_id=f"SB_KM_NETWORK_{stage}",
+            type_id="PRESENTED",
+            date="2026-12-08",
+        )
+        for stage in (3, 4)
+    ]
+    sign_in(client, "owner@example.invalid")
+    page = reverse("badges_member_detail", args=[member.pk])
+    content = client.get(page, {"withdraw": "1", "all": "1"}).content.decode()
+    for event in events:
+        label = f"Presented: Network — Stage {event.item.stage}"
+        assert f'aria-label="{label} · 08 Dec 26"' in content
+        assert f'<span class="presented-event">{label} · ' in content
+
+    url = reverse("badges_withdraw", args=[member.pk])
+    confirmation = client.post(
+        url, {"start": "1", "event": [event.pk for event in events]}
+    ).url
+    content = client.get(confirmation).content.decode()
+    for stage in (3, 4):
+        assert f"Presented: Network — Stage {stage}" in content
+
+
 def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, samples):
     member = Member.objects.get(pk="DD_00000004")
     completion = member.counting_completions().first()
