@@ -152,7 +152,13 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         member=member, item=badge, type_id="PRESENTED", date="2026-12-08"
     )
     sign_in(client, f"{role}@example.invalid")
-    content = client.get(f"/members/{member.pk}/").content.decode()
+    response = client.get(f"/members/{member.pk}/")
+    content = response.content.decode()
+    assert "shared/patterns/bar.html" in [t.name for t in response.templates]
+    assert not (
+        Path(__file__).resolve().parents[2]
+        / "badges/templates/badges/progress_bar.html"
+    ).exists()
     popovers = [
         popover.split("</div>")[0]
         for popover in content.split('<div class="bar__label-pop"')[1:]
@@ -161,12 +167,16 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         'Achieved <time datetime="2026-03-10">10 Mar 26</time> · '
         'Presented <time datetime="2026-12-08">08 Dec 26</time>'
     )
-    aspirations = [pop for pop in popovers if status in pop]
-    assert len(aspirations) == 3
-    assert all("<strong>Part " in pop and "<span>Done " in pop for pop in aspirations)
-    assert content.count(status) == len(aspirations)
-    network = next(pop for pop in popovers if "Picture Partners" in pop)
-    assert "Achieved " not in network
+    assert popovers and all(
+        "Achieved " not in pop and "Presented " not in pop for pop in popovers
+    )
+    interest, skills = content.split("<h3>Skills Builders</h3>", 1)
+    skills = skills.split("<h3>UMA minutes</h3>", 1)[0]
+    assert (
+        interest.count(f'<p class="report-badge-status"><small>{status}</small></p>')
+        == 1
+    )
+    assert 'class="report-badge-status"' not in skills
     assert (
         "Achieved <time datetime="
         not in client.get(f"/members/{member.pk}/report/").content.decode()
@@ -180,13 +190,13 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         withdraws=presentation,
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    owed = 'Achieved <time datetime="2026-03-10">10 Mar 26</time> · Owed'
-    popovers = [
-        popover.split("</div>")[0]
-        for popover in content.split('<div class="bar__label-pop"')[1:]
-    ]
-    assert sum(owed in pop for pop in popovers) == 3
-    assert content.count(owed) == 3
+    awaiting = (
+        'Achieved <time datetime="2026-03-10">10 Mar 26</time> · Awaiting presentation'
+    )
+    assert (
+        content.count(f'<p class="report-badge-status"><small>{awaiting}</small></p>')
+        == 1
+    )
     assert 'Presented <time datetime="2026-12-08">' not in content
 
     Event.objects.create(
@@ -196,15 +206,19 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         date="2026-12-10",
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    popovers = [
-        popover.split("</div>")[0]
-        for popover in content.split('<div class="bar__label-pop"')[1:]
-    ]
-    network_status = 'Achieved <time datetime="2026-12-10">10 Dec 26</time> · Owed'
-    network = [pop for pop in popovers if network_status in pop]
-    assert len(network) == 5
-    assert any("Team Effort" in pop and "Not done yet" in pop for pop in network)
-    assert content.count(network_status) == 5
+    network_status = (
+        'Achieved <time datetime="2026-12-10">10 Dec 26</time> · Awaiting presentation'
+    )
+    skills = content.split("<h3>Skills Builders</h3>", 1)[1].split(
+        "<h3>UMA minutes</h3>", 1
+    )[0]
+    assert (
+        skills.count(
+            f'<p class="report-badge-status"><small>{network_status}</small></p>'
+        )
+        == 1
+    )
+    assert "Team Effort" in skills and "Not done yet" in skills
     if role == "viewer":
         assert client.get(reverse("badges_owed")).status_code == 403
 
