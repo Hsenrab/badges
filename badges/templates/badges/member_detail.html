@@ -23,7 +23,7 @@
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">
-      <h2>Completions</h2>
+      <h2>{% if withdraw_mode %}Events to withdraw{% else %}Completions{% endif %}</h2>
       {% if person.level == "owner" %}
         {% if withdraw_mode %}
           <div class="completions-controls">
@@ -40,30 +40,34 @@
         {% csrf_token %}
     {% endif %}
     <ul class="completions">
-      {% for completion in completions %}
+      {% for event in displayed_events %}
         <li>
           {% if person.level == "owner" and withdraw_mode %}
             <label>
-              <input type="checkbox" name="completion" value="{{ completion.pk }}" aria-label="{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}, {{ completion.date|display_date }}">
-              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|display_date }}</time>
-              <span>{% if completion.item.parent %}{{ completion.item.parent }}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{{ completion.item }}</span>
+              <input type="checkbox" name="event" value="{{ event.pk }}" aria-label="{% if event.type_id == 'PRESENTED' %}Presented: {{ event.item }} · {{ event.date|display_date }}{% else %}{% if event.item.parent %}{{ event.item.parent }}{% if event.item.parent.stage %} — Stage {{ event.item.parent.stage }}{% endif %}: {% endif %}{{ event.item }}, {{ event.date|display_date }}{% endif %}">
+              {% if event.type_id == "PRESENTED" %}
+                <span>Presented: {{ event.item }} · <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time></span>
+              {% else %}
+                <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time>
+                <span>{% if event.item.parent %}{% if event.item.parent.stage %}{{ event.item.parent }} — Stage {{ event.item.parent.stage }}{% else %}{{ event.item.parent }}{% endif %}: {% endif %}{{ event.item }}</span>
+              {% endif %}
             </label>
-            {% guide_name completion.item separate=True %}
+            {% if event.type_id != "PRESENTED" %}{% guide_name event.item separate=True %}{% endif %}
           {% else %}
             <div class="completion-row">
-              <time datetime="{{ completion.date|date:'Y-m-d' }}">{{ completion.date|display_date }}</time>
-              <span>{% if completion.item.parent %}{% guide_name completion.item.parent %}{% if completion.item.parent.stage %} — Stage {{ completion.item.parent.stage }}{% endif %}: {% endif %}{% guide_name completion.item %}</span>
+              <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|display_date }}</time>
+              <span>{% if event.item.parent %}{% guide_name event.item.parent %}{% if event.item.parent.stage %} — Stage {{ event.item.parent.stage }}{% endif %}: {% endif %}{% guide_name event.item %}</span>
             </div>
           {% endif %}
         </li>
-      {% empty %}<li>No completions.</li>{% endfor %}
+      {% empty %}<li>{% if withdraw_mode %}No events to withdraw.{% else %}No completions.{% endif %}</li>{% endfor %}
     </ul>
-    {% if not show_all and completion_count > 10 %}
-      <a href="?all=1{% if person.level == 'owner' and withdraw_mode %}&amp;withdraw=1{% endif %}">Show all ({{ completion_count }})</a>
+    {% if not show_all and displayed_count > 10 %}
+      <a href="?all=1{% if withdraw_mode %}&amp;withdraw=1{% endif %}">Show all ({{ displayed_count }})</a>
     {% endif %}
     {% if person.level == "owner" and withdraw_mode %}
         <div class="withdraw-actions">
-          <p>Choose at least one completion.</p>
+          <p>Choose at least one event.</p>
           <button class="withdraw-selected" type="submit" name="start" value="1">Withdraw selected</button>
         </div>
       </form>

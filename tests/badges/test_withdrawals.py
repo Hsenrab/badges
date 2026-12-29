@@ -4,7 +4,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from badges.members import withdraw_completions
+from badges.members import withdraw_events
 from badges.members_import import COMPLETIONS, apply_members_import
 from badges.models import Event, Item, Member
 from badges.recording import record_completions
@@ -84,6 +84,33 @@ def test_withdrawal_and_completion_dates_use_shared_format(client):
     assert 'Completed <time datetime="2026-12-08">08 Dec 26</time>' in content
 
 
+def test_withdrawn_presentations_are_labelled_presented(client):
+    sign_in(client, "owner")
+    owner = Person.objects.get(email="owner@example.invalid")
+    member = Member.objects.create(id="AV_00000001")
+    badge = Item.objects.create(id="IB_TEST", name="Camping Badge", kind_id="IB")
+    presented = Event.objects.create(
+        member=member,
+        item=badge,
+        type_id="PRESENTED",
+        date="2026-12-08",
+    )
+    Event.objects.create(
+        member=member,
+        item=badge,
+        type_id="WITHDRAWN",
+        date="2026-12-09",
+        withdraws=presented,
+        created_by=owner,
+        changed_by=owner,
+    )
+
+    content = client.get("/withdrawals/").content.decode()
+
+    assert "Camping Badge" in content
+    assert 'Presented <time datetime="2026-12-08">08 Dec 26</time>' in content
+
+
 def test_withdrawals_of_recorded_and_imported_completions(client, monkeypatch):
     sign_in(client, "owner")
     owner = Person.objects.get(email="owner@example.invalid")
@@ -113,9 +140,9 @@ def test_withdrawals_of_recorded_and_imported_completions(client, monkeypatch):
     recorded = Event.objects.get(item=recorded_item, type_id="COMPLETED")
 
     monkeypatch.setattr("badges.members.timezone.localdate", lambda: date(2026, 4, 1))
-    withdraw_completions(other_owner, member.pk, [imported.pk])
+    withdraw_events(other_owner, member.pk, [imported.pk])
     monkeypatch.setattr("badges.members.timezone.localdate", lambda: date(2026, 3, 1))
-    withdraw_completions(owner, member.pk, [recorded.pk])
+    withdraw_events(owner, member.pk, [recorded.pk])
 
     response = client.get("/withdrawals/")
     assert response.status_code == 200

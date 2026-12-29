@@ -24,11 +24,12 @@ from .members import (
     StaleConfirmation,
     add_member,
     counting_completions,
+    counting_withdrawable_events,
     list_members,
     list_withdrawals,
     mark_member_left,
     propose_member_left,
-    withdraw_completions,
+    withdraw_events,
 )
 from .members_import import ImportRow, apply_members_import, propose_members_import
 from .models import Event, Item, Member
@@ -231,6 +232,15 @@ def member_detail(request, member_id):
     report = results[0]
     completions = list(counting_completions(request.person, report.member))
     show_all = request.GET.get("all") == "1"
+    withdraw_mode = (
+        request.person.level == Person.Level.OWNER
+        and request.GET.get("withdraw") == "1"
+    )
+    displayed_events = (
+        list(counting_withdrawable_events(request.person, report.member))
+        if withdraw_mode
+        else completions
+    )
     notice = request.session.pop("badges_withdrawal_notice", None)
     if notice and notice["member"] != member_id:
         request.session["badges_withdrawal_notice"] = notice
@@ -242,8 +252,12 @@ def member_detail(request, member_id):
             "report": report,
             "completions": completions if show_all else completions[:10],
             "completion_count": len(completions),
+            "displayed_events": (
+                displayed_events if show_all else displayed_events[:10]
+            ),
+            "displayed_count": len(displayed_events),
             "show_all": show_all,
-            "withdraw_mode": request.GET.get("withdraw") == "1",
+            "withdraw_mode": withdraw_mode,
             "withdrawal_notice": notice,
         },
     )
@@ -334,9 +348,9 @@ def withdraw(request, member_id):
 
     if request.method == "POST" and "start" in request.POST:
         member = get_object_or_404(Member, pk=member_id)
-        raw_ids = request.POST.getlist("completion")
+        raw_ids = request.POST.getlist("event")
         if not raw_ids:
-            return reject("Choose at least one completion to withdraw.")
+            return reject("Choose at least one event to withdraw.")
         if any(
             not value.isascii()
             or not value.isdecimal()
@@ -344,11 +358,13 @@ def withdraw(request, member_id):
             or int(value) > 9223372036854775807
             for value in raw_ids
         ):
-            return reject("The selected completions are no longer available.")
+            return reject("The selected events are no longer available.")
         event_ids = [int(value) for value in raw_ids]
-        found = counting_completions(request.person, member).filter(pk__in=event_ids)
+        found = counting_withdrawable_events(request.person, member).filter(
+            pk__in=event_ids
+        )
         if len(found) != len(event_ids):
-            return reject("The selected completions are no longer available.")
+            return reject("The selected events are no longer available.")
         token = uuid4().hex
         request.session[key] = {
             "member": member_id,
@@ -368,36 +384,42 @@ def withdraw(request, member_id):
 
     def propose(inputs):
         member = get_object_or_404(Member, pk=inputs["member"])
-        completions = list(
-            counting_completions(request.person, member).filter(pk__in=inputs["events"])
+        events = list(
+            counting_withdrawable_events(request.person, member).filter(
+                pk__in=inputs["events"]
+            )
         )
-        if len(completions) != len(inputs["events"]):
+        if len(events) != len(inputs["events"]):
             raise Event.DoesNotExist
         return Proposal(
-            title="Withdraw completions?",
+            title="Withdraw events?",
             changed=[
                 Row(
                     f"{member}: "
-                    f"{f'{completion.item.parent}: ' if completion.item.parent_id else ''}"
-                    f"{completion.item}",
-                    detail=f"Completed {completion.date.isoformat()}",
+                    f"{'Presented: ' if event.type_id == 'PRESENTED' else ''}"
+                    f"{f'{event.item.parent}: ' if event.item.parent_id else ''}"
+                    f"{event.item}",
+                    detail=(
+                        f"{'Presented' if event.type_id == 'PRESENTED' else 'Completed'} "
+                        f"{event.date.isoformat()}"
+                    ),
                 )
-                for completion in completions
+                for event in events
             ],
         )
 
     def apply(proposal):
-        withdraw_completions(request.person, member_id, inputs["events"])
+        withdraw_events(request.person, member_id, inputs["events"])
         return {"withdrawn": len(inputs["events"])}
 
     try:
         response = confirm_flow(request, propose, apply, key, back=back)
     except Event.DoesNotExist:
-        return reject("The selected completions are no longer available.")
+        return reject("The selected events are no longer available.")
     if request.method == "POST" and "save" in request.POST:
         request.session["badges_withdrawal_notice"] = {
             "member": member_id,
-            "message": f"Withdrew {len(inputs['events'])} completions.",
+            "message": f"Withdrew {len(inputs['events'])} events.",
         }
         return redirect(back)
     return response

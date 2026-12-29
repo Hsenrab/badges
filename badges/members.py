@@ -85,32 +85,52 @@ def counting_completions(person, member):
 
 
 @action(kind="change", level="owner")
-def withdraw_completions(person, member_id, event_ids):
-    """Withdraw selected completions that all still count."""
+def withdraw_events(person, member_id, event_ids):
+    """Withdraw selected completions and Presented events that still count."""
     with transaction.atomic():
         member = Member.objects.select_for_update().get(pk=member_id)
-        completions = list(member.counting_completions().filter(pk__in=event_ids))
-        if not event_ids or len(completions) != len(event_ids):
+        events = list(
+            counting_withdrawable_events(person, member).filter(pk__in=event_ids)
+        )
+        if not event_ids or len(events) != len(event_ids):
             raise Event.DoesNotExist
-        for completion in completions:
+        for target in events:
             event = Event(
                 member=member,
-                item_id=completion.item_id,
+                item_id=target.item_id,
                 type_id="WITHDRAWN",
                 date=timezone.localdate(),
-                withdraws=completion,
+                withdraws=target,
             )
             stamp(event, person)
             event.save()
 
 
+@action(kind="read", level="view")
+def counting_withdrawable_events(person, member):
+    """List a member's counting completions and presentations, newest first."""
+    withdrawn = Event.objects.filter(
+        member=member,
+        type_id="WITHDRAWN",
+        withdraws__type_id__in=("COMPLETED", "PRESENTED"),
+        withdraws__member_id=F("member_id"),
+        withdraws__item_id=F("item_id"),
+    ).values("withdraws_id")
+    return (
+        Event.objects.filter(member=member, type_id__in=("COMPLETED", "PRESENTED"))
+        .exclude(pk__in=withdrawn)
+        .select_related("item", "item__parent")
+        .order_by("-date", "-pk")
+    )
+
+
 @action(kind="read", level="owner")
 def list_withdrawals(person):
-    """List withdrawn completions, newest withdrawal first."""
+    """List withdrawn events, newest withdrawal first."""
     return (
         Event.objects.filter(
             type_id="WITHDRAWN",
-            withdraws__type_id="COMPLETED",
+            withdraws__type_id__in=("COMPLETED", "PRESENTED"),
             withdraws__member_id=F("member_id"),
             withdraws__item_id=F("item_id"),
         )
