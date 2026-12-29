@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import resolve, reverse
 from django.utils import timezone
 
-from badges.members import mark_member_left, withdraw_completions
+from badges.members import mark_member_left, withdraw_events
 from badges.members_import import apply_members_import
 from badges.models import Event, Item, Member
 from shared.access.models import Person
@@ -576,13 +576,19 @@ def test_completion_date_matches_withdraw_checkbox_label(client, samples):
         content = client.get(page + query).content.decode()
         assert '<time datetime="2026-12-08">08 Dec 26</time>' in content
         if query:
-            assert 'aria-label="Gold Award Challenge, 08 Dec 26"' in content
+            assert 'aria-label="08 Dec 26 Gold Award Challenge"' in content
 
 
 def test_completions_list_and_confirmed_withdrawal(client, samples):
     member = Member.objects.get(pk="DD_00000004")
     completion = member.counting_completions().get(item_id="UMA_HA_ANIMAL_ATHLETES")
     other = member.counting_completions().get(item_id="UMA_HA_BIODIVERSITY_BLITZ")
+    presentation = Event.objects.create(
+        member=member,
+        item=Item.objects.get(pk="IB_KM_ASPIRATIONS"),
+        type_id="PRESENTED",
+        date="2026-09-08",
+    )
     sign_in(client, "owner@example.invalid")
     page = reverse("badges_member_detail", args=[member.pk])
     url = reverse("badges_withdraw", args=[member.pk])
@@ -601,7 +607,7 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert '<h3 class="completion-date">' not in content
     assert "Camp — Stage 3: All Pitch In" in content
     assert ">Done</a>" not in content
-    assert 'name="completion"' not in content
+    assert 'name="event"' not in content
     rows = content.split('<ul class="completions">')[1].split("</ul>")[0]
     assert rows.count('datetime="2026-09-08"') == 2
     rows = [row.split("</li>")[0] for row in rows.split("<li>")[1:]]
@@ -612,15 +618,23 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     response = client.get(page, {"withdraw": "1"})
     content = response.content.decode()
     assert f'href="{page}">Done</a>' in content
-    assert content.count('name="completion"') == len(completions)
-    assert 'href="?all=1&amp;withdraw=1">Show all (11)</a>' in content
+    assert content.count('name="event"') == len(response.context["displayed_events"])
+    assert (
+        f'href="?all=1&amp;withdraw=1">Show all ({response.context["displayed_count"]})</a>'
+        in content
+    )
     rows = content.split('<ul class="completions">')[1].split("</ul>")[0]
     rows = [row.split("</li>")[0] for row in rows.split("<li>")[1:]]
-    assert len(rows) == len(completions)
-    for row, event in zip(rows, completions, strict=True):
-        assert f'name="completion" value="{event.pk}"' in row
+    assert len(rows) == len(response.context["displayed_events"])
+    for row, event in zip(rows, response.context["displayed_events"], strict=True):
+        assert f'name="event" value="{event.pk}"' in row
+        assert row.index("<input ") < row.index("<time ") < row.index("<span>")
         assert f'<time datetime="{event.date.isoformat()}">' in row
-        assert escape(str(event.item)) in row
+        if event.type_id == "PRESENTED":
+            assert f"<span>Presented: {escape(str(event.item))}</span>" in row
+            assert event.date.strftime("%d %b %y") in row
+        else:
+            assert escape(str(event.item)) in row
     response = client.get(page, {"withdraw": "1", "all": "1"})
     assert len(response.context["completions"]) == 11
     assert f'href="{page}?all=1">Done</a>' in response.content.decode()
@@ -637,31 +651,36 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
 
     assert client.post(url, {"save": "1"}).status_code == 302
     assert Event.objects.count() == count
-    selection = {"start": "1", "completion": [completion.pk, other.pk]}
+    selection = {
+        "start": "1",
+        "event": [completion.pk, other.pk, presentation.pk],
+    }
     confirmation = client.post(url, selection).url
     response = client.get(confirmation)
-    assert b"Withdraw completions?" in response.content
+    assert b"Withdraw events?" in response.content
     assert b"Animal athletes" in response.content
     assert b"Biodiversity blitz" in response.content
+    assert b"Presented: Aspirations" in response.content
     assert completion.date.isoformat().encode() in response.content
     assert other.date.isoformat().encode() in response.content
+    assert b"Presented 2026-09-08" in response.content
     assert Event.objects.count() == count
     assert client.post(confirmation, {"cancel": "1"}).url == page
     assert Event.objects.count() == count
 
     confirmation = client.post(url, selection).url
     assert client.post(confirmation, {"save": "1"}).url == page
-    for selected in (completion, other):
+    for selected in (completion, other, presentation):
         withdrawal = Event.objects.get(type_id="WITHDRAWN", withdraws=selected)
         assert withdrawal.member == member and withdrawal.item == selected.item
         assert withdrawal.created_by.email == "owner@example.invalid"
-        assert Event.objects.filter(pk=selected.pk, type_id="COMPLETED").exists()
+        assert Event.objects.filter(pk=selected.pk, type_id=selected.type_id).exists()
     response = client.get(page)
     assert completion not in response.context["completions"]
     assert other not in response.context["completions"]
     assert withdrawal not in response.context["completions"]
-    assert b"Withdrew 2 completions." in response.content
-    assert b'name="completion"' not in response.content
+    assert b"Withdrew 3 events." in response.content
+    assert b'name="event"' not in response.content
     after = next(
         theme.progress.uma_minutes
         for theme in response.context["report"].themes
@@ -671,7 +690,7 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert client.post(confirmation, {"save": "1"}).url == page
     assert Event.objects.filter(withdraws=completion).count() == 1
     with pytest.raises(Event.DoesNotExist):
-        withdraw_completions(
+        withdraw_events(
             Person.objects.get(email="owner@example.invalid"),
             member.pk,
             [completion.pk],
@@ -679,11 +698,80 @@ def test_completions_list_and_confirmed_withdrawal(client, samples):
     assert Event.objects.filter(withdraws=completion).count() == 1
 
 
+def test_owner_can_withdraw_presentation_and_badge_is_owed(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    badge = Item.objects.get(pk="IB_KM_ASPIRATIONS")
+    presentation = Event.objects.create(
+        member=member,
+        item=badge,
+        type_id="PRESENTED",
+        date="2026-12-08",
+    )
+    sign_in(client, "owner@example.invalid")
+    page = reverse("badges_member_detail", args=[member.pk])
+    url = reverse("badges_withdraw", args=[member.pk])
+    response = client.get(page, {"withdraw": "1"})
+
+    assert b'<time datetime="2026-12-08">08 Dec 26</time>' in response.content
+    assert b"<span>Presented: Aspirations</span>" in response.content
+    assert f'name="event" value="{presentation.pk}"'.encode() in response.content
+
+    confirmation = client.post(url, {"start": "1", "event": str(presentation.pk)}).url
+    response = client.get(confirmation)
+    assert b"Presented: Aspirations" in response.content
+    assert b"Presented 2026-12-08" in response.content
+    assert client.post(confirmation, {"save": "1"}).url == page
+    assert Event.objects.filter(type_id="WITHDRAWN", withdraws=presentation).exists()
+
+    response = client.get(page)
+    assert b"Awaiting presentation" in response.content
+    owed = client.get(reverse("badges_owed"))
+    assert any(
+        group["badge"].pk == badge.pk
+        and any(choice["member"].pk == member.pk for choice in group["choices"])
+        for group in owed.context["groups"]
+    )
+
+
+def test_withdraw_presented_skills_builder_stages_are_distinguishable(client, samples):
+    member = Member.objects.get(pk="CC_00000003")
+    events = [
+        Event.objects.create(
+            member=member,
+            item_id=f"SB_KM_NETWORK_{stage}",
+            type_id="PRESENTED",
+            date="2026-12-08",
+        )
+        for stage in (3, 4)
+    ]
+    sign_in(client, "owner@example.invalid")
+    page = reverse("badges_member_detail", args=[member.pk])
+    content = client.get(page, {"withdraw": "1", "all": "1"}).content.decode()
+    for event in events:
+        label = f"Presented: Network — Stage {event.item.stage}"
+        assert f'aria-label="08 Dec 26 {label}"' in content
+        assert f"<span>{label}</span>" in content
+
+    url = reverse("badges_withdraw", args=[member.pk])
+    confirmation = client.post(
+        url, {"start": "1", "event": [event.pk for event in events]}
+    ).url
+    content = client.get(confirmation).content.decode()
+    for stage in (3, 4):
+        assert f"Presented: Network — Stage {stage}" in content
+
+
 def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, samples):
     member = Member.objects.get(pk="DD_00000004")
     completion = member.counting_completions().first()
+    presentation = Event.objects.create(
+        member=member,
+        item=Item.objects.get(pk="IB_KM_ASPIRATIONS"),
+        type_id="PRESENTED",
+        date="2026-12-08",
+    )
     owner = Person.objects.get(email="owner@example.invalid")
-    withdraw_completions(owner, member.pk, [completion.pk])
+    withdraw_events(owner, member.pk, [completion.pk])
     sign_in(client, "viewer@example.invalid")
     response = client.get(reverse("badges_member_detail", args=[member.pk]))
     assert completion not in response.context["completions"]
@@ -700,15 +788,21 @@ def test_viewer_cannot_withdraw_and_sees_only_counting_completions(client, sampl
         ).content.decode()
         assert "Withdraw…" not in content
         assert ">Done</a>" not in content
-        assert 'name="completion"' not in content
+        assert 'name="event"' not in content
     url = reverse("badges_withdraw", args=[member.pk])
     assert client.get(url).status_code == 403
     assert client.post(url, {"start": "1"}).status_code == 403
     with pytest.raises(NotAllowed):
-        withdraw_completions(
+        withdraw_events(
             Person.objects.get(email="viewer@example.invalid"),
             member.pk,
             [completion.pk],
+        )
+    with pytest.raises(NotAllowed):
+        withdraw_events(
+            Person.objects.get(email="viewer@example.invalid"),
+            member.pk,
+            [presentation.pk],
         )
 
 
@@ -727,7 +821,7 @@ def test_withdrawal_rejects_wrong_member_and_stale_confirmation(client, samples)
         [completion.pk, completion.pk],
         [completion.pk, "9223372036854775808"],
     ):
-        response = client.post(url, {"start": "1", "completion": selected}, follow=True)
+        response = client.post(url, {"start": "1", "event": selected}, follow=True)
         assert response.redirect_chain[-1][0] == page
         assert (
             b"Choose at least one" in response.content
@@ -736,15 +830,15 @@ def test_withdrawal_rejects_wrong_member_and_stale_confirmation(client, samples)
         )
         assert not Event.objects.filter(withdraws__in=[completion, other]).exists()
     confirmation = client.post(
-        url, {"start": "1", "completion": [completion.pk, other.pk]}
+        url, {"start": "1", "event": [completion.pk, other.pk]}
     ).url
     assert client.get(confirmation).status_code == 200
-    withdraw_completions(owner, member.pk, [completion.pk])
+    withdraw_events(owner, member.pk, [completion.pk])
     response = client.post(confirmation, {"save": "1"}, follow=True)
     assert response.redirect_chain[-1][0] == page
     assert b"no longer available" in response.content
     assert Event.objects.filter(withdraws=completion).count() == 1
     assert not Event.objects.filter(withdraws=other).exists()
     with pytest.raises(Event.DoesNotExist):
-        withdraw_completions(owner, member.pk, [completion.pk, other.pk])
+        withdraw_events(owner, member.pk, [completion.pk, other.pk])
     assert not Event.objects.filter(withdraws=other).exists()

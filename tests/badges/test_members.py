@@ -174,14 +174,19 @@ def test_withdrawn_completions_do_not_count():
 
 @pytest.mark.parametrize("method", ["save", "bulk_create", "full_clean"])
 @pytest.mark.parametrize("mismatch", ["member", "item", "type"])
-def test_withdrawal_must_target_matching_completion(method, mismatch):
+@pytest.mark.parametrize("event_type", ["COMPLETED", "PRESENTED"])
+def test_withdrawal_must_target_matching_event(method, mismatch, event_type):
     member = Member.objects.create(id="AV_21EE83B6")
     other = Member.objects.create(id="BB_00000002")
-    item = Item.objects.get(pk="GAC")
+    item = (
+        Item.objects.get(pk="GAC")
+        if event_type == "COMPLETED"
+        else Item.objects.create(id="IB_TEST", kind_id="IB")
+    )
     other_item = Item.objects.create(id="OTHER", kind_id=item.kind_id)
     target = Event.objects.create(
         member=member,
-        type_id="WITHDRAWN" if mismatch == "type" else "COMPLETED",
+        type_id="WITHDRAWN" if mismatch == "type" else event_type,
         item=item,
         date=date(2026, 1, 1),
     )

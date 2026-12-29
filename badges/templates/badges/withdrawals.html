@@ -10,7 +10,7 @@
         <div>
           <strong>{% if withdrawal.item.parent %}{% guide_name withdrawal.item.parent %}{% if withdrawal.item.parent.stage %} — Stage {{ withdrawal.item.parent.stage }}{% endif %}: {% endif %}{% guide_name withdrawal.item %}</strong>
           <div><a href="{% url 'badges_member_detail' withdrawal.member.id %}">{{ withdrawal.member.id }}</a></div>
-          <small>Completed <time datetime="{{ withdrawal.withdraws.date|date:'Y-m-d' }}">{{ withdrawal.withdraws.date|display_date }}</time> <span class="withdrawal-separator">·</span> by {{ withdrawal.changed_by.email|default:"Unknown" }}</small>
+          <small>{% if withdrawal.withdraws.type_id == "PRESENTED" %}Presented{% else %}Completed{% endif %} <time datetime="{{ withdrawal.withdraws.date|date:'Y-m-d' }}">{{ withdrawal.withdraws.date|display_date }}</time> <span class="withdrawal-separator">·</span> by {{ withdrawal.changed_by.email|default:"Unknown" }}</small>
         </div>
       </li>
     {% empty %}
