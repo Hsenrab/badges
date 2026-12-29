@@ -201,7 +201,7 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     assert content.index("<h2>Take Action</h2>") < content.index(
         "<h2>Our programme</h2>"
     )
-    for filename in ("programme.svg", "find-out-more-qr.svg"):
+    for filename in ("programme.svg", "find-out-more-qr.png"):
         assert f"/static/{filename}" in content
     for text in (
         "Find out more",

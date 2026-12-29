@@ -196,7 +196,7 @@ A one-page report for parents, with:
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
-- The content is the **same on every report**. The programme picture in `badges/static/programme.svg` is still generic. The Find out more link in `badges/templates/badges/parent_report.html` goes to Girlguiding's programme overview; its QR picture is currently `badges/static/find-out-more-qr.svg`, to be replaced by `badges/static/find-out-more-qr.png` when supplied. "What next?" has the real wording in `badges/templates/badges/what_next.html`.
+- The content is the **same on every report**. The programme picture in `badges/static/programme.svg` is still generic. The Find out more link and QR picture in `badges/templates/badges/parent_report.html` both go to Girlguiding's programme overview. "What next?" has the real wording in `badges/templates/badges/what_next.html`.
 - The Interest Badge resources QR picture and its short HTTPS address live in the database, not the repository. An Owner uploads `interest-badges-qr.png` or `interest-badges-qr.svg` (up to 256 KB), together with `interest-badges-url.txt` containing its address, using **Update** and confirms the preview. Keep real files in `private/`. When none has been imported, the report asks parents to request the link from their leader.
 - Badges outside the programme (HOW-17, *next*) won't be on the parent report.
 
