@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-@description('Globally unique web app name; also the PostgreSQL Entra principal name.')
+@description('Globally unique web app name.')
 param appName string
 param location string = 'swedencentral'
 @description('Resource ID of the existing shared Linux App Service plan, in the same region.')
@@ -13,12 +13,19 @@ param applicationInsightsConnectionString string
 @description('Django signing key supplied from Azure, never stored in source or GitHub.')
 param djangoSecretKey string
 
+resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  name: '${appName}-id'
+}
+
 resource webApp 'Microsoft.Web/sites@2023-12-01' = {
   name: appName
   location: location
   kind: 'app,linux'
   identity: {
-    type: 'SystemAssigned'
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${appIdentity.id}': {}
+    }
   }
   tags: {
     app: appName
@@ -31,7 +38,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
       linuxFxVersion: 'PYTHON|3.13'
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
-      appCommandLine: 'python manage.py migrate --noinput && gunicorn config.wsgi:application --bind=0.0.0.0:8000'
+      appCommandLine: 'python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind=0.0.0.0:8000'
       appSettings: [
         {
           name: 'POSTGRES_HOST'
@@ -43,7 +50,11 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         }
         {
           name: 'POSTGRES_USER'
-          value: appName
+          value: appIdentity.name
+        }
+        {
+          name: 'AZURE_CLIENT_ID'
+          value: appIdentity.properties.clientId
         }
         {
           name: 'DJANGO_SETTINGS_MODULE'
@@ -72,5 +83,5 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
 
 output webAppName string = webApp.name
 output webAppUrl string = 'https://${webApp.properties.defaultHostName}'
-output managedIdentityPrincipalId string = webApp.identity.principalId
+output managedIdentityPrincipalId string = appIdentity.properties.principalId
 output possibleOutboundIpAddresses string = webApp.properties.possibleOutboundIpAddresses

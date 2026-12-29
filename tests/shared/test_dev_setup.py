@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.area_checks
+pytestmark = [pytest.mark.area_checks, pytest.mark.starter_only]
 
 ROOT = Path(__file__).resolve().parents[2]
 

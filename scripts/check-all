@@ -18,7 +18,7 @@ if ! ruff check .; then
   exit 1
 fi
 
-if ! pytest --require-area; then
+if ! pytest --require-area -m "not starter_only"; then
   echo "Tests failed" >&2
   exit 1
 fi

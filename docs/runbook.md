@@ -13,6 +13,9 @@ The Azure setup script and Deploy workflow must be in place before using this
 runbook. Run commands on your Windows laptop in PowerShell, with Azure CLI,
 GitHub CLI and PostgreSQL 17 command-line tools installed.
 
+On Azure, startup collects static files after migrations and before Gunicorn.
+WhiteNoise serves the collected files with compressed, hashed filenames.
+
 ## Roll back code
 
 In GitHub, find the previous working `vX.Y.Z` release tag and the current
