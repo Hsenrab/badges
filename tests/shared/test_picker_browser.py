@@ -11,7 +11,7 @@ from django.test import RequestFactory
 
 from shared.ui.views import pick_list_context
 
-pytestmark = pytest.mark.area_pages
+pytestmark = [pytest.mark.area_pages, pytest.mark.starter_only]
 
 
 def test_picker_ignores_out_of_order_responses(tmp_path):

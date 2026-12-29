@@ -84,3 +84,13 @@ def test_app_area_on_module_labels_tests(tmp_path):
         "    def test_it(self): pass\n"
     )
     assert collect(test_file, "--require-area").returncode == 0
+
+
+def test_starter_only_still_requires_an_area(tmp_path):
+    test_file = tmp_path / "test_starter_only.py"
+    test_file.write_text(
+        "import pytest\n@pytest.mark.starter_only\ndef test_it(): pass\n"
+    )
+    result = collect(test_file, "--require-area", "-m", "starter_only")
+    assert result.returncode != 0
+    assert "test_it" in result.stderr

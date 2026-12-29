@@ -1,7 +1,9 @@
+import os
+
 from azure.identity import ManagedIdentityCredential
 from django.db.backends.postgresql.base import DatabaseWrapper as PostgreSQLWrapper
 
-credential = ManagedIdentityCredential()
+credential = ManagedIdentityCredential(client_id=os.environ.get("AZURE_CLIENT_ID"))
 
 
 class DatabaseWrapper(PostgreSQLWrapper):

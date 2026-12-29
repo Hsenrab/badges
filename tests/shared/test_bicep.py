@@ -43,7 +43,10 @@ def test_app_infrastructure_contract():
     assert "defaultValue" not in key
     [web_app] = template["resources"]
     assert web_app["type"] == "Microsoft.Web/sites"
-    assert web_app["identity"]["type"] == "SystemAssigned"
+    assert web_app["identity"]["type"] == "UserAssigned"
+    [identity_id] = web_app["identity"]["userAssignedIdentities"]
+    assert "appName" in identity_id
+    assert "format('{0}-id'" in identity_id
     assert web_app["tags"] == {"app": "[parameters('appName')]"}
     properties = web_app["properties"]
     assert properties["serverFarmId"] == "[parameters('planResourceId')]"
@@ -55,12 +58,14 @@ def test_app_infrastructure_contract():
     )
     assert config["appCommandLine"] == (
         "python manage.py migrate --noinput && "
+        "python manage.py collectstatic --noinput && "
         "gunicorn config.wsgi:application --bind=0.0.0.0:8000"
     )
     settings = {item["name"]: item["value"] for item in config["appSettings"]}
     assert settings["POSTGRES_HOST"] == "[parameters('postgresHost')]"
     assert settings["POSTGRES_DB"] == "[parameters('databaseName')]"
-    assert settings["POSTGRES_USER"] == "[parameters('appName')]"
+    assert "format('{0}-id'" in settings["POSTGRES_USER"]
+    assert settings["AZURE_CLIENT_ID"].endswith(".clientId]")
     assert settings["DJANGO_SETTINGS_MODULE"] == "config.settings"
     assert settings["APPLICATIONINSIGHTS_CONNECTION_STRING"] == (
         "[parameters('applicationInsightsConnectionString')]"

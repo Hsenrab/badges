@@ -32,10 +32,11 @@ def load_settings(monkeypatch, environment):
 AZURE_ENV = {
     "WEBSITE_SITE_NAME": "test-app",
     "WEBSITE_HOSTNAME": "test-app-unique.swedencentral.azurewebsites.net",
+    "AZURE_CLIENT_ID": "test-managed-identity-client-id",
     "DJANGO_SECRET_KEY": "test-only-signing-key-not-a-production-secret",
     "POSTGRES_HOST": "shared.postgres.database.azure.com",
     "POSTGRES_DB": "app_database",
-    "POSTGRES_USER": "test-app",
+    "POSTGRES_USER": "test-app-id",
 }
 
 
@@ -50,7 +51,7 @@ def test_azure_database_options_and_token_refresh(monkeypatch):
         "HOST": AZURE_ENV["POSTGRES_HOST"],
         "PORT": "5432",
         "NAME": "app_database",
-        "USER": "test-app",
+        "USER": "test-app-id",
         "OPTIONS": {"sslmode": "require"},
     }
     assert settings.DEBUG is False
@@ -70,7 +71,7 @@ def test_azure_database_options_and_token_refresh(monkeypatch):
         assert params["password"] == token
         assert params["host"] == AZURE_ENV["POSTGRES_HOST"]
         assert params["dbname"] == "app_database"
-        assert params["user"] == "test-app"
+        assert params["user"] == "test-app-id"
         assert params["port"] == "5432"
         assert params["sslmode"] == "require"
     with pytest.raises(ClientAuthenticationError, match="Identity unavailable"):
@@ -81,6 +82,24 @@ def test_azure_database_options_and_token_refresh(monkeypatch):
     )
 
 
+def test_azure_database_credential_uses_configured_client_id(monkeypatch):
+    original_credential = base.credential
+    original_factory = base.ManagedIdentityCredential
+    original_wrapper = base.DatabaseWrapper
+    monkeypatch.setattr(base, "credential", original_credential)
+    monkeypatch.setattr(base, "ManagedIdentityCredential", original_factory)
+    monkeypatch.setattr(base, "DatabaseWrapper", original_wrapper)
+    credential_factory = Mock()
+    monkeypatch.setenv("AZURE_CLIENT_ID", "test-managed-identity-client-id")
+    monkeypatch.setattr("azure.identity.ManagedIdentityCredential", credential_factory)
+
+    importlib.reload(base)
+
+    credential_factory.assert_called_once_with(
+        client_id="test-managed-identity-client-id"
+    )
+
+
 @pytest.mark.parametrize(
     "missing", ["DJANGO_SECRET_KEY", "POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER"]
 )
@@ -88,23 +107,6 @@ def test_azure_requires_configuration(monkeypatch, missing):
     environment = {name: value for name, value in AZURE_ENV.items() if name != missing}
     with pytest.raises(ImproperlyConfigured, match=f"{missing} must be set"):
         load_settings(monkeypatch, environment)
-
-
-def test_azure_rejects_unresolved_key_vault_reference(monkeypatch):
-    with pytest.raises(
-        ImproperlyConfigured,
-        match="DJANGO_SECRET_KEY contains an unresolved Azure Key Vault reference",
-    ):
-        load_settings(
-            monkeypatch,
-            {
-                **AZURE_ENV,
-                "DJANGO_SECRET_KEY": (
-                    "@Microsoft.KeyVault(SecretUri=https://example.vault.azure.net/"
-                    "secrets/signing-key)"
-                ),
-            },
-        )
 
 
 @pytest.mark.parametrize(

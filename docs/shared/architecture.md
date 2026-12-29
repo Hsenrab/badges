@@ -227,6 +227,14 @@ Label each test with `@pytest.mark.area_<area>` (or `pytestmark` for a whole mod
 Add app area names to `<app>/areas.py`; shared areas are in `shared/areas.py`.
 Older apps without `<app>/areas.py` use the app name as their area until they add the registry.
 
+### Starter-only tests
+
+Mark a test in `tests/shared/` with `@pytest.mark.starter_only` (or add it to
+the module's `pytestmark`) when it checks only starter-owned code that no
+app-owned change (settings, models, pages or app CSS) can affect. Keep its area
+label: the starter's Check runs these tests with `--require-area`, while app
+`check` and `check-all` skip them.
+
 ---
 
 ## 10. Proposals and imports
