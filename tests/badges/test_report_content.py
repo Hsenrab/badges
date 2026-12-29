@@ -60,7 +60,13 @@ def test_owner_imports_resources_and_both_reports_show_picture(client):
             in html
         )
         assert 'alt="QR code for Interest Badge resources"' in html
+        assert (
+            '<a href="https://example.invalid">Resources for Interest Badges</a>'
+            in html
+        )
+        assert '<a href="https://example.invalid">Find out more</a>' in html
         assert html.count("https://example.invalid") == 2
+        assert ">https://example.invalid<" not in html
         assert "Ask your leader" not in html
 
 

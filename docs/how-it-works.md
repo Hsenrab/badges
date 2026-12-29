@@ -183,7 +183,7 @@ Owners can open a read-only list of withdrawn completions and Presented events f
 
 ### HOW-23 Printing reports
 
-Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. The programme picture, both available QR codes and their addresses print with the report. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
+Leaders can open a parent's report from a member's progress page or the members list, or print all current members' reports from the list. Print all shows members in ID order and leaves out members marked as left. Reports print in A4 portrait, each starting on a new page, with no menu, header or buttons. Theme cards print two across, in colour, without splitting a card; the “How do I complete this theme?” details are shown open. The programme picture and available QR codes print with their captions as plain text, without their addresses. Each sample report fits one page; a longer real report continues on another page without splitting a card. Print all uses a fixed number of database queries, regardless of the number of members.
 
 ### HOW-24 The parent report
 
@@ -195,7 +195,7 @@ A one-page report for parents, with:
 |---|---|
 | **Title** | "Programme Record", the member ID and the month printed, e.g. `Programme Record AV_21EE83B6 Dec-26` |
 | **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left (HOW-13), expanded when printed |
-| **Our programme** | Girlguiding's programme graphic, with two QR codes: "Find out more" and "Resources for Interest Badges" |
+| **Our programme** | Girlguiding's programme graphic, with two QR codes whose captions, "Find out more" and "Resources for Interest Badges", link to their addresses without displaying them |
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
 | **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 

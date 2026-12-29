@@ -541,6 +541,16 @@ main:has(.removed-page) {
     width: 4rem;
   }
 
+  .report-qr-codes a {
+    display: inline;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .report-qr-codes a::after {
+    content: none;
+  }
+
   .report-theme {
     break-inside: avoid;
   }

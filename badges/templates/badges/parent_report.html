@@ -14,12 +14,12 @@
         <div class="report-qr-codes">
           <figure>
             <img src="{% static 'find-out-more-qr.svg' %}" alt="QR code for more programme information">
-            <figcaption>Find out more<br>https://example.invalid</figcaption>
+            <figcaption><a href="https://example.invalid">Find out more</a></figcaption>
           </figure>
           <figure>
             {% if resources %}
               <img src="{{ resources.image }}" alt="QR code for Interest Badge resources">
-              <figcaption>Resources for Interest Badges<br>{{ resources.address }}</figcaption>
+              <figcaption><a href="{{ resources.address }}">Resources for Interest Badges</a></figcaption>
             {% else %}
               <figcaption>Ask your leader for the Interest Badge resources link.</figcaption>
             {% endif %}
