@@ -101,6 +101,10 @@ def propose_members_import(person, files, mode):
                     item_id = row["activity_id"].strip()
                     if item_id not in items:
                         raise ValueError(f"Unknown activity {item_id}")
+                    if items[item_id] in {"TA", "AW"}:
+                        raise ValueError(
+                            "Awards are calculated, not imported as completions"
+                        )
                     badge = items[item_id] in {"IB", "SB"}
                     presented_text = (row.get("presented_date") or "").strip()
                     if badge and not presented_text:

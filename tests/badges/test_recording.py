@@ -85,6 +85,15 @@ def test_record_completions_accepts_any_catalogue_item_and_empty_members(samples
     assert Event.objects.filter(member=member, item=item, type_id="COMPLETED").exists()
 
 
+@pytest.mark.parametrize("kind", ["TA", "AW"])
+def test_recording_rejects_calculated_awards(samples, kind):
+    award = Item.objects.create(id=f"{kind}_TEST", name="Award", kind_id=kind)
+    member = Member.objects.get(pk="AA_00000001")
+    with pytest.raises(ValueError, match="calculated"):
+        record_many(samples, [award], date(2026, 12, 1), [member])
+    assert not Event.objects.filter(item=award).exists()
+
+
 def test_duplicate_completion_reports_counting_date_and_still_records(samples):
     item = Item.objects.get(pk="UMA_TA_A_GAME_OF_NO_NOISE")
     member = Member.objects.get(pk="AA_00000001")

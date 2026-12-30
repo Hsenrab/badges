@@ -68,7 +68,7 @@ Every item has an ID, a name and a **kind**, and may have a theme, a parent item
 
 ### HOW-26 Browsing the catalogue
 
-Everyone can browse the catalogue from the menu. Jump links lead to folded, coloured theme cards in imported order and to the Gold Award Challenge card at the end. Each theme shows its counts of UMAs, Skills Builders and Interest Badges. Opening a theme shows a table of UMA names and minutes, and folded Skills Builders and Interest Badges with their part counts; opening a badge shows its parts in order. Skills Builders also show their stage. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
+Everyone can browse the catalogue from the menu. Jump links lead to folded, coloured theme cards in imported order and to the Awards card at the end. Each theme shows its counts of UMAs, Skills Builders and Interest Badges and names its imported theme award. Opening a theme shows a table of UMA names and minutes, and folded Skills Builders and Interest Badges with their part counts; opening a badge shows its parts in order. Skills Builders also show their stage. The Awards card lists the imported section awards, with the Gold Award Challenge as Gold's part. Owners can open the catalogue import from the menu; only the import can change the catalogue (HOW-16).
 
 ### HOW-29 Guides
 
@@ -152,7 +152,7 @@ A member completes a theme when, within that theme, they have:
 | Silver | Any **4** completed themes |
 | Gold | All **6** completed themes **and** the Gold Award Challenge |
 
-The **Gold Award Challenge** is a catalogue item (its own kind, no theme) that a member completes like any other item. Thresholds are data (HOW-06). Awards are calculated whenever they're needed; they're never stored. *(Corrected 8 Dec to match the programme: was 1 / 3 / 6.)*
+Theme awards and section awards are catalogue items that can be named by Presented events; achievement is calculated, not recorded as a completion. The **Gold Award Challenge** is a catalogue item (its own kind, no theme), a part of Gold that a member completes like any other item. The original challenge remains available before the awards file is imported. Thresholds are data (HOW-06). Awards are calculated whenever they're needed; they're never stored. *(Corrected 8 Dec to match the programme: was 1 / 3 / 6.)*
 
 ### HOW-13 What's outstanding
 
@@ -239,16 +239,18 @@ The import reads the CSV files my spreadsheet exports, one per kind of thing. ID
 | `Export_SkillsBuilder_Parts.csv` | `activity_id`, `parent_id`, `name`, `minutes` | Skills Builder parts (`SBP_…_01`), 5 per stage; sort order from the ID |
 | `Export_Interest_Badges.csv` | `interest_badge_id`, `name`, `theme_id`, optional `guide_url` | Interest Badges (`IB_…`) |
 | `Export_InterestBadge_Parts.csv` | `activity_id`, `parent_id`, `name` (blank) | Interest Badge parts (`IBP_…_01`), 3 per badge |
+| `Export_Awards.csv` | `award_id`, `name`, `theme_id`, `parent_id` | Theme awards (`TA_…`), section awards (`AW_…`), and the Gold Award Challenge (`GAC`) |
 | `Export_Members.csv` | `member_id` | Members |
 | `Export_Completions.csv` | `member_id`, `activity_id`, `completion_date` (YYYY-MM-DD), optional `presented_date` (YYYY-MM-DD) | Completion and Presented events |
 
 - Files can be imported together or one at a time; catalogue files are read before completions.
+- Theme awards need a known theme; section awards and `GAC` have no theme. Only `GAC` has a parent, `AW_GOLD`, which must be in the catalogue or import. Use Update to attach the existing challenge to Gold. Unknown award IDs are unusable rows.
 - `guide_url` accepts HTTPS Google Drive file links or public PDF links on `www.girlguiding.org.uk` and `assets.foleon.com`. Drive resource keys in sharing links are kept. A blank removes the guide on Update; omitting the column leaves existing guides unchanged. Real guide links stay in `private/`, not the sample files or the repository.
 - A completion naming a member the app doesn't know adds that member (HOW-16); one naming an unknown item is shown in the preview as a row it can't use.
 - A row for an Interest Badge (`IB_…`) or Skills Builder stage (`SB_…_N`) records its Presented date; its `completion_date` is ignored and may be blank. Achieved dates come from part completions. A badge row without a Presented date, or a part or UMA row with one, is shown as a row the import can't use.
+- Theme and section awards cannot be imported as completions; their achievement is calculated.
 - The preview lists Presented events separately and warns "not achieved yet" when the badge isn't achieved in the app. It can still be saved; both Add and Update add events. The saved message counts presented badges separately.
 - Minutes on Skills Builder parts are kept for information only; **only UMA minutes count towards the 240** (HOW-09).
-- The **Gold Award Challenge** isn't in the export yet; it's added as one extra catalogue row (HOW-12).
 - **The catalogue is still growing:** not every UMA, Skills Builder or Interest Badge is in it yet. More are added over time with the **Add** or **Update** import (HOW-22); until then some themes can't be completed, and that's expected.
 - **Sample data in the repo:** the catalogue files are real (the programme itself). **Members and completions are dummy data** covering the cases the reports must handle (`sample-data/README.md`). My real member and completion exports are never committed; they're imported into the app only.
 - Part completions without a known date carry the **export date**. That's fine for current progress; progress on a past date (HOW-14, *next*) is only accurate for rows with real dates.

@@ -46,6 +46,30 @@ def completion(member="AA_00000001", item="GAC", when="2026-01-01"):
     return {"member_id": member, "activity_id": item, "completion_date": when}
 
 
+def test_calculated_awards_cannot_be_imported_as_completions(owner):
+    Theme.objects.create(code="KM", name="Know Myself")
+    awards = [
+        {"award_id": "TA_KM", "name": "Theme", "theme_id": "KM", "parent_id": ""},
+        {"award_id": "AW_GOLD", "name": "Gold", "theme_id": "", "parent_id": ""},
+        {
+            "award_id": "GAC",
+            "name": "Challenge",
+            "theme_id": "",
+            "parent_id": "AW_GOLD",
+        },
+    ]
+    files = {
+        "Export_Awards.csv": awards,
+        COMPLETIONS: [completion(item=item) for item in ("TA_KM", "AW_GOLD", "GAC")],
+    }
+    proposal = propose_members_import(owner, files, "update")
+    assert len(proposal.problems) == 2
+    assert all("calculated" in row.reason for row in proposal.problems)
+    apply_members_import(owner, files, "update")
+    assert list(Event.objects.values_list("item_id", flat=True)) == ["GAC"]
+    assert Item.objects.get(pk="GAC").parent_id == "AW_GOLD"
+
+
 def test_sample_import_and_repeat(owner):
     files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
     assert len(files[COMPLETIONS]) == 241
