@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 from . import app_settings
 
@@ -113,3 +114,51 @@ if AZURE:
 globals().update(
     {name: value for name, value in vars(app_settings).items() if name.isupper()}
 )
+
+MIDDLEWARE = [
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    *[
+        middleware
+        for middleware in MIDDLEWARE
+        if middleware != "django.middleware.csp.ContentSecurityPolicyMiddleware"
+    ],
+]
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF],
+    "style-src-attr": [CSP.UNSAFE_INLINE],
+    "img-src": [CSP.SELF],
+    "font-src": [CSP.SELF],
+    "connect-src": [CSP.SELF],
+    "worker-src": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+    "form-action": [CSP.SELF],
+    "base-uri": [CSP.SELF],
+    "object-src": [CSP.NONE],
+}
+_csp_additions = getattr(app_settings, "CSP_ADDITIONS", {})
+if not isinstance(_csp_additions, dict):
+    raise ImproperlyConfigured("CSP_ADDITIONS must be a dictionary")
+for directive, sources in _csp_additions.items():
+    if directive not in {
+        "script-src",
+        "style-src",
+        "style-src-attr",
+        "img-src",
+        "font-src",
+        "connect-src",
+        "worker-src",
+    } or not isinstance(sources, (list, tuple)):
+        raise ImproperlyConfigured(f"Invalid CSP additions for {directive}")
+    for source in sources:
+        if (
+            not isinstance(source, str)
+            or not source
+            or any(char.isspace() or char in ";," for char in source)
+            or "unsafe-eval" in source.lower()
+            or source.lower() in {"'none'", "'strict-dynamic'"}
+            or (source.lower() == "'unsafe-inline'" and directive != "style-src-attr")
+        ):
+            raise ImproperlyConfigured(f"Invalid CSP source {source!r} for {directive}")
+        SECURE_CSP[directive].append(source)

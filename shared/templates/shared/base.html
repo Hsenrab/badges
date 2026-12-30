@@ -4,10 +4,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <title>{% block title %}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'shared/style.css' %}">
   <link rel="stylesheet" href="{% static 'app.css' %}">
-  <script src="{% static 'shared/htmx-2.0.8.min.js' %}" defer></script>
+  <script src="{% static 'shared/htmx-2.0.8.min.js' %}" defer></script>{% block head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
@@ -30,6 +31,6 @@
   <main>
     {% include "shared/patterns/messages.html" %}
     {% block content %}{% endblock %}
-  </main>
+  </main>{% block scripts %}{% endblock %}
 </body>
 </html>

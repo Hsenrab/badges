@@ -5,10 +5,15 @@
   "workspaceFolder": "/workspaces/app",
   "remoteUser": "vscode",
   "forwardPorts": [8000],
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "version": "2.93.0"
+    }
+  },
   "remoteEnv": {
     "HOST_PIP_INDEX_URL": "${localEnv:PIP_INDEX_URL}"
   },
-  "postCreateCommand": "bash scripts/dev-setup",
+  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.azure && bash scripts/dev-setup",
   "customizations": {
     "vscode": {
       "extensions": [

@@ -1,11 +1,16 @@
+import mimetypes
 import shutil
 import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.http import HttpResponse
+from django.middleware.csp import ContentSecurityPolicyMiddleware
+from django.template import engines
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
@@ -29,6 +34,9 @@ def test_picker_ignores_out_of_order_responses(tmp_path):
     old_started = threading.Event()
     release_old = threading.Event()
     old_finished = threading.Event()
+    csp = ContentSecurityPolicyMiddleware(lambda request: HttpResponse())(
+        RequestFactory().get("/")
+    )["Content-Security-Policy"]
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -40,10 +48,13 @@ def test_picker_ignores_out_of_order_responses(tmp_path):
                 release_old.set()
                 old_finished.wait(15)
                 content = b""
-            elif path.path == "/htmx.js":
-                content = (
-                    settings.BASE_DIR / "shared/static/shared/htmx-2.0.8.min.js"
-                ).read_bytes()
+            elif path.path.startswith("/static/"):
+                name = path.path.removeprefix("/static/")
+                static_file = finders.find(name)
+                if not static_file:
+                    self.send_error(404)
+                    return
+                content = Path(static_file).read_bytes()
             elif path.path == "/dev/patterns/":
                 params = parse_qs(path.query)
                 if params.get("q") == ["Choice 02"] and not params.get("theme"):
@@ -55,51 +66,54 @@ def test_picker_ignores_out_of_order_responses(tmp_path):
                 content = render_to_string(
                     "shared/patterns/pick_results.html", context
                 ).encode()
-            else:
-                context = pick_list_context(RequestFactory().get("/"))
-                form = render_to_string("shared/patterns/pick_list.html", context)
-                content = f"""<!doctype html><html><head>
-<style>.pick-list__choices {{ height: 40px; overflow: auto }}</style>
-<script src="/htmx.js"></script></head>
-<body>{form}<output id="result">starting</output>
-<script>
-window.addEventListener("error", event => {{
-  document.querySelector("#result").textContent = event.message;
-}});
-document.addEventListener("DOMContentLoaded", async () => {{
+            elif path.path == "/monitor.js":
+                content = b"""
+window.cspViolations = [];
+document.addEventListener("securitypolicyviolation", event => {
+  window.cspViolations.push(event.violatedDirective);
   const result = document.querySelector("#result");
-  function check(condition, message) {{
+  if (result) result.textContent = "CSP violation: " + window.cspViolations.join(", ");
+});
+"""
+            elif path.path == "/harness.js":
+                content = b"""
+window.addEventListener("error", event => {
+  document.querySelector("#result").textContent = event.message;
+});
+document.addEventListener("DOMContentLoaded", async () => {
+  const result = document.querySelector("#result");
+  function check(condition, message) {
     if (!condition) throw new Error(message);
-  }}
-  function settled(action) {{
-    return new Promise(resolve => {{
-      document.body.addEventListener("htmx:afterSettle", resolve, {{once: true}});
+  }
+  function settled(action) {
+    return new Promise(resolve => {
+      document.body.addEventListener("htmx:afterSettle", resolve, {once: true});
       action();
-    }});
-  }}
-  function pause(ms) {{ return new Promise(resolve => setTimeout(resolve, ms)); }}
-  try {{
+    });
+  }
+  function pause(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+  try {
     const search = document.querySelector('[name=q]');
     let requests = 0;
     document.body.addEventListener("htmx:beforeRequest", () => requests++);
-    function filter(value) {{
+    function filter(value) {
       search.value = value;
-      search.dispatchEvent(new Event("input", {{bubbles: true}}));
-    }}
+      search.dispatchEvent(new Event("input", {bubbles: true}));
+    }
     const theme = document.querySelector('[name=theme]');
     document.querySelector("#picker-choice-1").click();
     result.textContent = "old request did not start";
-    await new Promise(resolve => {{
-      document.body.addEventListener("htmx:beforeRequest", resolve, {{once: true}});
+    await new Promise(resolve => {
+      document.body.addEventListener("htmx:beforeRequest", resolve, {once: true});
       filter("Choice 02");
-    }});
+    });
     await fetch("/old-started");
     check(document.querySelector("#picker-results fieldset").disabled, "choices not protected");
     result.textContent = "new filter did not settle";
-    await settled(() => {{
+    await settled(() => {
       theme.value = "Creative";
-      theme.dispatchEvent(new Event("change", {{bubbles: true}}));
-    }});
+      theme.dispatchEvent(new Event("change", {bubbles: true}));
+    });
     await fetch("/release-old");
     const results = document.querySelector("#picker-results");
     const url = new URL(location.href);
@@ -139,10 +153,10 @@ document.addEventListener("DOMContentLoaded", async () => {{
     const favourite = document.querySelector('[name=favourite]');
     const beforeChip = requests;
     result.textContent = "chip did not settle";
-    await settled(() => {{
+    await settled(() => {
       favourite.click();
       check(requests === beforeChip + 1, "chip request was not immediate");
-    }});
+    });
     check(requests === beforeChip + 1 && favourite.checked &&
         document.querySelector("#picker-results").textContent.includes("Showing 15 of 30"),
         "chip did not update results");
@@ -157,13 +171,32 @@ document.addEventListener("DOMContentLoaded", async () => {{
         document.querySelector("#picker-results").textContent.includes("Showing 1 of 30") &&
         document.querySelector("#picker-results").textContent.includes("Favourites"),
         "Enter cleared filters");
+    check(!window.cspViolations.length, "CSP violation: " + window.cspViolations.join(", "));
     result.textContent = "passed";
-  }} catch (error) {{
+  } catch (error) {
     result.textContent = error.message;
-  }}
-}});
-</script></body></html>""".encode()
+  }
+});
+"""
+            else:
+                context = pick_list_context(RequestFactory().get("/"))
+                template = engines["django"].from_string(
+                    '{% extends "shared/base.html" %}'
+                    '{% block head %}<script src="/harness.js" defer></script>{% endblock %}'
+                    '{% block content %}{% include "shared/patterns/pick_list.html" %}'
+                    '<output id="result">starting</output>{% endblock %}'
+                )
+                content = (
+                    template.render(context)
+                    .replace("<head>", '<head><script src="/monitor.js"></script>', 1)
+                    .encode()
+                )
             self.send_response(200)
+            self.send_header("Content-Security-Policy", csp)
+            self.send_header(
+                "Content-Type",
+                mimetypes.guess_type(path.path)[0] or "text/html",
+            )
             self.end_headers()
             try:
                 self.wfile.write(content)

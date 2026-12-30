@@ -1,10 +1,30 @@
 import pytest
 from django.conf import settings
+from django.template import Context, Template
 from django.template.loader import get_template
 from django.test import override_settings
 from django.utils.html import escape
 
 pytestmark = pytest.mark.area_pages
+
+
+def test_page_asset_blocks():
+    template = Template(
+        '{% extends "shared/base.html" %}{% load static %}'
+        '{% block head %}<link rel="stylesheet" href="{% static "map/map.css" %}">'
+        "{% endblock %}{% block scripts %}"
+        '<script type="module" src="{% static "map/map.js" %}"></script>'
+        "{% endblock %}"
+    )
+    content = template.render(Context())
+    stylesheet = '<link rel="stylesheet" href="/static/map/map.css">'
+    script = '<script type="module" src="/static/map/map.js"></script>'
+    assert content.index("shared/htmx-2.0.8.min.js") < content.index(stylesheet)
+    assert (
+        content.index("<head>") < content.index(stylesheet) < content.index("</head>")
+    )
+    assert content.index("</main>") < content.index(script) < content.index("</body>")
+    assert content.split(script, 1)[1].strip() == "</body>\n</html>"
 
 
 @pytest.mark.django_db

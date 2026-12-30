@@ -62,11 +62,27 @@ jobs:
           persist-credentials: false
 
       - name: Sign in to Azure with OIDC
+        id: azure_login
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Explain a failed Azure sign-in
+        if: failure() && steps.azure_login.outcome == 'failure'
+        run: |
+          echo "Azure sign-in failed. On your laptop, rerun: scripts/setup-azure.ps1 -App $APP_NAME -Repo $GITHUB_REPOSITORY -SharedPrefix <prefix> -Apply"
+          echo "Then check that the subject it trusts matches the one GitHub sends."
+          python3 -c 'import base64, json, os, urllib.request
+          url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=api://AzureADTokenExchange"
+          scheme = "bearer "
+          headers = {"Authorization": scheme + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}
+          with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as response:
+              part = json.load(response)["value"].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+          print("GitHub sends the subject: " + claims["sub"])' 2>/dev/null ||
+            echo "Could not read the subject GitHub sends."
 
       - name: Deploy app infrastructure
         run: |

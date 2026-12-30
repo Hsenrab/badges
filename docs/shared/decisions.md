@@ -24,7 +24,7 @@ All decisions below were agreed on 6 December 2026 unless marked otherwise (e.g.
 | **DEC-53 Repos** | All four repos are under my personal GitHub account; private for now *(7 Dec)* | A personal choice; nothing in the design depends on it, so they could be public |
 | **DEC-58 Names** | Journey v2 is renamed **Yonder**. Repo, code folder and Django app share one lowercase name with no version: `badges`, `yonder`, `outofmymind`. The old repos are renamed `-v1` and archived. The board has no "App" field; it groups by repository | One name everywhere; versions in names age badly |
 | **DEC-59 Merge commits only** | Pull requests (tasks into features, features into main) merge with a merge commit. Squash and rebase merging are switched off | Keeps the full history and shows clearly where each task and feature came in |
-| **DEC-60 Board and approval** | One project board across all four repos: **Unrefined → Ready → In Progress → Done**, grouped by repository. GitHub's issue types (DEC-70), **Priority** and **Effort** only; no custom fields. Moving work to **Ready** is the approval; a `waiting-for-me` label flags anything needing me. Detail in How I Work | One place to approve, easy on a phone |
+| **DEC-60 Board and approval** | One project board across all four repos: **Unrefined → Ready → In Progress → Done**, grouped by repository. GitHub's issue types (DEC-70), **Priority** and **Effort** only; no custom fields. Moving work to **Ready** is the approval; a `hold` label flags anything that should not start. Detail in How I Work | One place to approve, easy on a phone |
 
 ## Reuse and sync (Copier)
 

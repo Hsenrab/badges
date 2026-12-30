@@ -85,7 +85,7 @@ for name in main release-tags; do
 done
 
 labels=$(gh api "$api/labels?per_page=100" --paginate --jq '.[].name')
-for label in hold waiting-for-me check-with-me review-fixed from-review high; do
+for label in hold check-with-me review-fixed from-review high; do
   found=false
   while IFS= read -r existing_label; do
     if [[ ${existing_label,,} == "$label" ]]; then

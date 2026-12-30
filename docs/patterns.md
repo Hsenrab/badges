@@ -4,6 +4,47 @@ Follow the [shared style guide](shared/style-guide.md) for the look and page rul
 See `/dev/patterns/` in development for examples. Use the shared stylesheet;
 do not copy the CSS into an app.
 
+## A page's own CSS and scripts
+
+For a page such as yonder's map, use the `head` and `scripts` blocks to load
+its own static files:
+
+```django
+{% extends "shared/base.html" %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'map/map.css' %}">
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{% static 'map/map.js' %}"></script>
+{% endblock %}
+```
+
+## Content Security Policy
+
+Every page enforces a Content Security Policy. Scripts, stylesheets, images,
+fonts, connections and workers default to the app's own origin. Inline style
+attributes are allowed for colour variables; inline scripts and `<style>`
+elements are not.
+
+Add sources in the app-owned `config/app_settings.py`. For example, yonder's
+map needs:
+
+```python
+CSP_ADDITIONS = {
+    "connect-src": ["https://tiles.openfreemap.org"],
+    "worker-src": ["blob:"],
+}
+```
+
+Additions are also supported for `script-src`, `img-src`, `font-src`,
+`style-src`, and `style-src-attr`. They extend rather than replace the starter
+policy. Script `'unsafe-inline'` and `'unsafe-eval'` are rejected at startup;
+`'unsafe-inline'` is accepted only for `style-src-attr`. HTMX uses the shared
+stylesheet for indicators instead of injecting a `<style>` element.
+
 ## Heading font
 
 The app's `app.css` sets `--font-heading`, just as it sets `--accent`. To
@@ -281,12 +322,15 @@ part_labels = [
 
 ```django
 {% include "shared/patterns/bar.html" with flags=parts_done labels=part_labels label="Artist" only %}
+{% include "shared/patterns/bar.html" with flags=parts_done labels=part_labels label="Artist" show_part_prefix=False only %}
 ```
 
 Tap, click or press Enter or Space on a labelled segment to open its label;
 press it again, press Escape or choose elsewhere to close it. Missing labels
 leave their segments unchanged. Smooth and mini bars ignore labels; automatic
 bars hide them when there is too little space for segments. Labels do not print.
+Popup headings start with `Part N · ` by default. Pass `show_part_prefix=False`
+to show only the title; screen readers still hear the part's position and status.
 
 ## Status label
 

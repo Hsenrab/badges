@@ -57,6 +57,9 @@ def test_patterns_gallery_requires_person_and_is_linked_from_home(client):
     assert "445 / 240 min" in content
     assert "<h3>Segment labels</h3>" in content
     assert 'aria-label="Artist: 2 of 3 done"' in content
+    assert 'aria-label="Artist, no part prefix: 2 of 3 done"' in content
+    assert "<strong>Part 1 · Drawing from life</strong>" in content
+    assert "<strong>Drawing from life</strong>" in content
     assert len(re.findall(r"<script\b", content, re.IGNORECASE)) == 1
     assert '<script src="/static/shared/htmx-2.0.8.min.js" defer></script>' in content
     assert content.count('class="bars"') == 4
@@ -415,6 +418,33 @@ def test_progress_segment_labels_have_unique_targets_and_accessible_names():
     assert set(re.findall(r'popovertarget="([^"]+)"', first)).isdisjoint(
         re.findall(r'popovertarget="([^"]+)"', second)
     )
+
+
+@pytest.mark.parametrize("show_part_prefix", [None, True, False])
+def test_progress_segment_part_prefix(show_part_prefix):
+    context = {
+        "flags": [True, False, False],
+        "needed": 2,
+        "labels": [
+            {"title": "Part 1", "detail": "Finished"},
+            {"title": "Printing"},
+            {"title": "<Painting>", "detail": "Not yet"},
+        ],
+    }
+    if show_part_prefix is not None:
+        context["show_part_prefix"] = show_part_prefix
+    content = render_to_string("shared/patterns/bar.html", context)
+    if show_part_prefix is False:
+        assert "<strong>Part 1</strong>" in content
+        assert "<strong>Printing</strong>" in content
+        assert 'aria-label="Done, 1 of 3: Part 1, Finished"' in content
+        assert 'aria-label="Not done, 2 of 3: Printing"' in content
+        assert 'aria-label="Not done, 3 of 3: &lt;Painting&gt;, Not yet"' in content
+    else:
+        assert "<strong>Part 1 · Part 1</strong>" in content
+        assert "<strong>Part 2 · Printing</strong>" in content
+        assert 'aria-label="Part 1, done: Part 1, Finished"' in content
+        assert 'aria-label="Part 2, not done: Printing"' in content
 
 
 def test_compact_bar_escapes_labels_and_skips_empty_entries():
