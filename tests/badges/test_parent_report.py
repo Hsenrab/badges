@@ -80,16 +80,17 @@ def test_print_all_reports_in_id_order_and_omits_left_members(
         "HH_00000008",
         "JJ_00000009",
         "KK_00000010",
+        "LL_00000011",
     ]
     assert [report.member.pk for report in response.context["reports"]] == ids
-    assert response.content.count(b'class="parent-report"') == 10
+    assert response.content.count(b'class="parent-report"') == 11
 
     Member.objects.filter(pk="FF_00000006").update(left=True)
     response = client.get("/members/print/")
     assert [report.member.pk for report in response.context["reports"]] == [
         member_id for member_id in ids if member_id != "FF_00000006"
     ]
-    assert response.content.count(b'class="parent-report"') == 9
+    assert response.content.count(b'class="parent-report"') == 10
     assert b"FF_00000006" not in response.content
 
 
@@ -182,6 +183,7 @@ def test_parent_report_awards(client, samples, member, sentences):
     assert "Achieved <time" not in content
     assert "Presented <time" not in content
     assert "Awaiting presentation" not in content
+    assert 'class="tag">To present' not in content
 
 
 def test_parent_report_gold_achieved(client, samples):

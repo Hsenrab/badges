@@ -63,7 +63,7 @@ def test_member_overview_cards_show_shared_progress_strips(client, samples):
     assert "badges/progress_strip.html" in [t.name for t in response.templates]
     content = response.content.decode()
     cards = content.split('<article class="card">')[1:]
-    assert len(cards) == 10
+    assert len(cards) == 11
     assert (
         content.count("Each theme: Interest Badge · Skills Builder · UMA minutes") == 1
     )
@@ -148,24 +148,30 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
 def test_progress_page_shows_theme_and_award_dates(client, samples, role):
     sign_in(client, f"{role}@example.invalid")
     content = client.get("/members/EE_00000005/").content.decode()
+    assert "Show dates" in content
+    assert "Achieved <time" not in content
+    assert 'class="tag">To present</span>' in content
+    assert '✓ Complete · <span class="tag">To present</span>' in content
+    content = client.get("/members/EE_00000005/?dates=1").content.decode()
+    assert "Hide dates" in content
     know_myself = content.split("<h2>Know Myself</h2>")[1].split("</section>")[0]
     assert (
-        'Achieved <time datetime="2026-09-01">01 Sep 26</time> · Awaiting presentation'
+        'Achieved <time datetime="2026-09-01">01 Sep 26</time> · To present'
         in know_myself
     )
     awards = content.split('<section class="card progress-awards">')[1].split(
         "</section>"
     )[0]
-    bronze, silver, gold = awards.split('class="progress-awards__award"')[1:]
-    assert 'aria-label="2 of 2 done:' in bronze
+    bronze, silver = awards.split('class="progress-awards__award"')[1:]
+    assert "✓ Achieved" in bronze
+    assert 'class="tag">To present</span>' in bronze
+    assert "bar-container" not in bronze
     assert (
-        'Achieved <time datetime="2026-10-06">06 Oct 26</time> · Awaiting presentation'
-        in bronze
+        'Achieved <time datetime="2026-10-06">06 Oct 26</time> · To present' in bronze
     )
     assert 'aria-label="2 of 4 done:' in silver
     assert "Achieved " not in silver
-    assert 'aria-label="2 of 6 done:' in gold
-    assert "Gold Award Challenge: Not done yet" in gold
+    assert "Gold" not in awards
 
     Event.objects.create(
         member_id="GG_00000007",
@@ -174,15 +180,25 @@ def test_progress_page_shows_theme_and_award_dates(client, samples, role):
         date="2026-12-08",
     )
     content = client.get("/members/GG_00000007/").content.decode()
+    assert "Gold Award Challenge: Done" in content
+    assert "Gold Award Challenge: Done <time" not in content
     awards = content.split('<section class="card progress-awards">')[1].split(
         "</section>"
     )[0]
     gold = awards.split('class="progress-awards__award"')[-1]
-    assert 'Done <time datetime="2026-12-08">08 Dec 26</time>' in gold
+    assert "✓ Achieved" in gold
+    assert "bar-container" not in gold
+    content = client.get("/members/GG_00000007/?dates=1").content.decode()
+    gold = (
+        content.split('<section class="card progress-awards">')[1]
+        .split("</section>")[0]
+        .split('class="progress-awards__award"')[-1]
+    )
     assert (
-        'Achieved <time datetime="2026-12-08">08 Dec 26</time> · Awaiting presentation'
+        'Gold Award Challenge: Done <time datetime="2026-12-08">08 Dec 26</time>'
         in gold
     )
+    assert 'Achieved <time datetime="2026-12-08">08 Dec 26</time> · To present' in gold
 
 
 @pytest.mark.parametrize("role", ["owner", "viewer"])
@@ -208,6 +224,9 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         'Achieved <time datetime="2026-03-10">10 Mar 26</time> · '
         'Presented <time datetime="2026-12-08">08 Dec 26</time>'
     )
+    assert "Achieved <time" not in content
+    assert 'class="tag">To present</span>' not in content
+    content = client.get(f"/members/{member.pk}/?dates=1").content.decode()
     assert popovers and all(
         "Achieved " not in pop and "Presented " not in pop for pop in popovers
     )
@@ -231,9 +250,10 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         withdraws=presentation,
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    awaiting = (
-        'Achieved <time datetime="2026-03-10">10 Mar 26</time> · Awaiting presentation'
-    )
+    assert 'class="tag">To present</span>' in content
+    assert "Achieved <time" not in content
+    content = client.get(f"/members/{member.pk}/?dates=1").content.decode()
+    awaiting = 'Achieved <time datetime="2026-03-10">10 Mar 26</time> · To present'
     assert (
         content.count(f'<p class="report-badge-status"><small>{awaiting}</small></p>')
         == 1
@@ -247,8 +267,10 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         date="2026-12-10",
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
+    assert content.count('class="tag">To present</span>') >= 2
+    content = client.get(f"/members/{member.pk}/?dates=1").content.decode()
     network_status = (
-        'Achieved <time datetime="2026-12-10">10 Dec 26</time> · Awaiting presentation'
+        'Achieved <time datetime="2026-12-10">10 Dec 26</time> · To present'
     )
     skills = content.split("<h3>Skills Builders</h3>", 1)[1].split(
         "<h3>UMA minutes</h3>", 1
@@ -262,6 +284,42 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
     assert "Team Effort" in skills and "Not done yet" in skills
     if role == "viewer":
         assert client.get(reverse("badges_owed")).status_code == 403
+
+
+def test_progress_date_toggle_preserves_page_state(client, samples):
+    sign_in(client, "owner@example.invalid")
+    member_url = "/members/CC_00000003/"
+    content = client.get(member_url).content.decode()
+    assert f'href="{member_url}?dates=1">Show dates</a>' in content
+    content = client.get(member_url, {"dates": "1"}).content.decode()
+    assert f'href="{member_url}">Hide dates</a>' in content
+
+    content = client.get(member_url, {"dates": "1", "all": "1"}).content.decode()
+    assert f'href="{member_url}?all=1">Hide dates</a>' in content
+    content = client.get(member_url, {"dates": "1", "withdraw": "1"}).content.decode()
+    assert f'href="{member_url}?withdraw=1">Hide dates</a>' in content
+    assert 'href="?all=1&amp;withdraw=1&amp;dates=1"' in content
+
+
+def test_sample_progress_has_mixed_presentations_and_partial_member(client, samples):
+    sign_in(client, "viewer@example.invalid")
+    gg = client.get("/members/GG_00000007/?dates=1").content.decode()
+    assert 'Presented <time datetime="2026-12-08">08 Dec 26</time>' in gg
+    assert 'class="tag">To present</span>' in gg
+
+    response = client.get("/members/LL_00000011/?dates=1")
+    ll = response.content.decode()
+    assert "Camp" in ll and "Feel Good" in ll and "Influence" in ll
+    badges = [
+        badge
+        for theme in response.context["report"].themes
+        for badge in theme.progress.skills_builders + theme.progress.interest_badges
+    ]
+    assert any(
+        badge.item.name == "Biodiversity" and badge.done == 2 for badge in badges
+    )
+    assert any(badge.item.name == "Communicate" and badge.done == 2 for badge in badges)
+    assert 'Presented <time datetime="2026-12-13">13 Dec 26</time>' in ll
 
 
 def test_interest_badge_segment_labels_use_counting_completions(
@@ -765,7 +823,7 @@ def test_owner_can_withdraw_presentation_and_badge_is_owed(client, samples):
     assert Event.objects.filter(type_id="WITHDRAWN", withdraws=presentation).exists()
 
     response = client.get(page)
-    assert b"Awaiting presentation" in response.content
+    assert b"To present" in response.content
     owed = client.get(reverse("badges_owed"))
     assert any(
         group["badge"].pk == badge.pk

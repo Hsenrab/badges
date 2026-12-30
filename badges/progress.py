@@ -93,6 +93,7 @@ class AwardProgress:
     achieved_date: date | None = None
     challenge_date: date | None = None
     themes_required: int = 0
+    is_next: bool = False
 
     @property
     def themes_needed_words(self):
@@ -361,6 +362,11 @@ def member_progress(person, members):
                     themes_required=themes_required,
                 )
             )
+        next_award = next(
+            (award for award in result.awards if not award.achieved), None
+        )
+        if next_award:
+            next_award.is_next = True
         result.award_summary, result.wide_award_summary = _award_summaries(
             result.awards
         )

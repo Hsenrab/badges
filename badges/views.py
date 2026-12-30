@@ -232,10 +232,19 @@ def member_detail(request, member_id):
     report = results[0]
     completions = list(counting_completions(request.person, report.member))
     show_all = request.GET.get("all") == "1"
+    show_dates = request.GET.get("dates") == "1"
     withdraw_mode = (
         request.person.level == Person.Level.OWNER
         and request.GET.get("withdraw") == "1"
     )
+    date_toggle_query = request.GET.copy()
+    if show_dates:
+        date_toggle_query.pop("dates", None)
+    else:
+        date_toggle_query["dates"] = "1"
+    date_toggle_url = reverse("badges_member_detail", args=[report.member.id])
+    if date_toggle_query:
+        date_toggle_url += f"?{date_toggle_query.urlencode()}"
     displayed_events = (
         list(counting_withdrawable_events(request.person, report.member))
         if withdraw_mode
@@ -257,6 +266,8 @@ def member_detail(request, member_id):
             ),
             "displayed_count": len(displayed_events),
             "show_all": show_all,
+            "show_dates": show_dates,
+            "date_toggle_url": date_toggle_url,
             "withdraw_mode": withdraw_mode,
             "withdrawal_notice": notice,
         },

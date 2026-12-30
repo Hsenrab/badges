@@ -51,7 +51,7 @@ def test_sample_progress_for_all_members(samples, django_assert_num_queries):
     with django_assert_num_queries(5):
         progress = calculate_progress(viewer)
 
-    assert len(progress) == 10
+    assert len(progress) == 11
     expected_minutes = {
         "AA_00000001": (0, 0, 0, 0, 0, 0),
         "BB_00000002": (280, 0, 0, 0, 0, 0),
@@ -63,6 +63,7 @@ def test_sample_progress_for_all_members(samples, django_assert_num_queries):
         "HH_00000008": (145, 95, 105, 90, 125, 90),
         "JJ_00000009": (0, 0, 0, 0, 0, 0),
         "KK_00000010": (0, 0, 0, 0, 0, 60),
+        "LL_00000011": (0, 0, 0, 0, 0, 0),
     }
     assert {
         member: tuple(theme.uma_minutes for theme in result.themes)

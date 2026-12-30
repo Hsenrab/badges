@@ -6,9 +6,10 @@ Catalogue files are the real programme catalogue from my spreadsheet. **Members 
 
 Keep real files, including catalogue guide links, in `private/` instead.
 
-`Export_Completions.csv` includes dummy Presented dates for BB's Aspirations
-and Network stage 3 badges and KK's Influence stage 3 badge. Other achieved
-badges have no Presented date and remain owed.
+`Export_Completions.csv` includes dummy Presented dates for about half of GG's
+achieved Interest Badges and Skills Builder stages, BB's Aspirations and Network
+stage 3 badges, and KK's Influence stage 3 badge. LL has three achieved Skills
+Builder stages across three themes, two Presented and one still owed.
 
 For the example Interest Badge resources QR, sign in as an Owner, open Import,
 select **Update**, and upload `interest-badges-qr.svg` and
@@ -24,7 +25,8 @@ resources link. Keep the real QR picture and address files in `private/`.
 | `DD_00000004` | Have Adventures: Skills Builder 4 of 5 and Interest Badge 2/3, 130 min (11 completions) |
 | `EE_00000005` | Bronze: Know Myself and Be Well complete (28 completions) |
 | `FF_00000006` | Silver: 4 themes complete; UMA minutes over 240 in one theme (60 completions) |
-| `GG_00000007` | All 6 themes complete (Gold still needs the Gold Award Challenge) (83 completions) |
+| `GG_00000007` | All 6 themes complete (Gold still needs the Gold Award Challenge); mixed Presented and owed Interest Badges and Skills Builder stages (83 completions) |
 | `HH_00000008` | UMAs only, spread across themes, no badges (18 completions) |
 | `JJ_00000009` | Interest Badges started in three themes, 1/3 each (3 completions) |
 | `KK_00000010` | Skills Builder with all 5 parts done (counts as complete) (6 completions) |
+| `LL_00000011` | Three achieved Skills Builder stages across three themes (two Presented), plus a 2/3 Interest Badge and a 2/4 Skills Builder (19 completions) |

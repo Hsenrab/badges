@@ -40,7 +40,7 @@ def test_sample_theme_requirements(samples, django_assert_num_queries):
     with django_assert_num_queries(5):
         results = calculate(viewer)
 
-    assert len(results) == 10
+    assert len(results) == 11
     assert len(results["AA_00000001"]) == 6
     for theme in results["AA_00000001"].values():
         assert theme.requirements == [
