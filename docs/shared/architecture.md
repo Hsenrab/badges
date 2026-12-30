@@ -61,6 +61,8 @@ flowchart TB
 | Deploy | Backup → infrastructure → database changes → code → "does it load and sign in" check. A failed backup stops it |
 | Restore | Restores the whole server to a new copy; take the one app's database from it. Hand exports cover a single app |
 
+Query Store stays off on the shared server; set-up checks that it is off and holds no data.
+
 ---
 
 ## 4. Code layout
@@ -149,7 +151,7 @@ a link only to Owners, wrap it in `{% if person.level == "owner" %}` and
 | Visual style *(DEC-75, DEC-97)* | Follow the [shared style guide](style-guide.md); app-specific choices go in `docs/design.md` |
 | Accessibility | AA colour contrast, visible focus outline, respects "reduce motion" |
 | App colours | An app's own colours (e.g. the six badge theme colours) are tokens in its `app.css`, never in the shared stylesheet |
-| App styles | One optional `app.css` per app, using the shared tokens. No inline styles, except setting a colour variable (`--card-colour`, `--bar-colour`, `--tag-colour`) from data. No other library's classes |
+| App styles | One optional `app.css` per app, using the shared tokens. In our own templates, no inline styles except setting a colour variable (`--card-colour`, `--bar-colour`, `--tag-colour`) from data. A vendored library, such as yonder's map, may set inline styles on its own elements. No other library's classes |
 | Interactive bits | Native HTML first: `<dialog>`, `<details>`, popover; HTMX for the rest. The only JavaScript: a few lines to open a `<dialog>` (DEC-87) |
 | Printing | One shared `print.css`: A4 portrait, 12 mm margins, one record per page, nothing split across pages, buttons and menus hidden, colours kept; chips never shrink. Printable pages show an on-screen hint: print at 100% with "Background graphics" ticked (DEC-87) |
 | Browsers | Baseline *Widely available* (iPhone Safari and current desktop browsers); newer features only as an extra that can fail safely |

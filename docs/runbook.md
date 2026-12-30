@@ -16,6 +16,8 @@ GitHub CLI and PostgreSQL 17 command-line tools installed.
 On Azure, startup collects static files after migrations and before Gunicorn.
 WhiteNoise serves the collected files with compressed, hashed filenames.
 
+If Deploy fails at Azure sign-in, rerun `.\scripts\setup-azure.ps1 -App <name> -Repo <owner/repo> -SharedPrefix <prefix> -Apply` and check that the subject it trusts matches the one in the failed run's hint.
+
 ## Roll back code
 
 In GitHub, find the previous working `vX.Y.Z` release tag and the current
@@ -32,6 +34,7 @@ In **Actions → Deploy**, watch the run and check that the app works. The
 workflow runs from the current release tag but deploys the previous tag.
 Database changes must be additive only (DEC-92), so the older code can still
 work with the newer database. Rolling back code does not undo database changes.
+The secret key lives in the web app's settings; each deploy keeps it, and rolling back code does not change it.
 
 ## Restore the database
 
@@ -53,13 +56,16 @@ if ($LASTEXITCODE -ne 0) { throw "Azure sign-in failed." }
 $subscriptionId = "<Azure subscription ID>"
 az account set --subscription $subscriptionId
 if ($LASTEXITCODE -ne 0) { throw "Could not select the subscription." }
-$sharedResourceGroup = "<resource group containing the shared PostgreSQL server>"
-$appResourceGroup = "<resource group containing the web app>"
+$App = "<app name>"
+$Repo = "<GitHub owner/repository>"
+$SharedPrefix = "<shared infrastructure prefix>"
+$sharedGroup = "$SharedPrefix-shared-rg"
+$group = "$App-rg"
+$identity = "$App-id"
+$database = $App.Replace('-', '_')
 $serverName = "<original PostgreSQL server name, without the hostname suffix>"
 $restoreName = "<new globally unique PostgreSQL server name>"
 $restoreTime = "<bad deploy run start time in UTC>"
-$appName = "<web app name and PostgreSQL managed-identity login name>"
-$databaseName = "<app database name>"
 $postgresAdministratorName = "<PostgreSQL Entra administrator user principal name>"
 ```
 
@@ -67,7 +73,7 @@ Restore into the same region as the source (`swedencentral` by default):
 
 ```powershell
 az postgres flexible-server restore `
-  --resource-group $sharedResourceGroup `
+  --resource-group $sharedGroup `
   --name $restoreName `
   --source-server $serverName `
   --restore-time $restoreTime
@@ -88,7 +94,7 @@ $operatorIp = "<your laptop's current public IPv4 address>"
 $restoreFirewallRule = "restore-$([guid]::NewGuid().ToString('N'))"
 try {
   az postgres flexible-server firewall-rule create `
-    --resource-group $sharedResourceGroup --server-name $restoreName `
+    --resource-group $sharedGroup --server-name $restoreName `
     --name $restoreFirewallRule --start-ip-address $operatorIp --end-ip-address $operatorIp
   if ($LASTEXITCODE -ne 0) { throw "Could not create the temporary firewall rule." }
   Start-Sleep -Seconds 120
@@ -103,24 +109,35 @@ try {
 } finally {
   Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
   az postgres flexible-server firewall-rule delete `
-    --resource-group $sharedResourceGroup --server-name $restoreName `
+    --resource-group $sharedGroup --server-name $restoreName `
     --name $restoreFirewallRule --yes
   if ($LASTEXITCODE -ne 0) { Write-Warning "Check and remove the temporary firewall rule in Azure." }
 }
 ```
 
-Confirm `$databaseName` appears, `$appName` is a login in both role and
+Confirm `$database` appears, `$identity` is a login in both role and
 Entra principal results, and its `can_connect` for that database is true.
-Compare its `objectId` with the web app's system-assigned identity:
+Compare its `objectId` with the separate managed identity's principal ID:
 
 ```powershell
-az webapp identity show --resource-group $appResourceGroup --name $appName --query principalId -o tsv
-if ($LASTEXITCODE -ne 0) { throw "Could not read the web app identity." }
+az identity show --resource-group $group --name $identity --query principalId -o tsv
+if ($LASTEXITCODE -ne 0) { throw "Could not read the app identity." }
 ```
 
 If the database, login, identity or its permissions are missing, do not switch
-the app yet. Investigate and use the app's Azure setup procedure to restore
-the managed-identity login and access; do not enable password authentication.
+the app yet. For the original server, rerun
+[`scripts/setup-azure.ps1`](../scripts/setup-azure.ps1) from the app repository:
+
+```powershell
+.\scripts\setup-azure.ps1 -App $App -Repo $Repo -SharedPrefix $SharedPrefix -Apply
+if (-not $?) { throw "Azure setup failed." }
+```
+
+The script selects the single server matching `$SharedPrefix-pg-*` in the
+shared group and updates the Deploy `production` variables, including
+`POSTGRES_HOST`. It cannot be pointed at the copy while the original also
+matches. If the copy needs repair, stop and resolve this limitation before
+switching; do not enable password authentication.
 
 To recover this app, either point only this app at the copy, or copy only its
 database back to the original server. Copying back is not automated; preserve
@@ -132,7 +149,7 @@ the original first and do not replace other apps' databases. For the switch:
    access to the database.
 
    ```powershell
-   az webapp stop --resource-group $appResourceGroup --name $appName
+   az webapp stop --resource-group $group --name $App
    if ($LASTEXITCODE -ne 0) { throw "Could not stop the web app." }
    ```
 
@@ -141,8 +158,8 @@ the original first and do not replace other apps' databases. For the switch:
    switch it back. In Azure App Service, set `POSTGRES_HOST` to the same value:
 
    ```powershell
-   az webapp config appsettings set --resource-group $appResourceGroup `
-     --name $appName --settings "POSTGRES_HOST=$restoreName.postgres.database.azure.com"
+   az webapp config appsettings set --resource-group $group `
+     --name $App --settings "POSTGRES_HOST=$restoreName.postgres.database.azure.com"
    if ($LASTEXITCODE -ne 0) { throw "Could not update the web app." }
    ```
 
@@ -151,7 +168,7 @@ the original first and do not replace other apps' databases. For the switch:
    it; check its backup and firewall settings.
 
    ```powershell
-   az webapp start --resource-group $appResourceGroup --name $appName
+   az webapp start --resource-group $group --name $App
    if ($LASTEXITCODE -ne 0) { throw "Could not start the web app." }
    ```
 
@@ -159,7 +176,7 @@ When the copy is no longer in use and any needed data is safely retained
 elsewhere, delete it (including after a test or a failed attempt):
 
 ```powershell
-az postgres flexible-server delete --resource-group $sharedResourceGroup --name $restoreName --yes
+az postgres flexible-server delete --resource-group $sharedGroup --name $restoreName --yes
 if ($LASTEXITCODE -ne 0) { throw "Could not delete the restored server; check Azure." }
 ```
 

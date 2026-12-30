@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 pytestmark = [pytest.mark.area_checks, pytest.mark.starter_only]
 
@@ -67,4 +68,19 @@ def test_setup_reports_failure_and_stops(setup_runner, failure):
 def test_devcontainer_passes_host_index_to_setup():
     config = json.loads((ROOT / ".devcontainer/devcontainer.json").read_text())
     assert config["remoteEnv"]["HOST_PIP_INDEX_URL"] == "${localEnv:PIP_INDEX_URL}"
-    assert config["postCreateCommand"] == "bash scripts/dev-setup"
+    assert config["postCreateCommand"] == (
+        "sudo chown vscode:vscode /home/vscode/.azure && bash scripts/dev-setup"
+    )
+
+
+def test_devcontainer_includes_pinned_azure_cli():
+    config = json.loads((ROOT / ".devcontainer/devcontainer.json").read_text())
+    assert config["features"]["ghcr.io/devcontainers/features/azure-cli:1"] == {
+        "version": "2.93.0"
+    }
+
+
+def test_devcontainer_persists_azure_sign_in():
+    compose = yaml.safe_load((ROOT / ".devcontainer/compose.yml").read_text())
+    assert "azure-data:/home/vscode/.azure" in compose["services"]["app"]["volumes"]
+    assert "azure-data" in compose["volumes"]

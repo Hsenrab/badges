@@ -11,7 +11,7 @@ Use these rules when a pull request comment asks you to fix GitHub Copilot code 
 
 | Severity | What to do |
 |---|---|
-| High | Fix it, unless it's about code this pull request didn't change and isn't about security or access: then don't fix it here, list it as a follow-up (see Reporting). |
+| High | Fix it, unless it's about code this pull request didn't change and isn't about security or access: then don't fix it here, list it as a follow-up (see Reporting). Don't fix a High that is outside the security scope in `shared-review.instructions.md`, or is a narrower version of a point the owner accepted. List it under 'Review comments not fixed' with the reason 'Out of security scope', follow-up no. |
 | Medium | Fix it if **any** "Fix" rule below applies, unless a "Don't fix" rule also applies. |
 | Low | Don't fix. |
 | No severity | Treat it as Medium. |
@@ -51,9 +51,9 @@ Add this section to your reply comment on the pull request, even if it's empty:
 ### Review comments not fixed
 | Severity | File and line | Comment (one line) | Reason | Follow-up |
 |---|---|---|---|---|
-| ... | ... | ... | Style / Over-engineering / Out of scope / Needs a decision / Conflicts with DEC-xx / Too big for the benefit / Not in this change | yes / no |
+| ... | ... | ... | Style / Over-engineering / Out of scope / Out of security scope / Needs a decision / Conflicts with DEC-xx / Too big for the benefit / Not in this change | yes / no |
 ```
 
-**Follow-up = yes** only for: Out of scope, Needs a decision, Too big for the benefit, or Not in this change (a High in code this pull request didn't change). When the pull request merges, a workflow turns each "yes" row into an issue for me to sort out. Never "yes" for Style, Over-engineering or Conflicts with DEC-xx.
+**Follow-up = yes** only for: Out of scope, Needs a decision, Too big for the benefit, or Not in this change (a High in code this pull request didn't change). When the pull request merges, a workflow turns each "yes" row into an issue for me to sort out. Never "yes" for Style, Over-engineering, Out of security scope or Conflicts with DEC-xx.
 
 For every Medium you did fix, mention the FIX rule in the commit message (for example "Fix empty-file import (FIX-1)").

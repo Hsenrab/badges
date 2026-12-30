@@ -143,6 +143,9 @@
     <p>Choose a segment to see what it represents.</p>
     {% for example in segment_examples %}
       {% include "shared/patterns/bar.html" with flags=example.flags needed=example.needed label=example.label labels=example.labels only %}
+      {% if forloop.first %}
+        {% include "shared/patterns/bar.html" with flags=example.flags label="Artist, no part prefix" labels=example.labels show_part_prefix=False only %}
+      {% endif %}
     {% endfor %}
   </article>
   <article class="card">
