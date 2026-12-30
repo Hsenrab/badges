@@ -57,6 +57,7 @@ def test_real_catalogue_is_previewed_saved_and_reimported(owner, files):
     assert part.created_by == part.changed_by == owner
     assert Item.objects.get(pk="SB_HA_CAMP_3").parts_needed == 4
     assert Item.objects.get(pk="IB_EM_ARTIST").parts_needed == 3
+    assert Item.objects.get(pk="UMA_SF_DO_IT_YOURSELF").name == "Do It Yourshelf"
 
     again = propose_catalogue_import(owner, files, "update")
     assert again.counts() == {"new": 0, "changed": 0, "skipped": 584, "problems": 0}

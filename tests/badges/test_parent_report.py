@@ -201,8 +201,14 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     assert content.index("<h2>Take Action</h2>") < content.index(
         "<h2>Our programme</h2>"
     )
-    for filename in ("programme.svg", "find-out-more-qr.svg"):
+    for filename in ("programme.png", "find-out-more-qr.png"):
         assert f"/static/{filename}" in content
+    assert (
+        'alt="Girlguiding programme diagram showing six themes and how Skills Builders, '
+        'Unit Meeting Activities and Interest Badges combine for Theme and Section awards"'
+        in content
+    )
+    assert 'alt="QR code for more programme information"' in content
     for text in (
         "Find out more",
         "Ask your leader for the Interest Badge resources link",
@@ -214,7 +220,10 @@ def test_parent_report_fixed_sections_follow_themes(client, samples):
     assert "three challenges" in content
     assert "through the stages" in content
     assert "ready-to-go activities" in content
-    assert '<a href="https://example.invalid">Find out more</a>' in content
+    assert (
+        '<a href="https://www.girlguiding.org.uk/what-we-do/our-badges-and-activities/'
+        'programme-for-every-girl/programme-overview/">Find out more</a>' in content
+    )
     assert (
         "<figcaption>Ask your leader for the Interest Badge resources link.</figcaption>"
         in content

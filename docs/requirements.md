@@ -1,6 +1,6 @@
 # Badge Tracker: Requirements
 
-**Draft 0.6 · 8 December 2026 · Becomes `docs/requirements.md` in the `badges` repo**
+**Updated 29 December 2026**
 
 What the app does in detail is in [How It Works](how-it-works.md).
 
@@ -32,6 +32,7 @@ Built as two epics (DEC-100).
 **First: see and print every girl's progress report**
 
 - Catalogue: themes, UMAs, Skills Builders and their parts, Interest Badges and their parts, and the Gold Award Challenge (HOW-02 to HOW-06, HOW-12)
+- Catalogue browsing (HOW-26) and guides (HOW-29)
 - Import of the catalogue, members and completions from my spreadsheet, repeatable, with duplicates ignored automatically and a choice to add only or also update catalogue items (HOW-16, HOW-19, HOW-22, HOW-25)
 - Members, identified by a stable ID only (HOW-01)
 - Calculated progress, theme completion and award eligibility (HOW-09 to HOW-13)
@@ -41,13 +42,17 @@ Built as two epics (DEC-100).
 **Second: record at meetings**
 
 - Recording completions and withdrawals, including one activity for several members at once (HOW-07, HOW-08, HOW-20)
+- Recording at a meeting (HOW-27) and the withdrawn list (HOW-28)
+- Badges presented and Badges owed (HOW-18)
 - Adding members and marking them as left (HOW-21)
 
 ### Next
 
 - Unit-wide reports (HOW-15); progress as it stood on a past date (HOW-14)
 - Badges outside the programme (HOW-17); the design already allows them (HOW-06)
-- Recording other events, e.g. a badge given out (HOW-18)
+- Bronze, Silver and Gold awards presented (#128)
+- Stock list (#129)
+- Search and filter events (#135)
 - AI help planning meetings from the catalogue
 
 ### Not now
