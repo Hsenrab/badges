@@ -134,8 +134,8 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     assert "1 more part, choose from: Tailor Made, Team Effort" in content
     assert "Next award: Bronze · 2 more themes" in content
     assert 'aria-label="Network: 3 of 4 done"' in content
-    assert 'aria-label="Part 1, done: Picture Partners, Done 07 Oct 25"' in content
-    assert 'aria-label="Part 4, not done: Tailor Made, Not done yet"' in content
+    assert 'aria-label="Done, 1 of 5: Picture Partners, Done 07 Oct 25"' in content
+    assert 'aria-label="Not done, 4 of 5: Tailor Made, Not done yet"' in content
 
     content = client.get("/members/KK_00000010/").content.decode()
     assert "5\u2009/\u20094" in content
@@ -223,6 +223,16 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         assert client.get(reverse("badges_owed")).status_code == 403
 
 
+@pytest.mark.parametrize("role", ["owner", "viewer"])
+def test_progress_popup_headings_are_part_names(client, samples, role):
+    sign_in(client, f"{role}@example.invalid")
+    content = client.get("/members/CC_00000003/").content.decode()
+    assert "<strong>Part 1</strong>" in content
+    assert "<strong>Picture Partners</strong>" in content
+    assert "<strong>Part 1 · Part 1</strong>" not in content
+    assert "<strong>Part 1 · Picture Partners</strong>" not in content
+
+
 def test_interest_badge_segment_labels_use_counting_completions(
     client, samples, django_assert_num_queries
 ):
@@ -237,8 +247,9 @@ def test_interest_badge_segment_labels_use_counting_completions(
     with django_assert_num_queries(8):
         response = client.get("/members/JJ_00000009/")
     content = response.content.decode()
-    assert 'aria-label="Part 1, done: Drawing, Done 31 Dec 24"' in content
-    assert 'aria-label="Part 2, not done: Printing, Not done yet"' in content
+    assert 'aria-label="Done, 1 of 3: Drawing, Done 31 Dec 24"' in content
+    assert 'aria-label="Not done, 2 of 3: Printing, Not done yet"' in content
+    assert "<strong>Drawing</strong>" in content
     assert 'aria-label="Artist: 1 of 3 done"' in content
 
     Event.objects.create(
@@ -249,7 +260,7 @@ def test_interest_badge_segment_labels_use_counting_completions(
         withdraws=original,
     )
     content = client.get("/members/JJ_00000009/").content.decode()
-    assert 'aria-label="Part 1, done: Drawing, Done 01 Feb 25"' in content
+    assert 'aria-label="Done, 1 of 3: Drawing, Done 01 Feb 25"' in content
 
     Event.objects.create(
         member=member,
@@ -265,7 +276,7 @@ def test_interest_badge_segment_labels_use_counting_completions(
         date="2025-03-03",
     )
     content = client.get("/members/JJ_00000009/").content.decode()
-    assert 'aria-label="Part 1, not done: Drawing, Not done yet"' in content
+    assert 'aria-label="Not done, 1 of 3: Drawing, Not done yet"' in content
     assert 'aria-label="Artist: 1 of 3 done"' in content
     parent = client.get("/members/JJ_00000009/report/").content.decode()
     assert 'aria-label="Part 1: complete"' in parent
@@ -274,7 +285,7 @@ def test_interest_badge_segment_labels_use_counting_completions(
     Item.objects.filter(pk="IB_EM_ARTIST").update(parts_needed=2)
     content = client.get("/members/JJ_00000009/").content.decode()
     assert 'aria-label="Artist: 1 of 2 done"' in content
-    assert 'aria-label="Part 1, not done: Drawing, Not done yet"' in content
+    assert 'aria-label="Not done, 1 of 3: Drawing, Not done yet"' in content
 
 
 def test_skills_builder_labels_exclude_withdrawals(
@@ -293,9 +304,9 @@ def test_skills_builder_labels_exclude_withdrawals(
     with django_assert_num_queries(8):
         content = client.get("/members/CC_00000003/").content.decode()
     assert 'aria-label="Network: 2 of 4 done"' in content
-    assert 'aria-label="Part 1, not done: Picture Partners, Not done yet"' in content
+    assert 'aria-label="Not done, 1 of 5: Picture Partners, Not done yet"' in content
     assert (
-        'aria-label="Part 2, done: Put Your Best Feelings Forward, Done 08 Apr 25"'
+        'aria-label="Done, 2 of 5: Put Your Best Feelings Forward, Done 08 Apr 25"'
         in content
     )
     parent = client.get("/members/CC_00000003/report/").content.decode()
