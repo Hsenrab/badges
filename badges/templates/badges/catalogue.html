@@ -13,9 +13,8 @@
         <article class="card" id="theme-{{ theme.code }}"{% if theme.colour %} style="--card-colour: {{ theme.colour }}"{% endif %}>
           <details>
             <summary class="card__heading">
-              <div><h2>{{ theme.name }}</h2>{{ theme.uma_count }} UMA{{ theme.uma_count|pluralize }} · {{ theme.skills_builder_count }} Skills Builder{{ theme.skills_builder_count|pluralize }} · {{ theme.interest_badge_count }} Interest Badge{{ theme.interest_badge_count|pluralize }}</div>
+              <div><h2>{{ theme.name }}</h2>{{ theme.uma_count }} UMA{{ theme.uma_count|pluralize }} · {{ theme.skills_builder_count }} Skills Builder{{ theme.skills_builder_count|pluralize }} · {{ theme.interest_badge_count }} Interest Badge{{ theme.interest_badge_count|pluralize }}{% for award in theme.theme_awards %}<br>{{ award.name }}{% endfor %}</div>
             </summary>
-            {% for award in theme.theme_awards %}<p>{{ award.name }}</p>{% endfor %}
             <h3>Unit Meeting Activities</h3>
             {% if theme.umas %}
               <table>

@@ -116,7 +116,7 @@ def test_awards_file_add_update_and_catalogue_page(client, owner, files):
 
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     content = client.get("/catalogue/").content.decode()
-    assert "Renamed theme award" in content
+    assert "8 Interest Badges<br>Renamed theme award</div>" in content
     assert (
         content.index("Bronze Award")
         < content.index("Silver Award")
