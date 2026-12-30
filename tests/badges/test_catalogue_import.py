@@ -89,6 +89,61 @@ def test_add_shows_difference_and_update_saves_it(owner, files):
     assert item.created_by == item.changed_by == owner
 
 
+def test_awards_file_add_update_and_catalogue_page(client, owner, files):
+    files["Export_Awards.csv"] = read_csv_files(
+        [
+            SimpleUploadedFile(
+                "Export_Awards.csv", (SAMPLES / "Export_Awards.csv").read_bytes()
+            )
+        ]
+    )["Export_Awards.csv"]
+    apply_catalogue_import(owner, files, "add")
+    assert Item.objects.filter(kind_id="TA").count() == 6
+    assert Item.objects.filter(kind_id="AW").count() == 3
+    assert Item.objects.get(pk="GAC").parent_id is None
+
+    awards = {"Export_Awards.csv": files["Export_Awards.csv"]}
+    awards["Export_Awards.csv"][0]["name"] = "Renamed theme award"
+    apply_catalogue_import(owner, awards, "update")
+    assert Item.objects.get(pk="TA_KM").name == "Renamed theme award"
+    assert Item.objects.get(pk="GAC").parent_id == "AW_GOLD"
+    assert propose_catalogue_import(owner, awards, "update").counts() == {
+        "new": 0,
+        "changed": 0,
+        "skipped": 10,
+        "problems": 0,
+    }
+
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    content = client.get("/catalogue/").content.decode()
+    assert "8 Interest Badges<br>Renamed theme award</div>" in content
+    assert (
+        content.index("Bronze Award")
+        < content.index("Silver Award")
+        < content.index("Gold Award")
+    )
+    assert "<li>Gold Award<ul><li>Gold Award Challenge</li></ul></li>" in content
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"award_id": "TA_BAD", "name": "Bad", "theme_id": "XX", "parent_id": ""},
+        {"award_id": "AW_BAD", "name": "Bad", "theme_id": "KM", "parent_id": ""},
+        {"award_id": "TA_BAD", "name": "Bad", "theme_id": "KM", "parent_id": "AW_GOLD"},
+        {"award_id": "GAC", "name": "Bad", "theme_id": "", "parent_id": "AW_SILVER"},
+        {"award_id": "GAC", "name": "Bad", "theme_id": "KM", "parent_id": "AW_GOLD"},
+        {"award_id": "OTHER", "name": "Bad", "theme_id": "", "parent_id": ""},
+    ],
+)
+def test_bad_award_rows_are_unusable(owner, row):
+    Theme.objects.create(code="KM", name="Know Myself")
+    Item.objects.create(id="AW_GOLD", name="Gold", kind_id="AW")
+    proposal = propose_catalogue_import(owner, {"Export_Awards.csv": [row]}, "update")
+    assert len(proposal.problems) == 1
+    assert not proposal.new and not proposal.changed
+
+
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
@@ -578,7 +633,7 @@ def test_catalogue_page_lists_items_and_parts_in_order(
     client.post("/dev/people/", {"email": "owner@example.invalid"})
     apply_catalogue_import(owner, files, "add")
 
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(8):
         catalogue = list_catalogue(owner)
     assert [
         (theme.uma_count, theme.skills_builder_count, theme.interest_badge_count)
@@ -608,7 +663,7 @@ def test_catalogue_page_lists_items_and_parts_in_order(
             f"<h2>{name}</h2>{count} UMAs · 6 Skills Builders · 8 Interest Badges"
             in content
         )
-    assert '<a href="#gold-award-challenge">Gold Award Challenge</a>' in content
+    assert '<a href="#awards">Awards</a>' in content
     assert content.count("<details>") == 6 + 36 + 48 + 1
     assert "<details open" not in content
     assert "<td>A game of no noise</td><td>30</td>" in content

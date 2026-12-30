@@ -4,8 +4,8 @@
 {% block content %}
   {% include "shared/patterns/page_header.html" with title="Catalogue" only %}
   <nav aria-label="Catalogue themes">
-    {% for theme in themes %}<a href="#theme-{{ theme.code }}">{{ theme.name }}</a>{% if not forloop.last or gold_award_challenge %} · {% endif %}{% endfor %}
-    {% if gold_award_challenge %}<a href="#gold-award-challenge">{{ gold_award_challenge.name }}</a>{% endif %}
+    {% for theme in themes %}<a href="#theme-{{ theme.code }}">{{ theme.name }}</a>{% if not forloop.last or gold_award_challenge or awards %} · {% endif %}{% endfor %}
+    {% if gold_award_challenge or awards %}<a href="#awards">Awards</a>{% endif %}
   </nav>
   <div class="cards-container">
     <div class="cards">
@@ -13,7 +13,7 @@
         <article class="card" id="theme-{{ theme.code }}"{% if theme.colour %} style="--card-colour: {{ theme.colour }}"{% endif %}>
           <details>
             <summary class="card__heading">
-              <div><h2>{{ theme.name }}</h2>{{ theme.uma_count }} UMA{{ theme.uma_count|pluralize }} · {{ theme.skills_builder_count }} Skills Builder{{ theme.skills_builder_count|pluralize }} · {{ theme.interest_badge_count }} Interest Badge{{ theme.interest_badge_count|pluralize }}</div>
+              <div><h2>{{ theme.name }}</h2>{{ theme.uma_count }} UMA{{ theme.uma_count|pluralize }} · {{ theme.skills_builder_count }} Skills Builder{{ theme.skills_builder_count|pluralize }} · {{ theme.interest_badge_count }} Interest Badge{{ theme.interest_badge_count|pluralize }}{% for award in theme.theme_awards %}<br>{{ award.name }}{% endfor %}</div>
             </summary>
             <h3>Unit Meeting Activities</h3>
             {% if theme.umas %}
@@ -47,11 +47,16 @@
           </details>
         </article>
       {% endfor %}
-      {% if gold_award_challenge %}
-        <article class="card" id="gold-award-challenge">
+      {% if gold_award_challenge or awards %}
+        <article class="card" id="awards">
           <details>
-            <summary class="card__heading"><h2>{{ gold_award_challenge.name }}</h2></summary>
-            <p>Complete the Gold Award Challenge for the Gold Award.</p>
+            <summary class="card__heading"><h2>Awards</h2></summary>
+            <ul>
+              {% for award in awards %}
+                <li>{{ award.name }}{% if award.id == "AW_GOLD" and gold_award_challenge %}<ul><li>{{ gold_award_challenge.name }}</li></ul>{% endif %}</li>
+              {% endfor %}
+              {% if gold_award_challenge and not has_gold_award %}<li>{{ gold_award_challenge.name }}</li>{% endif %}
+            </ul>
           </details>
         </article>
       {% endif %}

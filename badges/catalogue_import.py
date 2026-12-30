@@ -16,6 +16,7 @@ FILES = (
     ("Export_Interest_Badges.csv", "interest_badge_id", "IB"),
     ("Export_SkillsBuilder_Parts.csv", "activity_id", "SBP"),
     ("Export_InterestBadge_Parts.csv", "activity_id", "IBP"),
+    ("Export_Awards.csv", "award_id", "AWARDS"),
 )
 
 THEME_COLOURS = {
@@ -122,11 +123,29 @@ def propose_catalogue_import(person, files, mode):
             Row(filename, reason="Not used (unknown catalogue file)")
         )
 
-    for filename, id_column, kind in FILES:
-        for number, row in enumerate(files.get(filename, []), start=2):
+    for filename, id_column, file_kind in FILES:
+        rows = list(enumerate(files.get(filename, []), start=2))
+        if file_kind == "AWARDS":
+            rows.sort(
+                key=lambda entry: (entry[1].get("award_id") or "").strip() == "GAC"
+            )
+        for number, row in rows:
+            kind = file_kind
             where = f"{filename} row {number}"
             try:
+                if kind == "AWARDS":
+                    award_id = (row.get("award_id") or "").strip()
+                    if award_id.startswith("TA_") and len(award_id) > 3:
+                        kind = "TA"
+                    elif award_id.startswith("AW_") and len(award_id) > 3:
+                        kind = "AW"
+                    elif award_id == "GAC":
+                        kind = "GAC"
+                    else:
+                        raise ValueError("Invalid award ID")
                 required = {id_column, "theme_name" if kind is None else "name"}
+                if file_kind == "AWARDS":
+                    required |= {"theme_id", "parent_id"}
                 if kind in {"UMA", "SB", "IB"}:
                     required.add("theme_id")
                 if kind in {"SBP", "IBP"}:
@@ -159,6 +178,26 @@ def propose_catalogue_import(person, files, mode):
                     if kind not in kinds:
                         raise ValueError(f"Unknown kind {kind}")
                     values["kind_id"] = kind
+                    if file_kind == "AWARDS":
+                        theme_id = row["theme_id"].strip()
+                        parent_id = row["parent_id"].strip()
+                        if kind == "TA":
+                            if theme_id not in themes:
+                                raise ValueError(f"Unknown theme {theme_id}")
+                            values["theme_id"] = theme_id
+                        elif theme_id:
+                            raise ValueError("Theme must be blank")
+                        if kind == "GAC":
+                            if parent_id != "AW_GOLD" or (
+                                parent_id not in items
+                                or items[parent_id].kind_id != "AW"
+                            ):
+                                raise ValueError(
+                                    "Gold Award Challenge needs parent AW_GOLD"
+                                )
+                            values["parent_id"] = parent_id
+                        elif parent_id:
+                            raise ValueError("Parent must be blank")
                     if kind in {"UMA", "SB", "IB"} and "guide_url" in row:
                         values["guide_url"] = normalize_guide_url(row["guide_url"])
                     if kind in {"UMA", "SB", "IB"}:

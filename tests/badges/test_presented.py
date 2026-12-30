@@ -89,6 +89,16 @@ def test_presentations_count_until_withdrawn_and_not_affected_by_duplicates(
     assert first.pk in [member.pk for member in owed_badges(owner)[0].members]
 
 
+@pytest.mark.parametrize("kind", ["TA", "AW"])
+def test_awards_can_be_presented(setup_badges, kind):
+    _, _, _, _, _, member, _, _ = setup_badges
+    award = Item.objects.create(id=f"{kind}_TEST", name="Award", kind_id=kind)
+    event = Event.objects.create(
+        member=member, item=award, type_id="PRESENTED", date=DAY
+    )
+    assert event.item_id == award.pk
+
+
 def test_propose_and_record_all_pairs_with_audit_and_no_duplicates(setup_badges):
     owner, _, _, _, _, _, _, _ = setup_badges
     inputs = selection(owed_badges(owner))

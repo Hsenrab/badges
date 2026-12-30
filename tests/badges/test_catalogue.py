@@ -6,7 +6,7 @@ pytestmark = [pytest.mark.area_badges, pytest.mark.django_db]
 
 
 def test_catalogue_kinds_can_be_saved():
-    expected_kinds = {"UMA", "SB", "SBP", "IB", "IBP", "GAC"}
+    expected_kinds = {"UMA", "SB", "SBP", "IB", "IBP", "GAC", "TA", "AW"}
     assert set(Kind.objects.values_list("code", flat=True)) == expected_kinds
 
     for kind in Kind.objects.all():

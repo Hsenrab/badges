@@ -218,6 +218,8 @@ def test_progress_award_summaries(samples):
 def test_gold_challenge_completion_and_withdrawal(samples):
     member = Member.objects.get(pk="GG_00000007")
     challenge = Item.objects.get(pk="GAC")
+    challenge.parent = Item.objects.create(id="AW_GOLD", name="Gold", kind_id="AW")
+    challenge.save()
     completion = Event.objects.create(
         member=member, item=challenge, type_id="COMPLETED", date=date(2026, 12, 1)
     )

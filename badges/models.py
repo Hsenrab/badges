@@ -191,11 +191,9 @@ class Event(Recorded):
             .values_list("pk", "kind_id")
         )
         for event in presentations:
-            if kinds.get(event.item_id) not in {"IB", "SB"}:
+            if kinds.get(event.item_id) not in {"IB", "SB", "TA", "AW"}:
                 raise ValidationError(
-                    {
-                        "item": "A presentation must target an Interest Badge or Skills Builder."
-                    }
+                    {"item": "A presentation must target a badge or award."}
                 )
 
     def clean(self):

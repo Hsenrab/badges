@@ -180,6 +180,8 @@ def record_many(person, items, date, members):
         for item_id in item_ids:
             if item_id not in found_items:
                 raise ValueError(f"Unknown item {item_id}")
+            if found_items[item_id].kind_id in {"TA", "AW"}:
+                raise ValueError("Awards are calculated, not recorded as completions")
         found = Member.objects.select_for_update().in_bulk(member_ids)
         for member_id in member_ids:
             if member_id not in found:

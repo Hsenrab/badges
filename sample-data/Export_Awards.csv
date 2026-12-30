@@ -1,0 +1,11 @@
+award_id,name,theme_id,parent_id
+TA_KM,Know Myself theme award,KM,
+TA_HA,Have Adventures theme award,HA,
+TA_BW,Be Well theme award,BW,
+TA_EM,Express Myself theme award,EM,
+TA_SF,Skills For My Future theme award,SF,
+TA_TA,Take Action theme award,TA,
+AW_BRONZE,Bronze Award,,
+AW_SILVER,Silver Award,,
+AW_GOLD,Gold Award,,
+GAC,Gold Award Challenge,,AW_GOLD

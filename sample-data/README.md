@@ -2,6 +2,8 @@
 
 Catalogue files are the real programme catalogue from my spreadsheet. **Members and completions are dummy data**, made up to cover the cases the reports must handle. Real member and completion exports are never committed.
 
+`Export_Awards.csv` supplies the theme and section award names and links the Gold Award Challenge to Gold. Use **Update** to attach the already-seeded challenge to Gold.
+
 Keep real files, including catalogue guide links, in `private/` instead.
 
 `Export_Completions.csv` includes dummy Presented dates for BB's Aspirations
