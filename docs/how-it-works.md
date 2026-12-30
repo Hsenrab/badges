@@ -144,6 +144,8 @@ A member completes a theme when, within that theme, they have:
 - completed at least one Interest Badge, **and**
 - reached **240 UMA minutes** (the same for every theme; data, HOW-06).
 
+The achieved date is the date of the counting completion that first meets all three requirements. Withdrawn completions do not count.
+
 ### HOW-12 Awards
 
 | Award | Needs |
@@ -153,6 +155,8 @@ A member completes a theme when, within that theme, they have:
 | Gold | All **6** completed themes **and** the Gold Award Challenge |
 
 Theme awards and section awards are catalogue items that can be named by Presented events; achievement is calculated, not recorded as a completion. The **Gold Award Challenge** is a catalogue item (its own kind, no theme), a part of Gold that a member completes like any other item. The original challenge remains available before the awards file is imported. Thresholds are data (HOW-06). Awards are calculated whenever they're needed; they're never stored. *(Corrected 8 Dec to match the programme: was 1 / 3 / 6.)*
+
+Bronze and Silver are achieved on the date the theme meeting their threshold is completed. Gold is achieved on the later of the date the theme threshold is met and the counting Gold Award Challenge completion date. Dates are recalculated from counting completions, excluding withdrawals.
 
 ### HOW-13 What's outstanding
 
@@ -173,6 +177,8 @@ A list shows every current member in a card with each theme's Interest Badge, Sk
 The progress page begins with a short summary of themes complete, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. Each theme has a tooltip describing its counts, and a footnote explains the strip. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
 
 On the progress page, choosing an Interest Badge or Skills Builder segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. The count shows how many parts are needed, even when there are more parts to choose from. Below each completed badge, a line shows the date it was achieved and its Presented date, or "Awaiting presentation" if it has no counting Presented event. Owners and View only can see these dates.
+
+Complete themes also show their achieved date and "Awaiting presentation". An Awards card after the themes shows Bronze, Silver and Gold with themes done out of the threshold, achieved dates and "Awaiting presentation" for achieved awards, and the Gold Award Challenge's counting date or "Not done yet". These lines are visible to Owners and View only on the progress page, not the parent report.
 
 ### HOW-28 Withdrawn completions
 

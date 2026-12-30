@@ -179,6 +179,9 @@ def test_parent_report_awards(client, samples, member, sentences):
     for sentence in sentences:
         assert sentence in awards
     assert "zero more" not in awards
+    assert "Achieved <time" not in content
+    assert "Presented <time" not in content
+    assert "Awaiting presentation" not in content
 
 
 def test_parent_report_gold_achieved(client, samples):

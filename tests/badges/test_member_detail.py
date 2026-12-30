@@ -145,6 +145,47 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
 
 
 @pytest.mark.parametrize("role", ["owner", "viewer"])
+def test_progress_page_shows_theme_and_award_dates(client, samples, role):
+    sign_in(client, f"{role}@example.invalid")
+    content = client.get("/members/EE_00000005/").content.decode()
+    know_myself = content.split("<h2>Know Myself</h2>")[1].split("</section>")[0]
+    assert (
+        'Achieved <time datetime="2026-09-01">01 Sep 26</time> · Awaiting presentation'
+        in know_myself
+    )
+    awards = content.split('<section class="card progress-awards">')[1].split(
+        "</section>"
+    )[0]
+    bronze, silver, gold = awards.split('class="progress-awards__award"')[1:]
+    assert 'aria-label="2 of 2 done:' in bronze
+    assert (
+        'Achieved <time datetime="2026-10-06">06 Oct 26</time> · Awaiting presentation'
+        in bronze
+    )
+    assert 'aria-label="2 of 4 done:' in silver
+    assert "Achieved " not in silver
+    assert 'aria-label="2 of 6 done:' in gold
+    assert "Gold Award Challenge: Not done yet" in gold
+
+    Event.objects.create(
+        member_id="GG_00000007",
+        item_id="GAC",
+        type_id="COMPLETED",
+        date="2026-12-08",
+    )
+    content = client.get("/members/GG_00000007/").content.decode()
+    awards = content.split('<section class="card progress-awards">')[1].split(
+        "</section>"
+    )[0]
+    gold = awards.split('class="progress-awards__award"')[-1]
+    assert 'Done <time datetime="2026-12-08">08 Dec 26</time>' in gold
+    assert (
+        'Achieved <time datetime="2026-12-08">08 Dec 26</time> · Awaiting presentation'
+        in gold
+    )
+
+
+@pytest.mark.parametrize("role", ["owner", "viewer"])
 def test_progress_page_shows_achieved_and_counting_presentation(client, samples, role):
     member = Member.objects.get(pk="CC_00000003")
     badge = Item.objects.get(pk="IB_KM_ASPIRATIONS")

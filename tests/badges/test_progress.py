@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from badges.members_import import apply_members_import
 from badges.models import Event, Item, Kind, Member, Rule
-from badges.progress import AwardProgress, member_progress
+from badges.progress import member_progress
 from shared.access.models import Person
 from shared.actions import NotAllowed
 from shared.import_export import read_csv_files
@@ -110,10 +110,13 @@ def test_sample_awards_and_outstanding_requirements(samples):
         result = progress[member]
         assert result.completed_themes == count
         assert count == sum(theme.complete for theme in result.themes)
-        assert result.awards == [
-            AwardProgress("Bronze", *bronze, False),
-            AwardProgress("Silver", *silver, False),
-            AwardProgress("Gold", *gold),
+        assert [
+            (award.name, award.achieved, award.themes_needed, award.challenge_needed)
+            for award in result.awards
+        ] == [
+            ("Bronze", *bronze, False),
+            ("Silver", *silver, False),
+            ("Gold", *gold),
         ]
 
 
@@ -259,6 +262,8 @@ def test_gold_challenge_completion_and_withdrawal(samples):
     award = calculate_progress(samples)[member.pk].awards[2]
     assert not award.achieved
     assert award.challenge_needed
+    assert award.challenge_date is None
+    assert award.achieved_date is None
 
 
 def test_award_thresholds_are_read_from_catalogue(samples):
@@ -277,6 +282,12 @@ def test_award_thresholds_are_read_from_catalogue(samples):
     assert not bronze.achieved and bronze.themes_needed == 1
     assert not silver.achieved and silver.themes_needed == 1
     assert gold.achieved and gold.themes_needed == 0
+    assert [bronze.themes_required, silver.themes_required, gold.themes_required] == [
+        3,
+        5,
+        4,
+    ]
+    assert gold.achieved_date == date(2026, 12, 1)
 
 
 def test_duplicate_and_withdrawn_events_match_counting_completions(samples):
@@ -353,6 +364,160 @@ def test_achieved_dates_use_earliest_counting_parts_and_required_threshold(sampl
     progress = themes_for(calculate_progress(samples), member.pk)
     assert progress["EM"].interest_badges[0].achieved_date == date(2026, 10, 4)
     assert progress["KM"].skills_builders[0].achieved_date == date(2026, 10, 4)
+
+
+@pytest.fixture
+def dated_themes(samples):
+    member = Member.objects.get(pk="AA_00000001")
+    theme_codes = [
+        theme.theme.pk for theme in member_progress(samples, [member])[0].themes
+    ][::-1]
+    source = Event.objects.filter(
+        member_id="GG_00000007", type_id="COMPLETED"
+    ).select_related("item", "item__parent")
+    events = []
+    for event in source:
+        item = event.item
+        theme_id = item.theme_id if item.kind_id == "UMA" else item.parent.theme_id
+        day = (
+            3 * theme_codes.index(theme_id)
+            + {
+                "UMA": 1,
+                "SBP": 2,
+                "IBP": 3,
+            }[item.kind_id]
+        )
+        events.append(
+            Event(
+                member=member,
+                item=item,
+                type_id="COMPLETED",
+                date=date(2026, 1, day),
+            )
+        )
+    Event.objects.bulk_create(events)
+    return member, theme_codes, events
+
+
+def test_theme_and_award_dates_use_counted_thresholds(samples, dated_themes):
+    member, theme_codes, _ = dated_themes
+    result = member_progress(samples, [member])[0]
+    themes = {theme.theme.pk: theme for theme in result.themes}
+    assert [themes[code].achieved_date for code in theme_codes] == [
+        date(2026, 1, day) for day in (3, 6, 9, 12, 15, 18)
+    ]
+    bronze, silver, gold = result.awards
+    assert (bronze.themes_required, bronze.achieved_date) == (2, date(2026, 1, 6))
+    assert (silver.themes_required, silver.achieved_date) == (4, date(2026, 1, 12))
+    assert (gold.themes_required, gold.achieved_date, gold.challenge_date) == (
+        6,
+        None,
+        None,
+    )
+    assert not gold.achieved and gold.challenge_needed
+
+
+@pytest.mark.parametrize(
+    ("challenge_date", "expected"),
+    [(date(2026, 1, 1), date(2026, 1, 18)), (date(2026, 1, 25), date(2026, 1, 25))],
+)
+def test_gold_date_is_later_of_challenge_and_theme_threshold(
+    samples, dated_themes, challenge_date, expected
+):
+    member, _, _ = dated_themes
+    Event.objects.create(
+        member=member, item_id="GAC", type_id="COMPLETED", date=challenge_date
+    )
+    gold = member_progress(samples, [member])[0].awards[2]
+    assert gold.achieved
+    assert (gold.achieved_date, gold.challenge_date) == (expected, challenge_date)
+
+
+def test_withdrawal_moves_theme_and_award_dates(samples, dated_themes):
+    member, theme_codes, events = dated_themes
+    original_events = [
+        event
+        for event in events
+        if event.date in (date(2026, 1, 4), date(2026, 1, 5), date(2026, 1, 6))
+    ]
+    for event in original_events:
+        Event.objects.create(
+            member=member, item=event.item, type_id="COMPLETED", date=date(2026, 2, 1)
+        )
+    challenge = Event.objects.create(
+        member=member, item_id="GAC", type_id="COMPLETED", date=date(2026, 1, 20)
+    )
+    Event.objects.create(
+        member=member, item_id="GAC", type_id="COMPLETED", date=date(2026, 2, 2)
+    )
+    before = member_progress(samples, [member])[0]
+    assert before.awards[0].achieved_date == date(2026, 1, 6)
+    assert before.awards[2].achieved_date == date(2026, 1, 20)
+
+    for event in [*original_events, challenge]:
+        Event.objects.create(
+            member=member,
+            item=event.item,
+            type_id="WITHDRAWN",
+            date=date(2026, 2, 3),
+            withdraws=event,
+        )
+    after = member_progress(samples, [member])[0]
+    themes = {theme.theme.pk: theme for theme in after.themes}
+    assert themes[theme_codes[1]].achieved_date == date(2026, 2, 1)
+    assert [award.achieved_date for award in after.awards] == [
+        date(2026, 1, 9),
+        date(2026, 1, 15),
+        date(2026, 2, 2),
+    ]
+    assert after.awards[2].challenge_date == date(2026, 2, 2)
+
+    for event in events:
+        if event.date == date(2026, 1, 3):
+            Event.objects.create(
+                member=member,
+                item=event.item,
+                type_id="WITHDRAWN",
+                date=date(2026, 2, 4),
+                withdraws=event,
+            )
+    after = member_progress(samples, [member])[0]
+    themes = {theme.theme.pk: theme for theme in after.themes}
+    assert not themes[theme_codes[0]].complete
+    assert themes[theme_codes[0]].achieved_date is None
+    assert not after.awards[2].achieved
+    assert after.awards[2].achieved_date is None
+
+
+@pytest.mark.parametrize("last_kind", ["UMA", "SBP", "IBP"])
+def test_theme_date_tracks_whichever_requirement_finishes_last(samples, last_kind):
+    member = Member.objects.get(pk="AA_00000001")
+    events = Event.objects.filter(
+        member_id="GG_00000007", type_id="COMPLETED"
+    ).select_related("item", "item__parent")
+    for event in events:
+        item = event.item
+        theme_id = item.theme_id if item.kind_id == "UMA" else item.parent.theme_id
+        if theme_id == "KM":
+            Event.objects.create(
+                member=member,
+                item=item,
+                type_id="COMPLETED",
+                date=date(2026, 1, 2 if item.kind_id == last_kind else 1),
+            )
+    theme = themes_for(calculate_progress(samples), member.pk)["KM"]
+    assert theme.complete and theme.achieved_date == date(2026, 1, 2)
+
+
+def test_incomplete_theme_and_awards_have_no_achieved_dates(samples):
+    member = Member.objects.get(pk="CC_00000003")
+    Event.objects.create(
+        member=member, item_id="GAC", type_id="COMPLETED", date=date(2026, 1, 1)
+    )
+    result = member_progress(samples, [member])[0]
+    assert all(theme.achieved_date is None for theme in result.themes)
+    assert all(award.achieved_date is None for award in result.awards)
+    assert result.awards[2].challenge_date == date(2026, 1, 1)
 
 
 def test_invalid_withdrawals_do_not_hide_completions(samples):
