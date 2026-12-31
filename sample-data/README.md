@@ -32,4 +32,4 @@ resources link. Keep the real QR picture and address files in `private/`.
 | `HH_00000008` | UMAs only, spread across themes, no badges (18 completions) |
 | `JJ_00000009` | Interest Badges started in three themes, 1/3 each (3 completions) |
 | `KK_00000010` | Skills Builder with all 5 parts done (counts as complete) (6 completions) |
-| `LL_00000011` | Have Adventures complete (including a 3/3 Interest Badge and 245 UMA minutes; theme award not Presented); Be Well 120 and Take Action 60 UMA minutes; Skills For My Future has two partly done Interest Badges and two partly done Skills Builders; Know Myself not started (23 completions) |
+| `LL_00000011` | Have Adventures complete (including a 3/3 Interest Badge, completed Skills Builder stage and 245 UMA minutes; theme award not Presented); Be Well 120 and Take Action 60 UMA minutes; Skills For My Future has two partly done Interest Badges and two partly done Skills Builders; Know Myself not started (22 completions) |
