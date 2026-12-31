@@ -390,9 +390,15 @@ main:has(.removed-page) {
   inline-size: 100%;
 }
 
-.report-theme header > span,
-.progress-awards__award > p:first-child {
+.progress-page-links {
   white-space: nowrap;
+}
+
+.report-theme header > span,
+.report-badge > span:first-child,
+.progress-awards__award > p:first-child {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .report-badge-status {

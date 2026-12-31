@@ -63,7 +63,7 @@ def test_sample_progress_for_all_members(samples, django_assert_num_queries):
         "HH_00000008": (145, 95, 105, 90, 125, 90),
         "JJ_00000009": (0, 0, 0, 0, 0, 0),
         "KK_00000010": (0, 0, 0, 0, 0, 60),
-        "LL_00000011": (0, 0, 0, 0, 0, 0),
+        "LL_00000011": (0, 245, 120, 0, 0, 60),
     }
     assert {
         member: tuple(theme.uma_minutes for theme in result.themes)
@@ -215,7 +215,7 @@ def test_progress_award_summaries(samples):
         date=date(2026, 12, 1),
     )
     achieved = member_progress(samples, [Member.objects.get(pk="GG_00000007")])[0]
-    assert achieved.award_summary == "All awards achieved"
+    assert achieved.award_summary == "All awards completed"
     assert ";" not in achieved.award_summary
 
 

@@ -55,7 +55,7 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
         content.index(name) for name in names
     )
     assert content.count('class="report-theme"') == 6
-    assert content.count("✓ Complete") == 6
+    assert content.count("✓ Completed") == 6
     assert 'class="report-footer' not in content
     assert client.get("/members/ZZ_00000000/report/").status_code == 404
 
@@ -168,7 +168,7 @@ def test_parent_report_segments_follow_catalogue_order(client, samples):
                 "three more Themes for your Silver Award",
             ],
         ),
-        ("EE_00000005", ["Award achieved!", "two more Themes for your Silver Award"]),
+        ("EE_00000005", ["Award completed!", "two more Themes for your Silver Award"]),
         ("FF_00000006", ["two more Themes for your Gold Award"]),
         ("GG_00000007", ["Gold Award Challenge still to do."]),
     ],
@@ -196,7 +196,7 @@ def test_parent_report_gold_achieved(client, samples):
     sign_in(client, "viewer")
     content = client.get("/members/GG_00000007/report/").content.decode()
     gold = content.split("<h3>Gold Award</h3>")[1]
-    assert "Award achieved!" in gold
+    assert "Award completed!" in gold
     assert "Gold Award Challenge still to do" not in gold
 
 

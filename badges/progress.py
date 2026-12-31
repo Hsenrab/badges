@@ -74,7 +74,7 @@ class ThemeProgress:
     @property
     def status(self):
         if self.complete:
-            return "✓ Complete"
+            return "✓ Completed"
         if self.uma_minutes or self.interest_badges or self.skills_builders:
             return "In progress"
         return "Not started"
@@ -149,7 +149,7 @@ def _award_summaries(awards):
     achieved = [f"{award.name} ✓" for award in awards if award.achieved]
     next_award = next((award for award in awards if not award.achieved), None)
     if next_award is None:
-        return "All awards achieved", " · ".join(achieved)
+        return "All awards completed", " · ".join(achieved)
     requirement = _award_requirement(next_award)
     mobile = f"Next award: {next_award.name} · {requirement}"
     wide = f"Next: {next_award.name} · {requirement}"
@@ -316,7 +316,7 @@ def member_progress(person, members):
                 f"{theme.uma_minutes} of {theme.uma_needed} UMA minutes"
             )
             if theme.complete:
-                theme.wide_summary = "✓ Complete"
+                theme.wide_summary = "✓ Completed"
             elif theme.status == "Not started":
                 theme.wide_summary = "Not started"
             else:

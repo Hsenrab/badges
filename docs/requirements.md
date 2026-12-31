@@ -15,7 +15,7 @@ To track each member's progress through the Girlguiding programme (Unit Meeting 
 | Person | Level | Uses it to |
 |---|---|---|
 | Me and another leader | Owner | Record events, maintain the catalogue, check progress and awards |
-| Unit helpers (if wanted) | View only | See progress and what's outstanding |
+| Unit helpers and parents | View only | See progress and what's outstanding for all members |
 
 ## The idea in one line
 

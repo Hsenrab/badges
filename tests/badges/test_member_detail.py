@@ -140,7 +140,7 @@ def test_progress_page_shows_themes_badges_and_outstanding(client, samples):
     content = client.get("/members/KK_00000010/").content.decode()
     assert "5\u2009/\u20094" in content
     content = client.get("/members/EE_00000005/").content.decode()
-    assert "✓ Complete" in content
+    assert "✓ Completed" in content
     assert "Bronze ✓ · Next: Silver · 2 more themes" in content
 
 
@@ -150,25 +150,22 @@ def test_progress_page_shows_theme_and_award_dates(client, samples, role):
     content = client.get("/members/EE_00000005/").content.decode()
     assert "Show dates" in content
     assert "Achieved <time" not in content
-    assert 'class="tag">To present</span>' in content
-    assert '✓ Complete · <span class="tag">To present</span>' in content
+    assert "To present" not in content
+    assert "Know Myself</h2>\n    <span>✓ Completed</span>" in content
     content = client.get("/members/EE_00000005/?dates=1").content.decode()
     assert "Hide dates" in content
     know_myself = content.split("<h2>Know Myself</h2>")[1].split("</section>")[0]
     assert (
-        'Achieved <time datetime="2026-09-01">01 Sep 26</time> · To present'
+        'Theme Award: Achieved <time datetime="2026-09-01">01 Sep 26</time>'
         in know_myself
     )
     awards = content.split('<section class="card progress-awards">')[1].split(
         "</section>"
     )[0]
     bronze, silver = awards.split('class="progress-awards__award"')[1:]
-    assert "✓ Achieved" in bronze
-    assert 'class="tag">To present</span>' in bronze
+    assert "Bronze ✓ Completed" in bronze
     assert "bar-container" not in bronze
-    assert (
-        'Achieved <time datetime="2026-10-06">06 Oct 26</time> · To present' in bronze
-    )
+    assert 'Completed <time datetime="2026-10-06">06 Oct 26</time>' in bronze
     assert 'aria-label="2 of 4 done:' in silver
     assert "Achieved " not in silver
     assert "Gold" not in awards
@@ -186,7 +183,7 @@ def test_progress_page_shows_theme_and_award_dates(client, samples, role):
         "</section>"
     )[0]
     gold = awards.split('class="progress-awards__award"')[-1]
-    assert "✓ Achieved" in gold
+    assert "Gold ✓ Completed" in gold
     assert "bar-container" not in gold
     content = client.get("/members/GG_00000007/?dates=1").content.decode()
     gold = (
@@ -198,7 +195,7 @@ def test_progress_page_shows_theme_and_award_dates(client, samples, role):
         'Gold Award Challenge: Done <time datetime="2026-12-08">08 Dec 26</time>'
         in gold
     )
-    assert 'Achieved <time datetime="2026-12-08">08 Dec 26</time> · To present' in gold
+    assert 'Completed <time datetime="2026-12-08">08 Dec 26</time>' in gold
 
 
 @pytest.mark.parametrize("role", ["owner", "viewer"])
@@ -221,7 +218,7 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         for popover in content.split('<div class="bar__label-pop"')[1:]
     ]
     status = (
-        'Achieved <time datetime="2026-03-10">10 Mar 26</time> · '
+        'Completed <time datetime="2026-03-10">10 Mar 26</time> · '
         'Presented <time datetime="2026-12-08">08 Dec 26</time>'
     )
     assert "Achieved <time" not in content
@@ -250,10 +247,10 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         withdraws=presentation,
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    assert 'class="tag">To present</span>' in content
+    assert "To present" not in content
     assert "Achieved <time" not in content
     content = client.get(f"/members/{member.pk}/?dates=1").content.decode()
-    awaiting = 'Achieved <time datetime="2026-03-10">10 Mar 26</time> · To present'
+    awaiting = 'Completed <time datetime="2026-03-10">10 Mar 26</time>'
     assert (
         content.count(f'<p class="report-badge-status"><small>{awaiting}</small></p>')
         == 1
@@ -267,11 +264,9 @@ def test_progress_page_shows_achieved_and_counting_presentation(client, samples,
         date="2026-12-10",
     )
     content = client.get(f"/members/{member.pk}/").content.decode()
-    assert content.count('class="tag">To present</span>') >= 2
+    assert "To present" not in content
     content = client.get(f"/members/{member.pk}/?dates=1").content.decode()
-    network_status = (
-        'Achieved <time datetime="2026-12-10">10 Dec 26</time> · To present'
-    )
+    network_status = 'Completed <time datetime="2026-12-10">10 Dec 26</time>'
     skills = content.split("<h3>Skills Builders</h3>", 1)[1].split(
         "<h3>UMA minutes</h3>", 1
     )[0]
@@ -305,21 +300,45 @@ def test_sample_progress_has_mixed_presentations_and_partial_member(client, samp
     sign_in(client, "viewer@example.invalid")
     gg = client.get("/members/GG_00000007/?dates=1").content.decode()
     assert 'Presented <time datetime="2026-12-08">08 Dec 26</time>' in gg
-    assert 'class="tag">To present</span>' in gg
+    assert "To present" not in gg
+    gg_report = client.get("/members/GG_00000007/").context["report"]
+    achieved_badges = [
+        badge
+        for theme in gg_report.themes
+        for badge in theme.progress.skills_builders + theme.progress.interest_badges
+        if badge.complete
+    ]
+    assert len(achieved_badges) == 12
+    assert sum(badge.presented_date is not None for badge in achieved_badges) == 10
 
     response = client.get("/members/LL_00000011/?dates=1")
     ll = response.content.decode()
-    assert "Camp" in ll and "Feel Good" in ll and "Influence" in ll
-    badges = [
-        badge
+    themes = {
+        theme.progress.theme.code: theme.progress
         for theme in response.context["report"].themes
-        for badge in theme.progress.skills_builders + theme.progress.interest_badges
+    }
+    have_adventures = themes["HA"]
+    assert have_adventures.complete
+    assert have_adventures.uma_minutes == 245
+    assert have_adventures.interest_badges[0].done == 3
+    have_adventures_card = ll.split("<h2>Have Adventures</h2>")[1].split("</section>")[
+        0
     ]
-    assert any(
-        badge.item.name == "Biodiversity" and badge.done == 2 for badge in badges
-    )
-    assert any(badge.item.name == "Communicate" and badge.done == 2 for badge in badges)
-    assert 'Presented <time datetime="2026-12-13">13 Dec 26</time>' in ll
+    theme_award_line = have_adventures_card.split("Theme Award: Achieved", 1)[1].split(
+        "</small>", 1
+    )[0]
+    assert 'datetime="2026-11-14">14 Nov 26' in theme_award_line
+    assert "Presented" not in theme_award_line
+    assert themes["BW"].uma_minutes == 120
+    assert themes["TA"].uma_minutes == 60
+    assert themes["KM"].uma_minutes == 0
+    assert not themes["KM"].interest_badges and not themes["KM"].skills_builders
+    skills_for_future = themes["SF"]
+    assert len(skills_for_future.interest_badges) == 2
+    assert len(skills_for_future.skills_builders) == 2
+    assert all(not badge.complete for badge in skills_for_future.interest_badges)
+    assert all(not badge.complete for badge in skills_for_future.skills_builders)
+    assert 'Presented <time datetime="2026-12-01">01 Dec 26</time>' in ll
 
 
 def test_interest_badge_segment_labels_use_counting_completions(
@@ -406,7 +425,7 @@ def test_silver_progress_page_shows_award_and_uncapped_minutes(client, samples):
     response = client.get("/members/FF_00000006/")
     assert response.status_code == 200
     content = response.content.decode()
-    assert "4 / 6 themes complete" in content
+    assert "4 / 6 themes completed" in content
     assert "Bronze ✓ · Silver ✓ · Next: Gold" in content
     assert "445 / 240 +" in content
 
@@ -423,7 +442,7 @@ def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, sampl
     ]
     assert '<article class="card"' not in content
     assert "<h2>Summary</h2>" not in content
-    assert "0 / 6 themes complete" in content
+    assert "0 / 6 themes completed" in content
     colours = ["#00b0f0", "#92d050", "#9966ff", "#ff66cc", "#ffb7ff", "#ff9933"]
     strip = content.split('<ul class="progress-strip"')[1].split("</ul>")[0]
     themes = strip.split('<li class="progress-strip__theme')[1:]
@@ -461,7 +480,7 @@ def test_progress_summary_uses_shared_grid_without_duplicate_cards(client, sampl
     assert len(themes) == 6
     assert all("progress-strip__theme--complete" in theme for theme in themes)
     assert all(theme.count("<progress ") == 3 for theme in themes)
-    assert all("✓ Complete" in theme for theme in themes)
+    assert all("✓ Completed" in theme for theme in themes)
     assert "status--complete" not in content
     assert "Next award: Gold · Gold Award Challenge" in content
 
@@ -649,7 +668,7 @@ def test_gold_award_challenge_and_fixed_query_count(
     with django_assert_num_queries(8, exact=False):
         response = client.get("/members/GG_00000007/")
     assert b"Next award: Gold" not in response.content
-    assert b"All awards achieved" in response.content
+    assert b"All awards completed" in response.content
 
 
 def test_unknown_member_and_inactive_person(client, samples):
@@ -823,7 +842,7 @@ def test_owner_can_withdraw_presentation_and_badge_is_owed(client, samples):
     assert Event.objects.filter(type_id="WITHDRAWN", withdraws=presentation).exists()
 
     response = client.get(page)
-    assert b"To present" in response.content
+    assert b"To present" not in response.content
     owed = client.get(reverse("badges_owed"))
     assert any(
         group["badge"].pk == badge.pk

@@ -5,11 +5,10 @@
   <div class="{% if report.member.left %}removed-page{% endif %}">
   {% if report.member.left %}<p class="removed-banner">Removed</p>{% endif %}
   <h1>{{ report.member.id }} progress</h1>
-  <p><a href="{{ date_toggle_url }}">{% if show_dates %}Hide dates{% else %}Show dates{% endif %}</a></p>
-  <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
+  <p class="progress-page-links"><a href="{{ date_toggle_url }}">{% if show_dates %}Hide dates{% else %}Show dates{% endif %}</a> · <a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section class="progress-summary" aria-label="Progress summary">
-    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes complete</p>
+    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes completed</p>
     {% include "badges/progress_strip.html" with themes=report.themes only %}
     <p class="progress-award">
       <span class="progress-award__mobile">{{ report.award_summary }}</span>
@@ -27,9 +26,9 @@
       {% if award.achieved or award.is_next %}
       <div class="progress-awards__award">
         {% if award.achieved %}
-          <p><strong>✓ Achieved</strong> {% include "shared/patterns/tag.html" with text="To present" only %}</p>
+          <p><strong>{{ award.name }} ✓ Completed</strong></p>
           {% if show_dates and award.achieved_date %}
-            <p class="report-badge-status"><small>Achieved <time datetime="{{ award.achieved_date|date:'Y-m-d' }}">{{ award.achieved_date|display_date }}</time> · To present</small></p>
+            <p class="report-badge-status"><small>Completed <time datetime="{{ award.achieved_date|date:'Y-m-d' }}">{{ award.achieved_date|display_date }}</time></small></p>
           {% endif %}
         {% else %}
           {% include "shared/patterns/bar.html" with done=report.completed_themes needed=award.themes_required label=award.name only %}

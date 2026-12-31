@@ -4,11 +4,11 @@
   <header class="report-band">
     <svg aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ theme.progress.theme.colour }}" opacity="0.18"/></svg>
     <h2>{{ theme.progress.theme.name }}</h2>
-    <span>{{ theme.progress.status }}{% if show_part_labels and theme.progress.complete %} · {% include "shared/patterns/tag.html" with text="To present" only %}{% endif %}</span>
+    <span>{{ theme.progress.status }}</span>
   </header>
   <div class="report-content">
     {% if show_part_labels and show_dates and theme.progress.achieved_date %}
-      <p class="report-badge-status"><small>Achieved <time datetime="{{ theme.progress.achieved_date|date:'Y-m-d' }}">{{ theme.progress.achieved_date|display_date }}</time> · To present</small></p>
+      <p class="report-badge-status"><small>Theme Award: Achieved <time datetime="{{ theme.progress.achieved_date|date:'Y-m-d' }}">{{ theme.progress.achieved_date|display_date }}</time></small></p>
     {% endif %}
     {% if theme.progress.interest_badges or theme.progress.skills_builders %}
       {% if theme.progress.interest_badges %}
