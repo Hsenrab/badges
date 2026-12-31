@@ -378,7 +378,7 @@ main:has(.removed-page) {
 }
 
 .report-badge--labelled {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 1fr) max-content;
 }
 
 .report-badge--labelled .bar__label {
@@ -390,12 +390,32 @@ main:has(.removed-page) {
   inline-size: 100%;
 }
 
+.progress-page-links {
+  white-space: nowrap;
+}
+
+.report-theme header > span,
+.report-badge > span:first-child,
+.progress-awards__award > p:first-child {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .report-badge-status {
   margin: 0;
+  color: var(--muted);
 }
 
 .report-badge-status time {
   white-space: nowrap;
+}
+
+.progress-awards {
+  margin-block: var(--space-4);
+}
+
+.progress-awards__award + .progress-awards__award {
+  margin-block-start: var(--space-3);
 }
 
 .report-segments {

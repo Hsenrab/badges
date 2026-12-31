@@ -144,6 +144,8 @@ A member completes a theme when, within that theme, they have:
 - completed at least one Interest Badge, **and**
 - reached **240 UMA minutes** (the same for every theme; data, HOW-06).
 
+The achieved date is the date of the counting completion that first meets all three requirements. Withdrawn completions do not count.
+
 ### HOW-12 Awards
 
 | Award | Needs |
@@ -153,6 +155,8 @@ A member completes a theme when, within that theme, they have:
 | Gold | All **6** completed themes **and** the Gold Award Challenge |
 
 Theme awards and section awards are catalogue items that can be named by Presented events; achievement is calculated, not recorded as a completion. The **Gold Award Challenge** is a catalogue item (its own kind, no theme), a part of Gold that a member completes like any other item. The original challenge remains available before the awards file is imported. Thresholds are data (HOW-06). Awards are calculated whenever they're needed; they're never stored. *(Corrected 8 Dec to match the programme: was 1 / 3 / 6.)*
+
+Bronze and Silver are achieved on the date the theme meeting their threshold is completed. Gold is achieved on the later of the date the theme threshold is met and the counting Gold Award Challenge completion date. Dates are recalculated from counting completions, excluding withdrawals.
 
 ### HOW-13 What's outstanding
 
@@ -170,9 +174,11 @@ For each award, it shows how many more themes are needed (and, for Gold, whether
 
 A list shows every current member in a card with each theme's Interest Badge, Skills Builder and UMA progress and the date of their latest counted completion (for example 08 Dec 26). Members marked as left are hidden (HOW-21). Each member links to a progress page showing their theme and award progress and what's outstanding (HOW-09 to HOW-13); that page also links to the built parent report (HOW-24). After adding a member, the confirmation links to her progress page. Counting completions show their date in the same format and activity, newest first; the latest 10 are shown initially, with a link to show all. An Owner selects Withdraw… to choose one or more counting completions and Presented events, with the date first and badges labelled `Presented: <badge>`, including the stage for Skills Builders, and confirms them together. If any selection no longer counts, none are withdrawn. Withdrawn completions disappear from the list and progress is recalculated; withdrawing a Presented event makes an achieved badge owed again and returns it to Badges owed. Event history is kept. Done returns to the normal list. View only can see the list but cannot withdraw. Showing progress as it stood on a past date is *(Next)*.
 
-The progress page begins with a short summary of themes complete, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. Each theme has a tooltip describing its counts, and a footnote explains the strip. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
+The progress page begins with a short summary of themes completed, a colour strip showing the closest badge progress and UMA minutes for each theme, and the next award to reach. Each theme has a tooltip describing its counts, and a footnote explains the strip. On wider screens, the strip also names each theme and shows its counts. The parent report's progress grid follows the summary, then the member's completions.
 
-On the progress page, choosing an Interest Badge or Skills Builder segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. The count shows how many parts are needed, even when there are more parts to choose from. Below each completed badge, a line shows the date it was achieved and its Presented date, or "Awaiting presentation" if it has no counting Presented event. Owners and View only can see these dates.
+On the progress page, choosing an Interest Badge or Skills Builder segment shows the part name and its earliest counting completion date, or "Not done yet" for an unfinished part. The count shows how many parts are needed, even when there are more parts to choose from. A plain "Show dates" link reveals each completed badge's muted date line directly below its row: "Completed 14 Apr 26" or, when it has a counting Presented event, "Completed 14 Apr 26 · Presented 8 Dec 26". The link becomes "Hide dates" while dates are shown. "Show dates" and "Parent report" share one line. Owners and View only can see these dates.
+
+Completed themes show "✓ Completed" in the heading row. When dates are shown, their muted line reads "Theme Award: Achieved 22 Sep 26"; a Presented date is added when available from Awards 3 (#143). The Awards card always names completed awards (for example, "Bronze ✓ Completed") and shows a progress bar only for the next award. Completed awards show a muted "Completed 15 Sep 26" line when dates are on, with a Presented date added when available from Awards 3 (#143). The Gold Award Challenge shows "Done" or "Not done yet"; its counting date appears when dates are on. Date visibility is kept in the progress page URL and works without JavaScript. These details are visible to Owners and View only on the progress page, not the parent report.
 
 ### HOW-28 Withdrawn completions
 
@@ -194,7 +200,7 @@ A one-page report for parents, with:
 | **Theme cards** | The six themes in programme order, each showing its status, every started Interest Badge and Skills Builder with a segment for each part, and UMA minutes with a bar towards 240 (can go over, e.g. 255). Incomplete themes include a folded list of what's left (HOW-13), expanded when printed |
 | **Our programme** | Girlguiding's programme graphic, with two QR codes whose captions, "Find out more" and "Resources for Interest Badges", link to their addresses without displaying them |
 | **What next?** | A short explanation of Interest Badges, Skills Builders and UMAs |
-| **Awards** | Bronze, Silver and Gold: "Award achieved!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
+| **Awards** | Bronze, Silver and Gold: "Award completed!" or "You need to complete N more Themes for your … Award"; Gold also says if the Gold Award Challenge is still to do (HOW-12) |
 
 - The content is the **same on every report**. The programme picture is `badges/static/programme.png`; the Find out more link and its QR picture, `badges/static/find-out-more-qr.png`, both go to Girlguiding's programme overview. "What next?" has the real wording in `badges/templates/badges/what_next.html`.
 - The Interest Badge resources QR picture and its short HTTPS address live in the database, not the repository. An Owner uploads `interest-badges-qr.png` or `interest-badges-qr.svg` (up to 256 KB), together with `interest-badges-url.txt` containing its address, using **Update** and confirms the preview. Keep real files in `private/`. When none has been imported, the report asks parents to request the link from their leader.

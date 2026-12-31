@@ -5,10 +5,10 @@
   <div class="{% if report.member.left %}removed-page{% endif %}">
   {% if report.member.left %}<p class="removed-banner">Removed</p>{% endif %}
   <h1>{{ report.member.id }} progress</h1>
-  <p><a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
+  <p class="progress-page-links"><a href="{{ date_toggle_url }}">{% if show_dates %}Hide dates{% else %}Show dates{% endif %}</a> · <a href="{% url 'badges_parent_report' report.member.id %}">Parent report</a></p>
   <a href="{% url 'badges_members' %}">Back to members</a>
   <section class="progress-summary" aria-label="Progress summary">
-    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes complete</p>
+    <p class="progress-headline">{{ report.completed_themes }} / {{ report.theme_count }} themes completed</p>
     {% include "badges/progress_strip.html" with themes=report.themes only %}
     <p class="progress-award">
       <span class="progress-award__mobile">{{ report.award_summary }}</span>
@@ -20,6 +20,26 @@
     </p>
   </section>
   {% include "badges/report_grid.html" with show_part_labels=True %}
+  <section class="card progress-awards">
+    <header class="card__heading"><h2>Awards</h2></header>
+    {% for award in report.awards %}
+      {% if award.achieved or award.is_next %}
+      <div class="progress-awards__award">
+        {% if award.achieved %}
+          <p><strong>{{ award.name }} ✓ Completed</strong></p>
+          {% if show_dates and award.achieved_date %}
+            <p class="report-badge-status"><small>Completed <time datetime="{{ award.achieved_date|date:'Y-m-d' }}">{{ award.achieved_date|display_date }}</time></small></p>
+          {% endif %}
+        {% else %}
+          {% include "shared/patterns/bar.html" with done=report.completed_themes needed=award.themes_required label=award.name only %}
+        {% endif %}
+        {% if award.name == "Gold" %}
+          <p><small>Gold Award Challenge: {% if award.challenge_date %}Done{% if show_dates %} <time datetime="{{ award.challenge_date|date:'Y-m-d' }}">{{ award.challenge_date|display_date }}</time>{% endif %}{% else %}Not done yet{% endif %}</small></p>
+        {% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
   <section>
     {% if withdrawal_notice %}<p role="status">{{ withdrawal_notice.message }}</p>{% endif %}
     <div class="completions-heading">
@@ -28,10 +48,10 @@
         {% if withdraw_mode %}
           <div class="completions-controls">
             <button class="withdraw-selected" type="submit" form="withdraw-form" name="start" value="1">Withdraw selected</button>
-            <a href="{% url 'badges_member_detail' report.member.id %}{% if show_all %}?all=1{% endif %}">Done</a>
+            <a href="{% url 'badges_member_detail' report.member.id %}{% if show_all or show_dates %}?{% if show_all %}all=1{% endif %}{% if show_all and show_dates %}&amp;{% endif %}{% if show_dates %}dates=1{% endif %}{% endif %}">Done</a>
           </div>
         {% else %}
-          <a href="?withdraw=1{% if show_all %}&amp;all=1{% endif %}">Withdraw…</a>
+          <a href="?withdraw=1{% if show_all %}&amp;all=1{% endif %}{% if show_dates %}&amp;dates=1{% endif %}">Withdraw…</a>
         {% endif %}
       {% endif %}
     </div>
@@ -63,7 +83,7 @@
       {% empty %}<li>{% if withdraw_mode %}No events to withdraw.{% else %}No completions.{% endif %}</li>{% endfor %}
     </ul>
     {% if not show_all and displayed_count > 10 %}
-      <a href="?all=1{% if withdraw_mode %}&amp;withdraw=1{% endif %}">Show all ({{ displayed_count }})</a>
+      <a href="?all=1{% if withdraw_mode %}&amp;withdraw=1{% endif %}{% if show_dates %}&amp;dates=1{% endif %}">Show all ({{ displayed_count }})</a>
     {% endif %}
     {% if person.level == "owner" and withdraw_mode %}
         <div class="withdraw-actions">

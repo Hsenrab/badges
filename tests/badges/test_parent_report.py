@@ -55,7 +55,7 @@ def test_parent_report_title_theme_order_and_access(client, samples, monkeypatch
         content.index(name) for name in names
     )
     assert content.count('class="report-theme"') == 6
-    assert content.count("✓ Complete") == 6
+    assert content.count("✓ Completed") == 6
     assert 'class="report-footer' not in content
     assert client.get("/members/ZZ_00000000/report/").status_code == 404
 
@@ -80,16 +80,17 @@ def test_print_all_reports_in_id_order_and_omits_left_members(
         "HH_00000008",
         "JJ_00000009",
         "KK_00000010",
+        "LL_00000011",
     ]
     assert [report.member.pk for report in response.context["reports"]] == ids
-    assert response.content.count(b'class="parent-report"') == 10
+    assert response.content.count(b'class="parent-report"') == 11
 
     Member.objects.filter(pk="FF_00000006").update(left=True)
     response = client.get("/members/print/")
     assert [report.member.pk for report in response.context["reports"]] == [
         member_id for member_id in ids if member_id != "FF_00000006"
     ]
-    assert response.content.count(b'class="parent-report"') == 9
+    assert response.content.count(b'class="parent-report"') == 10
     assert b"FF_00000006" not in response.content
 
 
@@ -167,7 +168,7 @@ def test_parent_report_segments_follow_catalogue_order(client, samples):
                 "three more Themes for your Silver Award",
             ],
         ),
-        ("EE_00000005", ["Award achieved!", "two more Themes for your Silver Award"]),
+        ("EE_00000005", ["Award completed!", "two more Themes for your Silver Award"]),
         ("FF_00000006", ["two more Themes for your Gold Award"]),
         ("GG_00000007", ["Gold Award Challenge still to do."]),
     ],
@@ -179,6 +180,10 @@ def test_parent_report_awards(client, samples, member, sentences):
     for sentence in sentences:
         assert sentence in awards
     assert "zero more" not in awards
+    assert "Achieved <time" not in content
+    assert "Presented <time" not in content
+    assert "Awaiting presentation" not in content
+    assert 'class="tag">To present' not in content
 
 
 def test_parent_report_gold_achieved(client, samples):
@@ -191,7 +196,7 @@ def test_parent_report_gold_achieved(client, samples):
     sign_in(client, "viewer")
     content = client.get("/members/GG_00000007/report/").content.decode()
     gold = content.split("<h3>Gold Award</h3>")[1]
-    assert "Award achieved!" in gold
+    assert "Award completed!" in gold
     assert "Gold Award Challenge still to do" not in gold
 
 

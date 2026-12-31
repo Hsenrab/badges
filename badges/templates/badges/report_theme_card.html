@@ -1,3 +1,4 @@
+{% load shared_ui %}
 <section class="report-theme">
   <svg class="report-edge" aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" fill="{{ theme.progress.theme.colour }}"/></svg>
   <header class="report-band">
@@ -6,6 +7,9 @@
     <span>{{ theme.progress.status }}</span>
   </header>
   <div class="report-content">
+    {% if show_part_labels and show_dates and theme.progress.achieved_date %}
+      <p class="report-badge-status"><small>Theme Award: Achieved <time datetime="{{ theme.progress.achieved_date|date:'Y-m-d' }}">{{ theme.progress.achieved_date|display_date }}</time></small></p>
+    {% endif %}
     {% if theme.progress.interest_badges or theme.progress.skills_builders %}
       {% if theme.progress.interest_badges %}
         <h3>Interest Badges</h3>

@@ -72,23 +72,23 @@ def test_calculated_awards_cannot_be_imported_as_completions(owner):
 
 def test_sample_import_and_repeat(owner):
     files = sample_files((*CATALOGUE_FILES, MEMBERS, COMPLETIONS))
-    assert len(files[COMPLETIONS]) == 241
+    assert len(files[COMPLETIONS]) == 274
     proposal = propose_members_import(owner, files, "add")
-    assert proposal.counts() == {"new": 835, "changed": 0, "skipped": 0, "problems": 0}
+    assert proposal.counts() == {"new": 869, "changed": 0, "skipped": 0, "problems": 0}
     assert not Member.objects.exists()
     assert not Theme.objects.exists()
     assert apply_members_import(owner, files, "add") == {
         "new": 584,
         "changed": 0,
-        "members": 10,
-        "completions": 238,
-        "presented": 3,
+        "members": 11,
+        "completions": 260,
+        "presented": 14,
     }
     assert Theme.objects.count() == 6
     assert Item.objects.count() == 579
-    assert Member.objects.count() == 10
-    assert Event.objects.filter(type_id="COMPLETED").count() == 238
-    assert Event.objects.filter(type_id="PRESENTED").count() == 3
+    assert Member.objects.count() == 11
+    assert Event.objects.filter(type_id="COMPLETED").count() == 260
+    assert Event.objects.filter(type_id="PRESENTED").count() == 14
     member = Member.objects.get(pk="AA_00000001")
     event = Event.objects.first()
     assert member.created_by == member.changed_by == owner
@@ -96,7 +96,7 @@ def test_sample_import_and_repeat(owner):
     assert propose_members_import(owner, files, "update").counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 835,
+        "skipped": 869,
         "problems": 0,
     }
     assert apply_members_import(owner, files, "update") == {
@@ -116,7 +116,7 @@ def test_members_page_shows_sample_progress_and_latest_dates(client, owner):
     response = client.get("/members/")
 
     assert response.status_code == 200
-    assert len(response.context["members"]) == 10
+    assert len(response.context["members"]) == 11
     members = {result.member.id: result for result in response.context["members"]}
     assert members["AA_00000001"].member.latest_completion_date is None
     assert b"AA_00000001" in response.content
@@ -127,7 +127,7 @@ def test_members_page_shows_sample_progress_and_latest_dates(client, owner):
     left_member.left = True
     left_member.save()
     response = client.get("/members/")
-    assert len(response.context["members"]) == 9
+    assert len(response.context["members"]) == 10
     assert b"KK_00000010" not in response.content
 
     client.post("/dev/people/", {"email": "viewer@example.invalid"})
@@ -213,16 +213,16 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
     preview = upload()
     assert preview.context["proposal"].title == "Import members and completions — Add"
     assert preview.context["proposal"].counts() == {
-        "new": 835,
+        "new": 869,
         "changed": 0,
         "skipped": 0,
         "problems": 0,
     }
     assert [(title, len(rows)) for title, rows in preview.context["sections"]] == [
         ("New catalogue items", 584),
-        ("New members", 10),
-        ("New completions", 238),
-        ("Presented", 3),
+        ("New members", 11),
+        ("New completions", 260),
+        ("Presented", 14),
         ("Changed", 0),
     ]
     html = preview.content.decode()
@@ -242,18 +242,18 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
 
     saved = client.post(preview.redirect_chain[-1][0], {"save": "1"})
     assert (
-        b"Saved: 584 new, 0 changed, 10 members, 238 completions, 3 presented"
+        b"Saved: 584 new, 0 changed, 11 members, 260 completions, 14 presented"
         in saved.content
     )
     counts = (Theme.objects.count(), Item.objects.count(), Member.objects.count())
-    assert counts == (6, 579, 10)
-    assert Event.objects.count() == 241
+    assert counts == (6, 579, 11)
+    assert Event.objects.count() == 274
 
     repeated = upload()
     assert repeated.context["proposal"].counts() == {
         "new": 0,
         "changed": 0,
-        "skipped": 835,
+        "skipped": 869,
         "problems": 0,
     }
     saved = client.post(repeated.redirect_chain[-1][0], {"save": "1"})
@@ -263,7 +263,7 @@ def test_owner_can_import_all_files_on_page_and_repeat(client):
         Item.objects.count(),
         Member.objects.count(),
     ) == counts
-    assert Event.objects.count() == 241
+    assert Event.objects.count() == 274
 
 
 def test_completions_only_imports_when_catalogue_exists(client, owner):
@@ -283,7 +283,7 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
         follow=True,
     )
     assert preview.context["proposal"].counts() == {
-        "new": 241 + len({row["member_id"] for row in completion_rows}),
+        "new": 274 + len({row["member_id"] for row in completion_rows}),
         "changed": 0,
         "skipped": 0,
         "problems": 0,
@@ -294,12 +294,12 @@ def test_completions_only_imports_when_catalogue_exists(client, owner):
     assert b"<h2>New members</h2>" in preview.content
     assert b"<h2>New completions</h2>" in preview.content
     assert (
-        f"Saved: 0 new, 0 changed, {member_count} members, 238 completions".encode()
+        f"Saved: 0 new, 0 changed, {member_count} members, 260 completions".encode()
         in saved.content
     )
     assert Item.objects.count() == items_before
     assert Member.objects.count() == len({row["member_id"] for row in completion_rows})
-    assert Event.objects.count() == 241
+    assert Event.objects.count() == 274
 
 
 @pytest.mark.parametrize("mode", ["add", "update"])

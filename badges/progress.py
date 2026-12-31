@@ -61,6 +61,7 @@ class ThemeProgress:
     )
     screen_reader_summary: str = ""
     wide_summary: str = ""
+    achieved_date: date | None = None
 
     @property
     def uma_percent(self):
@@ -73,7 +74,7 @@ class ThemeProgress:
     @property
     def status(self):
         if self.complete:
-            return "✓ Complete"
+            return "✓ Completed"
         if self.uma_minutes or self.interest_badges or self.skills_builders:
             return "In progress"
         return "Not started"
@@ -89,6 +90,10 @@ class AwardProgress:
     achieved: bool
     themes_needed: int
     challenge_needed: bool
+    achieved_date: date | None = None
+    challenge_date: date | None = None
+    themes_required: int = 0
+    is_next: bool = False
 
     @property
     def themes_needed_words(self):
@@ -144,7 +149,7 @@ def _award_summaries(awards):
     achieved = [f"{award.name} ✓" for award in awards if award.achieved]
     next_award = next((award for award in awards if not award.achieved), None)
     if next_award is None:
-        return "All awards achieved", " · ".join(achieved)
+        return "All awards completed", " · ".join(achieved)
     requirement = _award_requirement(next_award)
     mobile = f"Next award: {next_award.name} · {requirement}"
     wide = f"Next: {next_award.name} · {requirement}"
@@ -243,6 +248,15 @@ def member_progress(person, members):
             if badge.done == badge.needed:
                 badge.achieved_date = event.date
 
+        if (
+            theme
+            and theme.achieved_date is None
+            and theme.uma_minutes >= minutes_needed
+            and any(badge.complete for badge in theme.skills_builders)
+            and any(badge.complete for badge in theme.interest_badges)
+        ):
+            theme.achieved_date = event.date
+
     parts = defaultdict(list)
     default_parts_needed = {}
     for part in (
@@ -302,7 +316,7 @@ def member_progress(person, members):
                 f"{theme.uma_minutes} of {theme.uma_needed} UMA minutes"
             )
             if theme.complete:
-                theme.wide_summary = "✓ Complete"
+                theme.wide_summary = "✓ Completed"
             elif theme.status == "Not started":
                 theme.wide_summary = "Not started"
             else:
@@ -312,19 +326,47 @@ def member_progress(person, members):
                 )
         result.completed_themes = sum(theme.complete for theme in result.themes)
         result.theme_count = len(result.themes)
+        theme_dates = sorted(
+            theme.achieved_date
+            for theme in result.themes
+            if theme.achieved_date is not None
+        )
         for award in ("Bronze", "Silver", "Gold"):
-            themes_needed = max(
-                0, rules[f"{award.upper()}_THEMES"] - result.completed_themes
+            themes_required = rules[f"{award.upper()}_THEMES"]
+            themes_needed = max(0, themes_required - result.completed_themes)
+            challenge_date = (
+                seen.get((result.member.pk, "GAC")) if award == "Gold" else None
             )
-            challenge_needed = award == "Gold" and (result.member.pk, "GAC") not in seen
+            challenge_needed = award == "Gold" and challenge_date is None
+            achieved = themes_needed == 0 and not challenge_needed
+            threshold_date = (
+                theme_dates[themes_required - 1]
+                if themes_required and len(theme_dates) >= themes_required
+                else None
+            )
+            achieved_date = threshold_date
+            if achieved and challenge_date is not None:
+                achieved_date = (
+                    max(threshold_date, challenge_date)
+                    if threshold_date
+                    else challenge_date
+                )
             result.awards.append(
                 AwardProgress(
                     name=award,
-                    achieved=themes_needed == 0 and not challenge_needed,
+                    achieved=achieved,
                     themes_needed=themes_needed,
                     challenge_needed=challenge_needed,
+                    achieved_date=achieved_date if achieved else None,
+                    challenge_date=challenge_date,
+                    themes_required=themes_required,
                 )
             )
+        next_award = next(
+            (award for award in result.awards if not award.achieved), None
+        )
+        if next_award:
+            next_award.is_next = True
         result.award_summary, result.wide_award_summary = _award_summaries(
             result.awards
         )

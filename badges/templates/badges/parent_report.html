@@ -37,7 +37,7 @@
         {% for award in report.awards %}
           <h3>{{ award.name }} Award</h3>
           {% if award.achieved %}
-            <p>Award achieved!</p>
+            <p>Award completed!</p>
           {% else %}
             {% if award.themes_needed %}<p>You need to complete {{ award.themes_needed_words }} more Theme{{ award.themes_needed|pluralize }} for your {{ award.name }} Award</p>{% endif %}
             {% if award.challenge_needed %}<p>Gold Award Challenge still to do.</p>{% endif %}
